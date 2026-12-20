@@ -39,8 +39,10 @@ identical payments listed by both are two. A pending snapshot is set aside, as
 Where a row states an id as durable, the id decides (`_Listing`): within one artefact one
 id is one row, however often it is listed, and for a source whose ids are stable for an item's
 life (`matching.SETTLEMENT_KEEPS_ID`) every distinct id any artefact listed is a row, so two
-payments never listed by one fetch are two. The one thing that stops showing is an item the
-bank dropped and made again under another id, which `_reissue_evidence` reports.
+payments never listed by one fetch are two, and an id stated again at another amount or day is
+listed where the newest fetch states it and nowhere else.
+The one thing that stops showing is an item the bank dropped and made again under another id,
+which `_reissue_evidence` reports.
 
 CHECK 2 reads the pairs the pairing pass confirmed (`ingest.pair_transfers_across_store`)
 and asks of every internal leg the questions that pass is meant to answer
@@ -953,7 +955,9 @@ def check_rows(
     listing_digests: dict[tuple[str, str, str, int, date], set[str]] = defaultdict(set)
     stable_ids: dict[tuple[str, str, str, int, date], set[str]] = defaultdict(set)
     repeated: dict[tuple[str, str, date], dict[str, int]] = defaultdict(dict)
-    for artefact in artefacts:
+    # Where each life-long id was last stated, so a restatement moves the row and adds none.
+    stated_in: dict[tuple[str, str, str], tuple[str, str, str, int, date]] = {}
+    for artefact in in_arrival_order(artefacts):
         source = str(artefact["source"])
         if source in _READS_NO_ROWS or source in _PENDING_SOURCES:
             continue
@@ -983,7 +987,17 @@ def check_rows(
                 union[(day, direction, size)] = max(
                     union[(day, direction, size)], listing.anonymous[key]
                 )
-                stable_ids[cell_key] |= listing.ids.get(key, frozenset())
+                for item_id in listing.ids.get(key, frozenset()):
+                    # The bank restates an item under its id at another amount or day
+                    # (a card payment authorised at one figure and settled at another),
+                    # and the stored row carries the newest statement.
+                    # Counting the earlier one too reported a payment "listed, 0 held"
+                    # on the deployed store (2026-12-08) and stopped the account adding up.
+                    earlier = stated_in.get((account, row_source, item_id))
+                    if earlier is not None and earlier != cell_key:
+                        stable_ids[earlier].discard(item_id)
+                    stated_in[(account, row_source, item_id)] = cell_key
+                    stable_ids[cell_key].add(item_id)
             else:
                 union[(day, direction, size)] = max(
                     union[(day, direction, size)], listing.count(key)
