@@ -113,24 +113,12 @@ def test_Fault_WhenAnItemIsRestatedTwiceBesideAPaymentOfTheMiddleAmount_ThereIsN
 
 
 def test_Fault_WhenAnotherItemOfAnotherAmountIsListedAndNotHeld_IsStillReported(make):
-    def fetches() -> list[RawArtefact]:
-        return [
-            feed([meal("f-meal", 4000)], since("2026-09-01")),
-            feed([meal("f-meal", 4000), meal("f-lost", 4600)], since("2026-09-02")),
-        ]
-
-    store = make(fetches, rebuild=False)
-    lost = store.connection.execute(
-        "SELECT entity_id FROM transactions WHERE amount_minor = -4600"
-    ).fetchall()
-    assert len(lost) == 1
-    store.connection.execute(
-        "DELETE FROM transaction_sources WHERE entity_id = ?", (lost[0]["entity_id"],)
+    """The second fetch is landed as evidence and its rows never reach the store,
+    which is how a listed row comes to be held by nothing."""
+    store = make(lambda: [feed([meal("f-meal", 4000)], since("2026-09-01"))], rebuild=False)
+    store.land_artefact(
+        feed([meal("f-meal", 4000), meal("f-lost", 4600)], since("2026-09-02"))
     )
-    store.connection.execute(
-        "DELETE FROM transactions WHERE entity_id = ?", (lost[0]["entity_id"],)
-    )
-    store.connection.commit()
 
     (line,) = says(store)
 

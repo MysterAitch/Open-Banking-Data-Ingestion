@@ -14,12 +14,13 @@ from __future__ import annotations
 import json
 import re
 import threading
-from datetime import date
+from datetime import UTC, date, datetime
 from http.server import HTTPServer
 from types import MappingProxyType
 
 import httpx
 import pytest
+import time_machine
 
 from obdi.cli import build_web_config
 from obdi.core.masking import MASKED_TOTAL
@@ -111,6 +112,19 @@ def lab(tmp_path, monkeypatch):
 
 
 @pytest.fixture
+def in_october_2026():
+    """The day the month counts below were worked out against.
+
+    The month table runs to the current month, so "eleven months" and "17 months" are true of
+    one month only: both tests passed on 2026-10-08 and failed the build on 2026-12-20,
+    with no change to the page.
+    The clock ticks, so nothing that measures a duration is disturbed.
+    """
+    with time_machine.travel(datetime(2026, 10, 8, 12, 0, tzinfo=UTC), tick=True):
+        yield
+
+
+@pytest.fixture
 def empty_lab(tmp_path, monkeypatch):
     httpd, lab = serve(tmp_path, monkeypatch, lambda store: None)
     try:
@@ -168,7 +182,7 @@ class TestMaskedByDefault:
             assert fragment not in page, fragment
         assert "The chart is drawn when values are shown." in page
 
-    def test_Get_HoldsTheMonthTableWithCountsButMaskedFigures(self, lab):
+    def test_Get_HoldsTheMonthTableWithCountsButMaskedFigures(self, lab, in_october_2026):
         page = lab.get().text
 
         assert "2026-04" in page
@@ -178,7 +192,9 @@ class TestMaskedByDefault:
         assert "<summary>Month table" in page, "masked, the table is folded"
         assert "<summary>Month table" not in lab.show_values().text, "eleven months, not folded"
 
-    def test_Get_FoldsTheMonthTableWhenThereAreMoreThanTwelveMonths(self, tmp_path, monkeypatch):
+    def test_Get_FoldsTheMonthTableWhenThereAreMoreThanTwelveMonths(
+        self, tmp_path, monkeypatch, in_october_2026
+    ):
         def long_history(store: Store) -> None:
             household(store)
             record_observation(
