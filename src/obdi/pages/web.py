@@ -1848,7 +1848,7 @@ def _freshness_line(account: ExtendableAccount, fetch_these: str = "") -> str:
 
 def _suggest_slug(label: str, ref: str) -> str:
     """A ready-to-accept canonical name from the provider's display label,
-    so naming an account is one tap rather than a typing exercise. Empty
+    so naming a new account is a choice rather than a typing exercise. Empty
     when the label offers nothing better than the opaque ref."""
     if label == ref:
         return ""

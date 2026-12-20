@@ -17,6 +17,7 @@ import html
 import re
 from collections.abc import Iterable
 
+from ..core.namespaces import validate_canonical_name
 from ..read.account_names import AccountShown
 
 #: Where the form posts. The handler's route of the same name receives it.
@@ -28,13 +29,26 @@ def _list_id(ref: str) -> str:
     return "names-for-" + re.sub(r"[^a-zA-Z0-9]+", "-", ref).strip("-")
 
 
+def _bindable(ref: str) -> bool:
+    """Whether the bind would accept this reference, unchanged, as a name."""
+    if ref != ref.strip().lower():
+        return False
+    try:
+        validate_canonical_name(ref)
+    except ValueError:
+        return False
+    return True
+
+
 def _choices(suggestion: str, names: Iterable[AccountShown]) -> list[tuple[str, str]]:
     """Each name the box offers, with what the browser shows beside it.
 
-    A reference that still carries its provider is not a name: nothing can be bound to it.
+    Only what the bind would take as given is offered, so that no choice ends in a refusal: a
+    reference still carrying its provider is not a name, and the bind lower-cases what it is
+    sent, so a reference with a capital in it would be bound as some other account.
     """
     named = sorted(
-        ((a.ref, a.label or a.ref) for a in names if ":" not in a.ref),
+        ((a.ref, a.label or a.ref) for a in names if _bindable(a.ref)),
         key=lambda pair: (pair[1].lower(), pair[0]),
     )
     if suggestion and suggestion not in {ref for ref, _ in named}:

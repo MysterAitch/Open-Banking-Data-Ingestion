@@ -1997,6 +1997,44 @@ class TestBindingFromThePage:
             ).fetchall()
         assert [r[0] for r in rows] == ["starling-bills"]
 
+    def test_Bind_OfASecondReferenceToANameAlreadyInUse_JoinsItToThatAccount(
+        self, tmp_path, land_transaction, monkeypatch
+    ):
+        """What the bind box's list offers: a bank re-issued a card's reference, and the new
+        reference is bound to the name the card already has. One row sat under each reference;
+        afterwards both sit under the one name, and the map holds both references."""
+        import json as _json
+
+        from obdi.cli import bind_to_canonical
+        from obdi.ingest.store import Store as _Store
+
+        db = tmp_path / "s.sqlite3"
+        with _Store(db) as store:
+            land_transaction(
+                store, description="Before", amount_minor=-100,
+                account="truelayer:old-ref", source="truelayer",
+            )
+            land_transaction(
+                store, description="After", amount_minor=-200,
+                account="truelayer:new-ref", source="truelayer",
+            )
+        map_file = tmp_path / "accounts.json"
+        monkeypatch.setenv("OBDI_ACCOUNT_MAP", str(map_file))
+        bind_to_canonical(db, "truelayer:old-ref", "example-card")
+
+        said = bind_to_canonical(db, "truelayer:new-ref", "example-card")
+
+        assert "1 stored row moved" in said
+        with _Store(db) as store:
+            rows = store.connection.execute(
+                "SELECT account_id FROM transactions ORDER BY account_id"
+            ).fetchall()
+        assert [r[0] for r in rows] == ["example-card", "example-card"]
+        stored = _json.loads(map_file.read_text(encoding="utf-8"))
+        assert sorted(
+            (b["provider_account_id"], b["canonical_id"]) for b in stored["bindings"]
+        ) == [("new-ref", "example-card"), ("old-ref", "example-card")]
+
     def test_Bind_AfterEarlierHalfAppliedBind_RescuesTheStrandedRows(
         self, tmp_path, land_transaction
     ):

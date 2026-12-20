@@ -68,6 +68,23 @@ class TestWhatTheBoxOffers:
         assert "truelayer:fbd1" not in values
         assert NEW_CARD not in values
 
+    def test_BindForm_WithAnAccountWhoseReferenceTheBindWouldRefuse_DoesNotOfferIt(self):
+        """A choice must not end in an error page: the bind lower-cases what it is given and
+        refuses a name outside its rule, so `Old Card` would be refused and `Joint` would
+        be bound as `joint`, a different account."""
+        names = AccountsShown(
+            [
+                AccountShown("Old Card", "An older card"),
+                AccountShown("Joint", "Joint"),
+                AccountShown("starling", "Named as a provider"),
+                AccountShown("halifax-cc", "Halifax CC"),
+            ]
+        )
+
+        offered = _offered(parse(bind_form(NEW_CARD, suggestion="", names=names)))
+
+        assert offered == [("halifax-cc", "Halifax CC")]
+
     def test_BindForm_WithASuggestedName_OffersItFirstAndSaysItIsNew(self):
         first_value, first_label = _offered(_form())[0]
 

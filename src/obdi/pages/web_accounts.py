@@ -231,14 +231,12 @@ def _text_field(
     label: str,
     *,
     note: str = "",
-    suggestions: str = "",
     required: bool = False,
 ) -> str:
-    listed = f' list="{html.escape(suggestions)}"' if suggestions else ""
     hint = f'<span class="muted">{html.escape(note)}</span><br>' if note else ""
     return (
         f'<p><label>{html.escape(label)}<br>{hint}'
-        f'<input name="{html.escape(name)}" value="{html.escape(value)}"{listed}'
+        f'<input name="{html.escape(name)}" value="{html.escape(value)}"'
         f'{" required" if required else ""}>'
         "</label></p>"
     )

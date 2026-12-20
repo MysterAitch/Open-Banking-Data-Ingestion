@@ -33,7 +33,8 @@ transcription would add no reasoning that the subjects do not already carry.
   re-issued its identifiers gave a card held for a year a new reference, and the form to name
   it was a text box holding an invented name: the name the card already had could be neither
   seen nor chosen, only remembered and typed exactly. The box now lists every named account,
-  shown by its label and entered as its reference, and still takes a new name. It starts
+  shown by its label and entered as its reference, and still takes a new name. Only names the
+  bind would accept as given are listed, so no choice ends in a refusal. It starts
   empty, because a browser narrows the list to what the box holds; the invented name is the
   first choice in the list, so naming a brand new account costs one more tap than it did.
 - **One form on the three pages that offer it** (Coverage by source, Actual, and Extend
