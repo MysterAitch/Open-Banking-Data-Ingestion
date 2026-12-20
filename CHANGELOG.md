@@ -26,6 +26,24 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.393] - 2026-12-20
+
+### Changed
+- **The box that names an account completes from the accounts already named.** A bank that
+  re-issued its identifiers gave a card held for a year a new reference, and the form to name
+  it was a text box holding an invented name: the name the card already had could be neither
+  seen nor chosen, only remembered and typed exactly. The box now lists every named account,
+  shown by its label and entered as its reference, and still takes a new name. It starts
+  empty, because a browser narrows the list to what the box holds; the invented name is the
+  first choice in the list, so naming a brand new account costs one more tap than it did.
+- **One form on the three pages that offer it** (Coverage by source, Actual, and Extend
+  history), where there were three hand-written copies. An empty press is now refused by the
+  browser, where it used to reach the server and come back as an error page.
+
+### Removed
+- A list helper on the account pages that nothing called. The shared form carries the one
+  that is used.
+
 ## [0.4.392] - 2026-12-20
 
 0.4.391 was tagged and its build failed, so it has no image; this version carries its content.
