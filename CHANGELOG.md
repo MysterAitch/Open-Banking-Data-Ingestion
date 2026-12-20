@@ -26,6 +26,21 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.392] - 2026-12-20
+
+0.4.391 was tagged and its build failed, so it has no image; this version carries its content.
+
+### Added
+- **A connection can be retired.** A bank that merged into another left a connection whose
+  consent could never be renewed, and Today asked for the renewal every day. A retired
+  connection keeps its name and everything it fetched, is no longer asked, and wants no
+  renewal; Connections lists it in a closed fold with when and why, and can bring it back.
+
+### Fixed
+- **The 0.4.391 build failed on three tests.** Two Position tests asserted a month count that is
+  true only in October and are pinned to their day; one new scenario wrote past the store and
+  now goes through it.
+
 ## [0.4.391] - 2026-12-20
 
 ### Fixed
