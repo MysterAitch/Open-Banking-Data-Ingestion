@@ -398,7 +398,9 @@ def _manage_html(store: ConnectionStore, hooks: Hooks) -> str:
 
     accounts = _read(hooks.extendables, [])
     knowledge = _read(hooks.provider_knowledge, [])
-    extend = web._extend_rows(lambda: accounts, fetch_now=hooks.fetch_now_available)
+    extend = web._extend_rows(
+        lambda: accounts, fetch_now=hooks.fetch_now_available, names=hooks.account_names
+    )
     learnt = web._knowledge_rows(lambda: knowledge)
     # An account the pulls have stopped reaching, and a reconnect that drifted, are the two
     # things in here that are faults. The fold opens for them and stays shut otherwise.

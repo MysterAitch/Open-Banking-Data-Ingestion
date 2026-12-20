@@ -38,6 +38,7 @@ from ..export.actual_verdict import (
     when,
 )
 from ..export.orphan_plan import counts_from_audit
+from ..read.account_names import AccountShown
 from . import web
 from .web_empty import empty_section
 from .web_marker import (
@@ -233,11 +234,18 @@ def _precheck(roster: list[dict[str, object]]) -> str:
     if needs_name:
         does.append(f"leave {counted(len(needs_name), 'account')} waiting for a name")
     shared = web._shared_labels([str(e.get("label", "")) for e in roster])
+    # The roster is every account a push knows, so it is also every name one may be bound to.
+    names = [
+        AccountShown.named(str(e.get("ref", "")), str(e.get("label", ""))) for e in roster
+    ]
     return (
         f'<p class="precheck">A push will {_join(does)}.</p>'
         f"<details{' open' if needs_name else ''}>"
         "<summary>Accounts and what a push does to them</summary>"
-        + "".join(web._roster_row(entry, str(entry.get("label", "")) in shared) for entry in roster)
+        + "".join(
+            web._roster_row(entry, str(entry.get("label", "")) in shared, names)
+            for entry in roster
+        )
         + "</details>"
     )
 

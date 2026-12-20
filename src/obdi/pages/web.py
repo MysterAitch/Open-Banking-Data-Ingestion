@@ -32,7 +32,7 @@ import re
 import sys
 import tempfile
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from contextvars import Token
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
@@ -119,6 +119,7 @@ from ..verify.standing_data import AccountStanding
 from ..verify.statement_listing_measure import StatementListingReport
 from ..verify.statement_sections import section_token
 from . import values_sitting
+from .bind_form import bind_form
 from .callback import render_page
 from .navigation import answering, current_route, page_name
 from .statement_listing_page import statement_listing_html
@@ -1884,7 +1885,10 @@ def _reference_tag(ref: str) -> str:
     return f' <small><code>{html.escape(ref)}</code></small>'
 
 
-def _roster_row(entry: dict[str, object], show_ref: bool = False) -> str:
+def _roster_row(
+    entry: dict[str, object], show_ref: bool = False, names: Iterable[AccountShown] = ()
+) -> str:
+    """One account of the push's roster. `names` is what an unnamed one may be bound to."""
     ref = str(entry.get("ref", ""))
     label = AccountShown.named(ref, str(entry.get("label", ""))).as_name()
     if show_ref:
@@ -1909,16 +1913,7 @@ def _roster_row(entry: dict[str, object], show_ref: bool = False) -> str:
         badge = '<span class="pill pill-bad">not bound - needs a name</span>'
         note = f"{held} - name it and the next push takes it"
         suggestion = _suggest_slug(str(entry.get("label", "")), ref)
-        form = (
-            '<form method="post" action="/bind" '
-            'style="display:flex;gap:.4rem;margin:.35rem 0">'
-            f'<input type="hidden" name="account" value="{html.escape(ref)}">'
-            f'<input name="canonical" value="{html.escape(suggestion)}" '
-            'placeholder="e.g. starling-personal" style="flex:1">'
-            '<button class="button" style="display:inline-block;'
-            'padding:.5rem .8rem;border:0;cursor:pointer" '
-            'type="submit">Bind</button></form>'
-        )
+        form = bind_form(ref, suggestion=suggestion, names=names)
     return (
         f'<div class="row"><strong>{label}</strong> {badge}'
         f'<br><span class="muted">{note}</span>{form}</div>'
@@ -3309,12 +3304,26 @@ def _extend_suggestions(accounts: list[ExtendableAccount]) -> dict[str, str]:
     return suggestions
 
 
+def _names_or_none(names: Callable[[], AccountsShown] | None) -> AccountsShown:
+    """The named accounts, or none where nothing gives them or the read fails: a box that
+    completes from nothing is still a box, and no page may fail over a convenience."""
+    if names is None:
+        return AccountsShown()
+    with contextlib.suppress(Exception):
+        return names()
+    return AccountsShown()
+
+
 def _extend_rows(
     extendables: Callable[[], list[ExtendableAccount]] | None,
     only_ref: str | None = None,
     fetch_now: bool = False,
+    names: Callable[[], AccountsShown] | None = None,
 ) -> str:
     """The extend controls - all accounts on the homepage, ONE on a result.
+
+    `names` gives the accounts an unnamed one may be bound to, and is asked only where a row
+    needs it.
 
     `fetch_now` puts the connection's press beside any sentence that reports
     days no request has covered.
@@ -3334,6 +3343,7 @@ def _extend_rows(
     if not accounts:
         return ""
     suggestions = _extend_suggestions([a for a in accounts if a.unbound])
+    known: AccountsShown | None = None
     rows = []
     for account in accounts:
         reach = account.earliest.isoformat() if account.earliest else "nothing held yet"
@@ -3375,20 +3385,15 @@ def _extend_rows(
             if account.auth_note
             else ""
         )
-        bind_form = ""
+        bind_form_html = ""
         if account.unbound:
-            suggested = suggestions.get(account.provider_ref, "")
-            bind_form = (
-                '<form method="post" action="/bind" '
-                'style="display:flex;gap:.4rem;margin:.4rem 0">'
-                f'<input type="hidden" name="account" '
-                f'value="{html.escape(account.provider_ref)}">'
-                f'<input name="canonical" value="{html.escape(suggested)}" '
-                'placeholder="name this account, '
-                'e.g. halifax-current" style="flex:1">'
-                '<button class="button" style="display:inline-block;'
-                'padding:.5rem .8rem;border:0;cursor:pointer" '
-                "type=\"submit\">Bind</button></form>"
+            if known is None:
+                # Read once, and only when a row needs it: most pages hold no unnamed account.
+                known = _names_or_none(names)
+            bind_form_html = bind_form(
+                account.provider_ref,
+                suggestion=suggestions.get(account.provider_ref, ""),
+                names=known,
             )
         rows.append(
             f'<div class="row"><strong>{html.escape(account.display)}</strong> '
@@ -3405,7 +3410,7 @@ def _extend_rows(
                 if fetch_now and account.holes
                 else "",
             )
-            + f"{note}{bind_form}<br>{controls}</div>"
+            + f"{note}{bind_form_html}<br>{controls}</div>"
         )
     return (
         "<h2>Extend history</h2>"
@@ -6768,7 +6773,9 @@ class ConnectionHandler(
                 error_page(
                     "Could not extend",
                     refusal_html(exc)
-                    + _extend_rows(self.bound_config.extendables, only_ref=account),
+                    + _extend_rows(
+                        self.bound_config.extendables, only_ref=account, names=self._account_names
+                    ),
                     BACK_TO_CONNECTIONS,
                 ),
             )
@@ -6780,7 +6787,9 @@ class ConnectionHandler(
             render_page(
                 "Window extended",
                 f"<p>{rendered}</p>"
-                + _extend_rows(self.bound_config.extendables, only_ref=account)
+                + _extend_rows(
+                    self.bound_config.extendables, only_ref=account, names=self._account_names
+                )
                 + BACK_TO_CONNECTIONS,
             ),
         )

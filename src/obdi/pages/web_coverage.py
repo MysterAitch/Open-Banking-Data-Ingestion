@@ -37,6 +37,7 @@ from ..ingest.spaces import ArchiveNote
 from ..read.account_names import AccountShown, AccountsShown, code_html
 from ..read.coverage_timeline import KIND_NAMES, LANE_ORDER, kind_of_source
 from ..verify.coverage import SourceCoverage
+from .bind_form import bind_form
 from .web_accounts import archive_label
 
 #: A source whose last day is more than this many days before the account's newest transaction has
@@ -285,7 +286,7 @@ def _binding_fault(account: _Account, feeders: Mapping[str, list[str]]) -> str:
     return "".join(out)
 
 
-def _bind_form(account: _Account) -> str:
+def _bind_form(account: _Account, names: AccountsShown) -> str:
     """The form that names an account nobody has named: its reference is still `provider:id`.
 
     Binding must not need the extend section (TrueLayer-only) or a shell, and after a
@@ -299,11 +300,7 @@ def _bind_form(account: _Account) -> str:
     suggestion = _suggest_slug(account.shown.label, account.ref)
     return (
         "<details><summary>Name this account</summary>"
-        '<form method="post" action="/bind">'
-        f'<input type="hidden" name="account" value="{_esc(account.ref)}">'
-        f'<input name="canonical" value="{_esc(suggestion)}" aria-label="Name for this account" '
-        'placeholder="for example starling-personal">'
-        '<button type="submit">Bind</button></form></details>'
+        f"{bind_form(account.ref, suggestion=suggestion, names=names)}</details>"
     )
 
 
@@ -327,7 +324,7 @@ def _block(account: _Account, page: _Page, nested: str = "") -> str:
         f'data-ref="{_esc(account.ref)}"><h3 class="cov-name">{heading}</h3>'
         f"{_sources_table(account, page.today)}"
         f"{_suggestion(account)}{_final_movements(account, page.names)}"
-        f"{_binding_fault(account, page.feeders)}{_bind_form(account)}"
+        f"{_binding_fault(account, page.feeders)}{_bind_form(account, page.names)}"
         f"{nested}</section>"
     )
 

@@ -253,11 +253,6 @@ def _date_field(name: str, value: date | None, label: str) -> str:
     )
 
 
-def _datalist(identifier: str, values: Iterable[str]) -> str:
-    options = "".join(f'<option value="{html.escape(v)}">' for v in values)
-    return f'<datalist id="{html.escape(identifier)}">{options}</datalist>'
-
-
 def _select_field(name: str, label: str, options: Iterable[tuple[str, str]]) -> str:
     chosen = "".join(
         f'<option value="{html.escape(value)}">{html.escape(text)}</option>'
