@@ -57,12 +57,32 @@ class Connection:
     scopes: str = ""
     created_at: str = ""
     accounts: list[str] = field(default_factory=list)
+    #: The day the owner retired it (ISO), or empty while it is in use.
+    retired_on: str = ""
+    #: The owner's words for why, shown beside it.
+    retired_note: str = ""
+
+    @property
+    def retired(self) -> bool:
+        """Whether the owner has said this bank is no longer to be asked.
+
+        A retired connection has NO CONSENT CLOCK: every consent reading below answers as it
+        does for a connection with no expiry recorded.
+        That is the one place retirement is decided for the alerts, the pages, and Today,
+        so none of them carries an exception of its own.
+        A merged bank's connection lapsed on 2026-10-31 and could not be renewed,
+        and for seven weeks each of them asked for a renewal that could not be given.
+        """
+        return bool(self.retired_on)
 
     def _parse(self, value: str) -> datetime | None:
         if not value:
             return None
         parsed = datetime.fromisoformat(value)
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+    def _consent_ends(self) -> datetime | None:
+        return None if self.retired else self._parse(self.consent_expires_at)
 
     def access_token_valid(self, *, now: datetime | None = None) -> bool:
         expires = self._parse(self.access_expires_at)
@@ -71,13 +91,13 @@ class Connection:
         return (now or datetime.now(UTC)) + REFRESH_MARGIN < expires
 
     def consent_expired(self, *, now: datetime | None = None) -> bool:
-        expires = self._parse(self.consent_expires_at)
+        expires = self._consent_ends()
         if expires is None:
             return False
         return (now or datetime.now(UTC)) >= expires
 
     def consent_days_remaining(self, *, now: datetime | None = None) -> int | None:
-        expires = self._parse(self.consent_expires_at)
+        expires = self._consent_ends()
         if expires is None:
             return None
         return (expires - (now or datetime.now(UTC))).days
@@ -89,11 +109,11 @@ class Connection:
         person puts in a calendar and the count of days beside it cannot
         disagree.
         """
-        expires = self._parse(self.consent_expires_at)
+        expires = self._consent_ends()
         return None if expires is None else expires.astimezone(UTC).date()
 
     def consent_needs_attention(self, *, now: datetime | None = None) -> bool:
-        expires = self._parse(self.consent_expires_at)
+        expires = self._consent_ends()
         if expires is None:
             return False
         return (now or datetime.now(UTC)) + CONSENT_WARNING >= expires
@@ -234,6 +254,34 @@ class ConnectionStore:
             )
         moved = replace(connections.pop(old_id), connection_id=new_id)
         connections[new_id] = moved
+        self.save(connections)
+
+    def in_use(self) -> dict[str, Connection]:
+        """The connections that are asked: every one the owner has not retired."""
+        return {name: c for name, c in self.load().items() if not c.retired}
+
+    def retire(self, connection_id: str, *, on: date, note: str) -> None:
+        """Mark one connection as no longer asked, keeping its record and its name.
+
+        The credentials stay: bringing it back is then one press,
+        and what was fetched under the name still names its source.
+        """
+        connections = self.load()
+        if connection_id not in connections:
+            raise KeyError(f"no connection named {connection_id!r}")
+        connections[connection_id] = replace(
+            connections[connection_id], retired_on=on.isoformat(), retired_note=note.strip()
+        )
+        self.save(connections)
+
+    def bring_back(self, connection_id: str) -> None:
+        """Put a retired connection back in use, exactly as it was."""
+        connections = self.load()
+        if connection_id not in connections:
+            raise KeyError(f"no connection named {connection_id!r}")
+        connections[connection_id] = replace(
+            connections[connection_id], retired_on="", retired_note=""
+        )
         self.save(connections)
 
     def __iter__(self) -> Iterator[Connection]:

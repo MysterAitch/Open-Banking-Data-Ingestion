@@ -174,7 +174,7 @@ def _actual_fact(actual_status: Callable[[], list[dict[str, object]]] | None) ->
 
 
 def _connections_fact(store: ConnectionStore, now: datetime) -> str:
-    connections = list(store)
+    connections = list(store.in_use().values())
     if not connections:
         return '<p class="muted">no banks connected</p>'
     dated = [
@@ -265,6 +265,7 @@ def render_connections(
     *,
     bank_authorisation: bool = True,
     rename_connection: Callable[[str, str], str] | None = None,
+    retire_available: bool = False,
     starling_status: Callable[[], dict[str, object] | None] | None = None,
     provider_knowledge: Callable[[], list[dict[str, object]]] | None = None,
     extendables: Callable[[], list[ExtendableAccount]] | None = None,
@@ -287,6 +288,7 @@ def render_connections(
     hooks = Hooks(
         bank_authorisation=bank_authorisation,
         rename_available=rename_connection is not None,
+        retire_available=retire_available,
         starling_status=starling_status,
         provider_knowledge=provider_knowledge,
         extendables=extendables,
@@ -582,6 +584,7 @@ class SectionPages:
             config.connection_store,
             bank_authorisation=config.bank_authorisation,
             rename_connection=config.rename_connection,
+            retire_available=True,
             starling_status=timer.wrap("starling_status", config.starling_status),
             provider_knowledge=timer.wrap("provider_knowledge", config.provider_knowledge),
             extendables=timer.wrap("extendables", config.extendables),

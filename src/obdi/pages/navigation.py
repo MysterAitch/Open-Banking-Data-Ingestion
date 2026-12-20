@@ -109,6 +109,8 @@ SECTION_OF_ROUTE: dict[str, str] = {
     "/connect": "connections",
     "/callback": "connections",
     "/rename-connection": "connections",
+    "/retire-connection": "connections",
+    "/bring-back-connection": "connections",
     "/fetch-now": "connections",
     "/extend": "connections",
     "/extend-max": "connections",

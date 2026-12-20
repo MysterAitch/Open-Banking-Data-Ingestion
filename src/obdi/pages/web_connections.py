@@ -70,6 +70,7 @@ class Hooks:
 
     bank_authorisation: bool = True
     rename_available: bool = False
+    retire_available: bool = False
     starling_status: Callable[[], dict[str, object] | None] | None = None
     provider_knowledge: Callable[[], list[dict[str, object]]] | None = None
     extendables: Callable[[], list[ExtendableAccount]] | None = None
@@ -190,8 +191,43 @@ def _reconnect_href(name: str) -> str:
     return f"/connect?name={quote(name, safe='')}"
 
 
+def _bring_back_form(name: str) -> str:
+    return (
+        '<form method="post" action="/bring-back-connection">'
+        f'<input type="hidden" name="name" value="{_esc(name)}">'
+        f'<button class="button secondary" type="submit">Bring back {_esc(name)}</button></form>'
+    )
+
+
+def _retire_forms(store: ConnectionStore) -> str:
+    out = []
+    for connection in sorted(_read(lambda: list(store), []), key=lambda c: c.connection_id):
+        if connection.retired:
+            continue
+        name = _esc(connection.connection_id)
+        out.append(
+            f"<details><summary>Retire {name}</summary>"
+            '<form method="post" action="/retire-connection">'
+            f'<input type="hidden" name="name" value="{name}">'
+            '<label class="muted">Why, in your words (optional)<input name="note"></label>'
+            '<button class="button secondary" type="submit">Retire</button></form></details>'
+        )
+    if not out:
+        return ""
+    return (
+        '<p class="muted">Retire a bank that is not coming back - it merged, or the account '
+        "closed. It is no longer asked and no renewal is wanted; what it fetched is kept, and "
+        f'it can be brought back.</p>{"".join(out)}'
+    )
+
+
 def _source_row(
-    name: str, clauses: list[str], tone: str = "muted", *, reconnect: str | None = None
+    name: str,
+    clauses: list[str],
+    tone: str = "muted",
+    *,
+    reconnect: str | None = None,
+    after: str = "",
 ) -> str:
     """One source's line. `reconnect` is the connection's own name where it can be renewed at any
     time, because renewing early keeps the connection continuous and costs nothing."""
@@ -204,7 +240,7 @@ def _source_row(
     return (
         '<li class="source">'
         f'<p class="source-name"><strong>{name}</strong>{renew}</p>'
-        f'<p class="source-state {tone}">{said}.</p></li>'
+        f'<p class="source-state {tone}">{said}.</p>{after}</li>'
     )
 
 
@@ -214,16 +250,30 @@ def _sources_html(store: ConnectionStore, hooks: Hooks, now: datetime) -> str:
     held = _read(hooks.source_connections, None)
     names = _read(hooks.account_names, AccountsShown())
     rows: list[str] = []
+    retired: list[str] = []
     for connection in sorted(_read(lambda: list(store), []), key=lambda c: c.connection_id):
+        fed = _fed_by(held, names, connection=connection.connection_id) if held is not None else ""
+        last = _answered(answered, connection.connection_id, today)
+        if connection.retired:
+            why = f" - {_esc(connection.retired_note)}" if connection.retired_note else ""
+            said = f"retired {_esc(connection.retired_on)}{why}"
+            retired.append(
+                _source_row(
+                    _esc(connection.connection_id),
+                    [fed, last, said],
+                    after=_bring_back_form(connection.connection_id)
+                    if hooks.retire_available
+                    else "",
+                )
+            )
+            continue
         consent, tone = consent_words(connection, now)
-        clauses = [
-            _fed_by(held, names, connection=connection.connection_id) if held is not None else "",
-            _answered(answered, connection.connection_id, today),
-            f"consent {consent}",
-        ]
         rows.append(
             _source_row(
-                _esc(connection.connection_id), clauses, tone, reconnect=connection.connection_id
+                _esc(connection.connection_id),
+                [fed, last, f"consent {consent}"],
+                tone,
+                reconnect=connection.connection_id,
             )
         )
     feed = _read(hooks.starling_status, None)
@@ -235,9 +285,19 @@ def _sources_html(store: ConnectionStore, hooks: Hooks, now: datetime) -> str:
         ]
         rows.append(_source_row("The bank's own feed", clauses))
     none = "" if rows else "<p>No bank is connected through the aggregator.</p>"
+    # Kept and folded: a retired bank still names where its rows came from,
+    # and asks for nothing.
+    folded = (
+        f'<details class="retired"><summary>{plural(len(retired), "retired connection")}</summary>'
+        '<p class="muted">Not asked by the scheduler, and no renewal is wanted. '
+        "Everything fetched under the name is kept.</p>"
+        f'<ul class="sources">{"".join(retired)}</ul></details>'
+        if retired
+        else ""
+    )
     return (
         '<section class="conn-in"><h2>Where data comes from</h2>'
-        f'{none}<ul class="sources">{"".join(rows)}</ul>'
+        f'{none}<ul class="sources">{"".join(rows)}</ul>{folded}'
         '<p class="muted conn-files">The statements and exports you bring in yourself are on '
         '<a class="tap" href="/bring-in">Bring in</a>.</p></section>'
     )
@@ -355,6 +415,7 @@ def _manage_html(store: ConnectionStore, hooks: Hooks) -> str:
         "<summary>Add a bank, rename, fetch now, extend history</summary>"
         f"{web._add_a_bank_section(hooks.bank_authorisation)}"
         f"{_rename_forms(store) if hooks.rename_available else ''}"
+        f"{_retire_forms(store) if hooks.retire_available else ''}"
         f"{fetch}{extend}{learnt}</details>"
     )
 

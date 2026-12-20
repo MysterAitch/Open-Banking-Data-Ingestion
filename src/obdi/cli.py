@@ -919,7 +919,7 @@ def _scheduled_sources() -> set[str]:
     if _starling_token_present():
         watched.add("starling")
     store_path = os.getenv("OBDI_CONNECTION_STORE", "").strip()
-    if store_path and Path(store_path).exists() and ConnectionStore(store_path).load():
+    if store_path and Path(store_path).exists() and ConnectionStore(store_path).in_use():
         watched.add("truelayer")
     return watched
 
@@ -2129,7 +2129,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         with Store(db_path) as store:
             account_map = _account_map(store)
             held = store.transactions_by_sighting()
-            connections = ConnectionStore(store_path).load()
+            connections = ConnectionStore(store_path).in_use()
             asked = coverage_by_account(
                 store, canonical_resolver(account_map), datetime.now(UTC).date()
             )
@@ -5213,7 +5213,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             return summary.inserted if summary is not None else None
 
         def known() -> set[str]:
-            names = set(ConnectionStore(store_path).load())
+            names = set(ConnectionStore(store_path).in_use())
             if _starling_token_present():
                 names.add(STARLING_TARGET)
             return names
@@ -5885,7 +5885,7 @@ def _pull_everything(db_path: Path, since: date | None, step: StepHandle | None 
     names: list[str] = []
     if store_path:
         try:
-            names = sorted(ConnectionStore(store_path).load())
+            names = sorted(ConnectionStore(store_path).in_use())
         except (OSError, ValueError) as exc:
             print(f"Could not read the connection store: {exc}", file=sys.stderr)
             return 2
@@ -6498,6 +6498,9 @@ def main(argv: list[str] | None = None) -> int:
         needs_attention = []
         for connection in connections:
             days = connection.consent_days_remaining()
+            if connection.retired:
+                print(f"{connection.connection_id:<20} retired {connection.retired_on}")
+                continue
             if connection.consent_expired():
                 state = "CONSENT EXPIRED - re-authorise at the bank"
                 needs_attention.append(connection.connection_id)

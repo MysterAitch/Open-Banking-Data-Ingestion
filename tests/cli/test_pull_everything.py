@@ -77,6 +77,64 @@ class TestKeepGoing:
         assert pulled == ["a-bank", "starling"]
 
 
+class TestRetiredConnections:
+    """A bank the owner retired is not asked, and its silence is not a failed cycle."""
+
+    @staticmethod
+    def _retire(store_path: Path, name: str) -> None:
+        from datetime import date
+
+        from obdi.ingest.connections import ConnectionStore
+
+        ConnectionStore(store_path).retire(name, on=date(2026, 12, 20), note="merged")
+
+    def test_Pull_WhenOneBankIsRetired_ItIsNotAskedAndTheCycleSucceeds(
+        self, monkeypatch, tmp_path
+    ):
+        store_path = _store_with(tmp_path, ["a-bank", "old-bank"])
+        self._retire(store_path, "old-bank")
+        monkeypatch.setenv("OBDI_CONNECTION_STORE", str(store_path))
+        pulled: list[str] = []
+
+        def fake_pull(target, db_path, since, deep=False, trigger=None):
+            pulled.append(target)
+            return 1 if target == "old-bank" else 0
+
+        monkeypatch.setattr("obdi.cli._pull", fake_pull)
+
+        outcome = _pull_everything(tmp_path / "db.sqlite3", None)
+
+        assert pulled == ["a-bank"]
+        assert outcome == 0
+
+    def test_Pull_WhenTheRetiredBankIsBroughtBack_ItIsAskedAgain(self, monkeypatch, tmp_path):
+        from obdi.ingest.connections import ConnectionStore
+
+        store_path = _store_with(tmp_path, ["a-bank", "old-bank"])
+        self._retire(store_path, "old-bank")
+        ConnectionStore(store_path).bring_back("old-bank")
+        monkeypatch.setenv("OBDI_CONNECTION_STORE", str(store_path))
+        pulled: list[str] = []
+        monkeypatch.setattr(
+            "obdi.cli._pull", lambda t, d, s, deep=False, trigger=None: pulled.append(t) or 0
+        )
+
+        _pull_everything(tmp_path / "db.sqlite3", None)
+
+        assert pulled == ["a-bank", "old-bank"]
+
+    def test_Pull_WhenEveryBankIsRetired_SaysThereIsNothingToPull(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        store_path = _store_with(tmp_path, ["old-bank"])
+        self._retire(store_path, "old-bank")
+        monkeypatch.setenv("OBDI_CONNECTION_STORE", str(store_path))
+        monkeypatch.setattr("obdi.cli._pull", lambda *a, **k: pytest.fail("a bank was asked"))
+
+        assert _pull_everything(tmp_path / "db.sqlite3", None) == 1
+        assert "No connections to pull" in capsys.readouterr().err
+
+
 class TestUnhappyPaths:
     def test_Pull_WhenTheConnectionStoreIsUnreadable_FailsWithTwoNotACrash(
         self, monkeypatch, tmp_path

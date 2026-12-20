@@ -904,7 +904,9 @@ def source_lines(
     lines: list[str] = []
     try:
         connections: list[Connection] = (
-            sorted(store, key=lambda c: c.connection_id) if store is not None else []
+            sorted(store.in_use().values(), key=lambda c: c.connection_id)
+            if store is not None
+            else []
         )
     except Exception:
         connections = []

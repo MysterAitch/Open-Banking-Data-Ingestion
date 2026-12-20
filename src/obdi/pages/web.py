@@ -3511,7 +3511,7 @@ def _fetch_now_rows(
     raw = status.get("presses")
     presses = raw if isinstance(raw, dict) else {}
     running = status.get("state") == "running" and status.get("kind") == PRESS_KIND
-    names = sorted(connection.connection_id for connection in store)
+    names = sorted(store.in_use())
     if starling_status is not None:
         with contextlib.suppress(Exception):
             if starling_status():
@@ -6679,6 +6679,12 @@ class ConnectionHandler(
         if route == "/rename-connection":
             self._rename_connection(self._read_form())
             return
+        if route == "/retire-connection":
+            self._retire_connection(self._read_form(), retire=True)
+            return
+        if route == "/bring-back-connection":
+            self._retire_connection(self._read_form(), retire=False)
+            return
         if route == "/rebuild-derived":
             self._rebuild_derived(self._read_form())
             return
@@ -7510,6 +7516,31 @@ class ConnectionHandler(
                 + BACK_TO_CONNECTIONS,
             ),
         )
+
+    def _retire_connection(self, form: dict[str, list[str]], *, retire: bool) -> None:
+        """Retire a bank or bring it back, then show Connections, which says the result."""
+        name = (form.get("name", [""])[0] or "").strip()
+        note = (form.get("note", [""])[0] or "").strip()
+        store = self.bound_config.connection_store
+        try:
+            if not name:
+                raise KeyError("no connection was named")
+            if retire:
+                store.retire(name, on=datetime.now(UTC).date(), note=note)
+            else:
+                store.bring_back(name)
+        except (KeyError, OSError, ValueError) as exc:
+            said = exc.args[0] if isinstance(exc, KeyError) and exc.args else str(exc)
+            self._respond(
+                400,
+                error_page(
+                    "Could not retire" if retire else "Could not bring back",
+                    f"<p>{html.escape(str(said))}</p>",
+                    BACK_TO_CONNECTIONS,
+                ),
+            )
+            return
+        self._redirect("/connections")
 
     def _prune_actual(self, form: dict[str, list[str]]) -> None:
         hook = self.bound_config.prune_actual
