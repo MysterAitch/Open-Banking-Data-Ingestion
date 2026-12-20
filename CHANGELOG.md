@@ -26,6 +26,19 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.391] - 2026-12-20
+
+### Fixed
+- **A payment the bank restates at another amount is no longer reported as missing.** Starling
+  main showed two faults for 2026-12-08 and stopped adding up from that day: the check counted a
+  feed item at every amount it had ever been listed at, while the row holds only the newest.
+  Whether the real rows are that shape is not proven until the two lines leave the live page.
+
+### Maintenance
+- **Applier: a push that fails at the network says why.** Pushes failed for 39 days with
+  "Authentication failed: network-failure" and no cause; the reason now carries the cause's code
+  ("could not be reached (ECONNREFUSED)"). The cause itself is host wiring and is not fixed here.
+
 ## [0.4.390] - 2026-10-08
 
 ### Changed
