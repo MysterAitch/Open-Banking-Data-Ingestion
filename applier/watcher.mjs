@@ -34,6 +34,7 @@ import { emptyBudget } from './empty.mjs';
 import { alignBudget } from './align.mjs';
 import { runPushStage, withBudget as openBudget } from './lib.mjs';
 import { readMarker, writeMarker } from './marker.mjs';
+import { explainNetworkFailure } from './reach.mjs';
 import { auditTransfers } from './transfers.mjs';
 
 const BASE = (process.env.OBDI_ACTUAL_DIR ?? '/data/actual').trim();
@@ -329,6 +330,7 @@ async function tick() {
     } catch (error) {
       result = failedResult(name, error);
     }
+    result = await explainNetworkFailure(result, process.env.ACTUAL_SERVER_URL ?? '');
     await releaseLease(LOCKS, 'actual-apply');
     await rm(PROCESSING, { force: true });
     await writeFile(join(RESULTS, name), JSON.stringify(result, null, 2));
