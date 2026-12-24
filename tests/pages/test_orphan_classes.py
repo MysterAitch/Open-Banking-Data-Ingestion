@@ -176,7 +176,7 @@ class TestTheGuardCountsOnlyWhatObdiCannotExplain:
         allowed = press(base, confirm="yes", checked="yes", confirmed=["107:p-id"])
 
         assert "Unexpectedly large removal" in general_form(page)
-        assert "107 rows that obdi cannot explain" in general_form(page)
+        assert "107 transactions that obdi cannot explain" in general_form(page)
         assert refused.status_code == 400
         assert SECOND_TICK in refused.text
         assert allowed.status_code == 200
@@ -196,7 +196,7 @@ class TestTheGuardCountsOnlyWhatObdiCannotExplain:
 
         form = general_form(page)
         assert "Unexpectedly large removal" in form
-        assert "100 rows that obdi cannot explain" in form
+        assert "100 transactions that obdi cannot explain" in form
         assert refused.status_code == 400
         assert calls.calls == []
 
@@ -246,7 +246,7 @@ class TestTheGuardCountsOnlyWhatObdiCannotExplain:
         refused = press(base, confirm="yes", confirmed=counts)
 
         assert refused.status_code == 400
-        assert "252 rows that obdi cannot explain in all" in refused.text
+        assert "252 transactions that obdi cannot explain in all" in refused.text
         assert calls.calls == []
 
     def test_Removal_WhenTheClassesDoNotAddUpToTheOrphans_EveryOrphanCountsAsBefore(self, serve):  # noqa: F811
@@ -259,7 +259,7 @@ class TestTheGuardCountsOnlyWhatObdiCannotExplain:
         refused = press(base, confirm="yes", confirmed=["107:p-id"])
 
         assert "Unexpectedly large removal" in general_form(page)
-        assert "107 rows from Personal" in general_form(page)
+        assert "107 transactions from Personal" in general_form(page)
         assert "cannot explain" not in general_form(page)
         assert refused.status_code == 400
 
@@ -270,7 +270,7 @@ class TestTheGuardCountsOnlyWhatObdiCannotExplain:
         form = general_form(page_of(base))
 
         assert "Unexpectedly large removal" in form
-        assert "it would remove 107 rows from Personal" in form
+        assert "it would remove 107 transactions from Personal" in form
         assert "of the 107:" not in form
 
     def test_Removal_WhenAClassCountIsNegativeOrNotWhole_IsTreatedAsNoClassification(self):
@@ -294,10 +294,10 @@ class TestThePageSaysHowObdiExplainsTheOrphans:
         page = page_of(base)
         form = general_form(page)
 
-        assert "Personal (starling): 110 rows" in form
+        assert "Personal (starling): 110 transactions" in form
         assert "of the 110: 92 now history (reversed, void, or folded)" in form
         assert "3 held under another account now" in form
-        assert "15 not a row obdi holds" in form
+        assert "15 not a transaction obdi holds" in form
         assert "not counted by the large-removal check" in form
         assert "£" not in page
 
@@ -327,7 +327,7 @@ class TestThePageSaysHowObdiExplainsTheOrphans:
         form = clear_form(page_of(base))
 
         assert "Unexpectedly large removal" in form
-        assert "20 rows that obdi cannot explain" in form
+        assert "20 transactions that obdi cannot explain" in form
 
 
 class TestTheThresholdFunctionsDirectly:

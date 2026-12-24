@@ -70,10 +70,10 @@ class TestTheSectionDoesNotGrowWithRulesThatReachNoRow:
         assert len(folds) == 1 and "open" not in folds[0].attrs
         items = list(elements(folds[0], "li"))
         assert len(items) == 120
-        assert "120 rules learned that reach no row" in folds[0].text()
+        assert "120 rules learned that reach no transaction" in folds[0].text()
 
     def test_NoFold_WhenEveryRuleReachesARow(self):
-        assert "reach no row" not in page(0)
+        assert "reach no transaction" not in page(0)
 
     def test_RulesThatReachRows_AreOneLineEachWithTheirDetailInAClosedDrillDown(self):
         items = [
@@ -99,7 +99,10 @@ class TestTheMethodIsSaidOnce:
     def test_FormLabels_AreSentences(self):
         text = " ".join(parse(page(0)).text().split())
 
-        assert "A rule is learned once" in text and "of a party's rows share an opening" in text
+        assert (
+            "A rule is learned once" in text
+            and "of a party's transactions share an opening" in text
+        )
         assert "A rule is applied by default once it has been tested against" in text
         assert "Rows to learn from" not in text and "Other rows to test against" not in text
 

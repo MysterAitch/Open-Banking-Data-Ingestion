@@ -255,7 +255,7 @@ def record_typed_transaction(
     ref = ref.strip()
     if not ref or not known_account(store, ref):
         raise TypedRefused(
-            "no account is declared or holds rows under that reference, so there "
+            "no account is declared or holds transactions under that reference, so there "
             "is nothing to type a transaction into"
         )
     day = parse_calendar_day(day_text)

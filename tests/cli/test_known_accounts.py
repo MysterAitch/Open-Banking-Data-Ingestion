@@ -490,7 +490,7 @@ class TestTheAccountsPage:
         page = lab.get("/accounts").text
 
         assert "kind starling-space (Starling&#x27;s own feed files it under" in page
-        assert "kind credit-card (its rows come only from truelayer-card-booked" in page
+        assert "kind credit-card (its transactions come only from truelayer-card-booked" in page
         assert page.count("no kind inferred, so it is left empty") == 4
 
     def test_Get_DeclaresNothingHoweverOftenItIsRead(self, lab):

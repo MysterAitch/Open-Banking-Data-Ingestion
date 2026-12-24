@@ -339,10 +339,10 @@ class TestTheChangesOnThePage:
         page = render(make(feed_only=[leg(MAIN, -4700, 12, "cat-closed", "f-gone")]))
 
         assert (
-            "1 of those changes coincides with a transfer to a Space whose rows are not held"
-            in page
+            "1 of those changes coincides with a transfer to a Space whose transactions are not "
+            "held" in page
         )
-        assert "needs that Space declared and not a row found" in page
+        assert "needs that Space declared and not a transaction found" in page
 
     def test_Page_WhenNothingDiffers_SaysNothingAboutChanges(self, make):
         assert "The difference changes" not in render(make())

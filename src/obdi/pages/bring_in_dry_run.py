@@ -57,7 +57,7 @@ def _outcome(row: RowPreview, names: AccountsShown) -> str:
     if row.outcome is RowOutcome.DECISION:
         return f"would need a decision: {_esc(row.reason)}"
     if row.outcome is RowOutcome.HELD:
-        return f"already held - matches a {code_html(row.held_source)} row"
+        return f"already held - matches a {code_html(row.held_source)} transaction"
     if _transfer(row):
         return f"new - could be one leg of a transfer with {names.of(row.transfer_with).as_name()}"
     return "new"

@@ -415,8 +415,8 @@ class TestAssigningManyAtOnce:
         page = httpx.get(f"{serve(three_months)}/statements", timeout=60).text
 
         waiting = _group(page, "Waiting only for an account (2)")
-        assert "reads 7 rows" in waiting, "May"
-        assert "reads 2 rows" in waiting, "March"
+        assert "reads 7 transactions" in waiting, "May"
+        assert "reads 2 transactions" in waiting, "March"
 
     def test_BulkAssign_WhenOneStatementDoesNotBalance_ReadsTheOthersAndNamesTheRefusal(
         self, serve, three_months

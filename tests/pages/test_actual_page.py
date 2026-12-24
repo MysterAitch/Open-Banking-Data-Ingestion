@@ -31,7 +31,7 @@ class TestOrder:
     def test_Page_PutsThePrePushCheckAboveThePushButton(self):
         page = _page("agrees")
 
-        assert page.index("A push will send rows to 17 bound accounts") < page.index(
+        assert page.index("A push will send transactions to 17 bound accounts") < page.index(
             "Push to Actual now"
         )
         assert page.index("Accounts and what a push does to them") < page.index(

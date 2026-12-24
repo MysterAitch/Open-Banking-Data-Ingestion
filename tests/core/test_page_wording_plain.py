@@ -19,7 +19,7 @@ import re
 
 import httpx
 
-from obdi.core.page_words import RETIRED_ON_PAGES
+from obdi.core.page_words import RETIRED_ON_PAGES, ROWS_STILL_SAID_ON
 from obdi.core.plural import agree
 from page_dom import elements, parse
 from page_walk import household, household_served, invented, served, walked_pages  # noqa: F401
@@ -78,3 +78,34 @@ class TestNoPageUsesARetiredPhrase:
         shown = text_of(walked_pages["/"]).casefold()
 
         assert [phrase for phrase in RETIRED_ON_PAGES if phrase in shown] == []
+
+
+def routes_saying_rows(pages: dict[str, str]) -> dict[str, list[str]]:
+    """Each route with a page whose visible text calls anything a row, and the words around
+    every place it does, so a failure lists the sentences to reword."""
+    said: dict[str, list[str]] = {}
+    for url, page in pages.items():
+        shown = " ".join(text_of(page).split())
+        for found in re.finditer(r".{0,40}\brows?\b.{0,30}", shown, re.IGNORECASE):
+            around = re.sub(r"\d", "0", found.group(0))
+            places = said.setdefault(url.split("?")[0], [])
+            if around not in places:
+                places.append(around)
+    return said
+
+
+class TestATransactionIsNeverCalledARow:
+    def test_EveryPage_OutsideTheReportsStillToReword_SaysNoRow(self, walked_pages):  # noqa: F811
+        said = routes_saying_rows(walked_pages)
+
+        assert {route: said[route] for route in sorted(set(said) - set(ROWS_STILL_SAID_ON))} == {}
+
+    def test_EveryReportStillToReword_DoesSayRow_SoTheListCannotOutliveItsReason(
+        self, walked_pages  # noqa: F811
+    ):
+        assert sorted(set(ROWS_STILL_SAID_ON) - set(routes_saying_rows(walked_pages))) == []
+
+    def test_PagesOpenedEveryDay_AreNotAmongTheReportsStillToReword(self):
+        everyday = {"/", "/ledger", "/accounts", "/bring-in", "/position", "/connections", "/more"}
+
+        assert everyday & set(ROWS_STILL_SAID_ON) == set()

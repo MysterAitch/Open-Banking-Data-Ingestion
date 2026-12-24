@@ -191,7 +191,7 @@ def claimed_window_note(
     if earliest is not None and latest is not None:
         if earliest < claim_from or latest > claim_to:
             parts.append(
-                "rows fall OUTSIDE the claimed window - the filename and the "
+                "transactions fall OUTSIDE the claimed window - the filename and the "
                 "content disagree"
             )
         else:
@@ -204,7 +204,7 @@ def claimed_window_note(
                 quiet.append(f"the last {tail} day(s)")
             if quiet:
                 parts.append(
-                    f"{' and '.join(quiet)} of the claim hold no rows - "
+                    f"{' and '.join(quiet)} of the claim hold no transactions - "
                     "affirmed quiet by the document"
                 )
     return "; ".join(parts)
@@ -470,8 +470,8 @@ class MatcherPreview:
     @property
     def clause(self) -> str:
         return (
-            f"the matcher would merge {self.merged} of {self.total} rows onto "
-            f"rows this account already holds and add {self.new} new"
+            f"the matcher would merge {self.merged} of {self.total} transactions onto "
+            f"transactions this account already holds and add {self.new} new"
         )
 
     def describe(self) -> str:

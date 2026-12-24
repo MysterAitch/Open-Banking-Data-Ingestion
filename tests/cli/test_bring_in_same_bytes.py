@@ -195,7 +195,7 @@ class TestIdenticalBytesStillWaitingForAnAccount:
         again = upload(base, *resent)
 
         assert leads(again) == [
-            "3 files were already kept, waiting for an account; they are the rows below."
+            "3 files were already kept, waiting for an account; they are listed below."
         ]
         assert len(list(rows_of(assign_form(again)))) == 3
         assert raw_artefacts(root) == before_rows

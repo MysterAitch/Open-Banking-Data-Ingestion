@@ -138,7 +138,7 @@ class TestARoundUpOfAReversedPayment:
             t for t in store.transactions_for_account(MAIN) if t.source_id == "f-parcel"
         ]
         assert [(t.amount_minor, t.status) for t in rows] == [(1200, TransactionStatus.REVERSED)]
-        assert "1 reversed row is held as history." in render(store)
+        assert "1 reversed transaction is held as history." in render(store)
 
     def test_Page_WhenTheReversedPaymentsRoundUpArrived_SaysNoLegIsWithoutAPair(self, make):
         page = render(make([parcel()], [space_arrival("s-parcel", 30, 6)]))

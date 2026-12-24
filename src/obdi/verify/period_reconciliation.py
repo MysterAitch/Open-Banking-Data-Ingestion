@@ -881,7 +881,8 @@ def _same_money_lines(store: Store, item: AccountEvidence) -> tuple[str, ...]:
     if set(outcome.feeds) != set(item.feeds):
         return (
             f"The same-money pass last ran when {dated_list(outcome.feeds) or 'no feed'} held "
-            f"rows for this account, and {dated_list(item.feeds)} does now: the next import, "
+            f"transactions for this account, and {dated_list(item.feeds)} does now: the next "
+            "import, "
             "pull, or rebuild runs it again.",
         )
     return tuple(outcome.describe())

@@ -215,8 +215,8 @@ class TestTheOverview:
         assert item.severity == NOW
         assert item.href == "/identity-health"
         assert item.message == (
-            "Movement completeness: 1 day where a source lists more or fewer rows than "
-            "the store holds from it."
+            "Movement completeness: 1 day where a source lists more or fewer transactions "
+            "than the store holds from it."
         )
         assert "starling-personal" in item.accounts
         for hidden in (str(PRIVATE_MINOR), PRIVATE_PAYEE):

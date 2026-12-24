@@ -532,13 +532,13 @@ def describe(report: BankReport) -> tuple[str, ...]:
             held += ", and none is used as a known balance"
         elif report.landed > report.judged:
             held += (
-                f". The newest {report.judged} are tested against the rows as they stood at "
-                f"their own moment, and the other {report.landed - report.judged} are kept as "
+                f". The newest {report.judged} are tested against the transactions as they stood "
+                f"at their own moment, and the other {report.landed - report.judged} are kept as "
                 "evidence and not tested, because each test costs a pass over the account's "
-                "rows"
+                "transactions"
             )
         else:
-            held += ", each tested against the rows as they stood at its own moment"
+            held += ", each tested against the transactions as they stood at its own moment"
         lines.append(held + ".")
     if report.refused:
         reasons = "; ".join(sorted(set(report.refused)))
@@ -550,12 +550,14 @@ def describe(report: BankReport) -> tuple[str, ...]:
     if report.meaning == MAIN_AND_WHOLE and tested:
         lines.append(
             f"In {agreeing} of {tested} balances the total less the cleared figure equals what "
-            "the Spaces' rows sum to, so the cleared figure is read as the main account's own "
+            "the Spaces' transactions sum to, so the cleared figure is read as the main "
+            "account's own "
             "and the total as the whole account's."
         )
     elif report.meaning == MAIN_AND_WHOLE:
         lines.append(
-            "The Spaces' rows sum to nothing at any of these balances, so no balance tells the "
+            "The Spaces' transactions sum to nothing at any of these balances, so no balance "
+            "tells the "
             "readings apart; the total equals the cleared figure and both are used."
         )
     elif report.meaning == WHOLE_ONLY:
@@ -567,10 +569,10 @@ def describe(report: BankReport) -> tuple[str, ...]:
     elif report.meaning == UNREAD:
         lines.append(
             f"No reading fits: in at most {agreeing} of {tested} balances does the total less "
-            "the cleared figure equal what the Spaces' rows sum to, or does the cleared figure "
-            "equal the total. No balance the bank stated is used."
+            "the cleared figure equal what the Spaces' transactions sum to, or does the cleared "
+            "figure equal the total. No balance the bank stated is used."
             if tested
-            else "The total differs from the cleared figure while the Spaces' rows sum to "
+            else "The total differs from the cleared figure while the Spaces' transactions sum to "
             "nothing, so no balance the bank stated is used."
         )
     if report.absent:
@@ -586,7 +588,7 @@ def describe(report: BankReport) -> tuple[str, ...]:
             f"The effective figure includes pending items in {report.pending_included} of "
             f"{report.pending_tested} balances that state any (effective less cleared equals "
             "the pending total the balance states); the cleared figure is the one tested, "
-            "which leaves pending rows out."
+            "which leaves pending transactions out."
         )
     return tuple(lines)
 
@@ -619,7 +621,7 @@ def say(
         if bank_difference == 0:
             return ""
         return (
-            f"{stated}, differs from the rows although the rows add up to "
+            f"{stated}, differs from the transactions although the transactions add up to "
             "every other known balance."
         )
     named = ", ".join(sorted(differing))
@@ -630,18 +632,18 @@ def say(
     )
     if bank_difference == 0:
         return (
-            f"{stated}, is the one the rows add up to, so the "
+            f"{stated}, is the one the transactions add up to, so the "
             f"{_plural(count, 'difference')} against "
-            f"{named} {'is' if count == 1 else 'are'} {named}'s and not the rows'."
+            f"{named} {'is' if count == 1 else 'are'} {named}'s and not the transactions'."
         )
     if all(value == bank_difference for value in differing.values()):
         return (
-            f"{stated}, and {named} differ from the rows by the same amount, so the rows are "
-            "the odd one out: the store holds something that neither counts, or lacks "
-            "something that both do."
+            f"{stated}, and {named} differ from the transactions by the same amount, so the "
+            "transactions are the odd one out: the store holds something that neither counts, "
+            "or lacks something that both do."
         )
     return (
-        f"{stated}, differs from the rows, and by a different amount from {named}, so they "
+        f"{stated}, differs from the transactions, and by a different amount from {named}, so they "
         "are not one fault."
     )
 

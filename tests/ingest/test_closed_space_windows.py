@@ -543,7 +543,7 @@ class TestWhatThePageSaysOfASpacesHistory:
 
         assert history_words(store)[CLOSED] == (
             "declared and bound; its own history incomplete: 2 of 7 windows landed "
-            "(2 with rows, 0 empty)"
+            "(2 with transactions, 0 empty)"
         )
 
     def test_Page_WhenComplete_SaysSoWithTheCountsOfRowsAndEmpty(self, store, monkeypatch):
@@ -554,7 +554,7 @@ class TestWhatThePageSaysOfASpacesHistory:
 
         assert history_words(store)[CLOSED] == (
             "declared and bound; its own history complete over 7 windows "
-            "(6 with rows, 1 empty)"
+            "(6 with transactions, 1 empty)"
         )
 
     def test_Page_AfterALadderStep_SaysTheWindowsWereTooLongAndTheLengthNowAsked(

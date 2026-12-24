@@ -131,7 +131,10 @@ KINDS: dict[MarkKind, KindMeaning] = {
         leaves_to_fetch=True,
         counted=_n("no longer provided"),
         made_by=(ORIGIN_OWNER,),
-        evidence="other sources that reach the period are named; the source's own rows satisfy it",
+        evidence=(
+            "other sources that reach the period are named; the source's own transactions "
+            "satisfy it"
+        ),
         texture="unobtainable from this source",
         claims=True,
     ),
@@ -142,7 +145,9 @@ KINDS: dict[MarkKind, KindMeaning] = {
         leaves_to_fetch=True,
         counted=_n("with nothing to fetch"),
         made_by=(ORIGIN_OWNER,),
-        evidence="rows any source lists in the period: none supports it, any contradicts it",
+        evidence=(
+            "transactions any source lists in the period: none supports it, any contradicts it"
+        ),
         texture="nothing was there",
         claims=True,
     ),
@@ -154,8 +159,8 @@ KINDS: dict[MarkKind, KindMeaning] = {
         counted=_n("before the source's history"),
         made_by=(ORIGIN_OWNER, ORIGIN_SOURCE),
         evidence=(
-            "rows the source lists before its history; what the provider answered when asked "
-            "that far back"
+            "transactions the source lists before its history; what the provider answered when "
+            "asked that far back"
         ),
         texture="unobtainable from this source",
         claims=True,
@@ -167,7 +172,9 @@ KINDS: dict[MarkKind, KindMeaning] = {
         leaves_to_fetch=True,
         counted=_n("before the account opened"),
         made_by=(ORIGIN_OWNER, "store"),
-        evidence="the account's declared opening and closing days, and its first and last row",
+        evidence=(
+            "the account's declared opening and closing days, and its first and last transaction"
+        ),
         texture="nothing was there",
         claims=True,
     ),

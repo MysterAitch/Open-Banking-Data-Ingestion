@@ -40,14 +40,15 @@ from .balance_anchors import effective_opening
 #: their names are said.
 PROOF_WORDS: dict[FlagClass, str] = {
     FlagClass.BALANCES_NEED_BOTH: (
-        "the rows reproduce the known balances before and after with both counted"
+        "the transactions reproduce the known balances before and after with both counted"
     ),
     FlagClass.NIL_AMOUNT: (
-        "the rows are of nil amount, so no balance depends on whether they are one or two"
+        "the transactions are of nil amount, so no balance depends on whether they are one or "
+        "two"
     ),
 }
 
-ROW_GONE_LABEL = "(row gone)"
+ROW_GONE_LABEL = "(transaction gone)"
 NO_NEIGHBOUR_LABEL = "(none)"
 
 _HISTORY_STATUSES = tuple(s.value for s in TransactionStatus if s.is_history)
@@ -524,7 +525,7 @@ class ReviewReport:
                 key=lambda item: (list(FlagClass).index(item[0][0]), -item[1], item[0][1]),
             ):
                 lines.append(f"    {flag_class.value} / {account}: {count}")
-            lines.append("  by flagged row's source and a live neighbour's source:")
+            lines.append("  by flagged transaction's source and a live neighbour's source:")
             for (source, neighbour), count in sorted(
                 self.breakdown.by_source_pair.items(), key=lambda item: (-item[1], item[0])
             ):

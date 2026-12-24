@@ -262,14 +262,14 @@ class TestAssignmentDoubtReadFromTheAgreements:
 
         assert _doubt(found) is None
         assert assignment_corroboration(found, source="stmt-pdf", account="acct") == (
-            f"{WITNESS}: 6 of 6 rows match over 2026-01-02 to 2026-01-07"
+            f"{WITNESS}: 6 of 6 transactions match over 2026-01-02 to 2026-01-07"
         )
 
     def test_AStatementWithFewMatches_IsDoubted_WithTheCountsAPersonSees(self):
         found = _file_against_witness(matching=2, other=4)
 
         assert _doubt(found) == (
-            "only 2 of the statement's 6 rows between 2026-01-02 and 2026-01-07 "
+            "only 2 of the statement's 6 transactions between 2026-01-02 and 2026-01-07 "
             f"match what {WITNESS} holds for acct; this is probably another "
             "account's statement"
         )
@@ -320,7 +320,7 @@ class TestAssignmentDoubtReadFromTheAgreements:
         and let a mostly-foreign statement through."""
         found = _file_against_witness(matching=1, other=5, siblings=2)
 
-        assert "only 1 of the statement's 6 rows" in (_doubt(found) or "")
+        assert "only 1 of the statement's 6 transactions" in (_doubt(found) or "")
 
     def test_AStatementMostlyHeldUnderASibling_IsDoubtedAsAWrongDestination(self):
         found = _file_against_witness(matching=1, other=5, siblings=4)
@@ -342,7 +342,7 @@ class TestAssignmentDoubtReadFromTheAgreements:
         ]
         found = agreements(rows, sibling_accounts={})
 
-        assert "only 0 of the statement's 6 rows" in (
+        assert "only 0 of the statement's 6 transactions" in (
             assignment_doubt(found, source="aaa-stmt", account="acct") or ""
         )
 
@@ -386,7 +386,9 @@ class TestAssigningAKeptStatement:
         outcome = wired.assign_kept_statement(artefact, ACCOUNT_A)
 
         assert f"assigned to {ACCOUNT_A} and read by {STATEMENT_SOURCE}" in outcome
-        assert outcome.endswith(f"{WITNESS}: 7 of 7 rows match over 2026-06-29 to 2026-07-11")
+        assert outcome.endswith(
+            f"{WITNESS}: 7 of 7 transactions match over 2026-06-29 to 2026-07-11"
+        )
         assert _account_of(db, artefact) == ACCOUNT_A
 
     def test_AStatementGivenToASiblingOfTheAccountTheFeedFiledItUnder_IsRefused_AndNothingChanges(
@@ -401,7 +403,9 @@ class TestAssigningAKeptStatement:
 
         outcome = wired.assign_kept_statement(artefact, ACCOUNT_B)
 
-        assert outcome.startswith("Not assigned: 7 of 7 of this file's rows match rows")
+        assert outcome.startswith(
+            "Not assigned: 7 of 7 of this file's transactions match transactions"
+        )
         assert f"{WITNESS} filed under OTHER accounts: {ACCOUNT_A} (7)" in outcome
         assert outcome.endswith(" Nothing was read in; choose the account again.")
         assert _account_of(db, artefact) == UNASSIGNED
@@ -418,7 +422,7 @@ class TestAssigningAKeptStatement:
         outcome = wired.assign_kept_statement(artefact, ACCOUNT_C)
 
         assert outcome == (
-            "Not assigned: only 0 of the statement's 7 rows between 2026-06-29 and "
+            "Not assigned: only 0 of the statement's 7 transactions between 2026-06-29 and "
             f"2026-07-11 match what {WITNESS} holds for {ACCOUNT_C}; this is probably "
             "another account's statement. Nothing was read in; choose the account again."
         )
@@ -445,7 +449,9 @@ class TestAssigningAKeptStatement:
         outcome = wired.assign_kept_statement(artefact, ACCOUNT_C)
 
         assert "assigned to acct-c" in outcome
-        assert outcome.endswith(f"{WITNESS}: 0 of 2 rows match over 2026-06-02 to 2026-06-04")
+        assert outcome.endswith(
+            f"{WITNESS}: 0 of 2 transactions match over 2026-06-02 to 2026-06-04"
+        )
 
     def test_AfterARefusal_TheSameStatementCanBeGivenToTheRightAccount(self, db):
         rows = _statement_rows(SANTANDER_AS_WRITTEN)
@@ -512,8 +518,11 @@ class TestTheBulkRouteWithOneDoubtedAmongThree:
         assert response.status_code == 200
         assert "2 read in, 0 refused, 1 needing confirmation" in page
         assert "Needs confirming, and was not read in: only 0 of the" in page
-        assert "7 rows between 2026-06-29 and 2026-07-11" in page
-        assert "The matcher would merge 0 of 7 rows onto rows this account already holds" in page
+        assert "7 transactions between 2026-06-29 and 2026-07-11" in page
+        assert (
+            "The matcher would merge 0 of 7 transactions onto transactions this account "
+            "already holds" in page
+        )
         assert page.index("2026.03") < page.index("2026.05") < page.index("2026.08")
         assert _account_of(db, three["2026.05 - Full.pdf"]) == UNASSIGNED
         assert _account_of(db, three["2026.03 - Short.pdf"]) == ACCOUNT_C
@@ -560,8 +569,9 @@ class TestTheBulkRouteWithOneDoubtedAmongThree:
             stop()
 
         assert "<h2>Read in</h2>" in followed.text
-        assert "assigned over a stated doubt: only 0 of the statement's 7 rows" in html.unescape(
-            followed.text
+        assert (
+            "assigned over a stated doubt: only 0 of the statement's 7 transactions"
+            in html.unescape(followed.text)
         )
         assert _account_of(db, three["2026.05 - Full.pdf"]) == ACCOUNT_C
 
@@ -615,12 +625,14 @@ class TestTheSingleRouteAsksBeforeReadingInADoubtedStatement:
         assert response.status_code == 409
         assert "Is this the right account?" in page
         assert (
-            "only 0 of the statement&#x27;s 7 rows between 2026-06-29 and 2026-07-11 "
+            "only 0 of the statement&#x27;s 7 transactions between 2026-06-29 and 2026-07-11 "
             f"match what {WITNESS} holds for {ACCOUNT_C}" in page
         )
-        assert page.index("only 0 of the") < page.index("The matcher would merge 0 of 7 rows")
+        assert page.index("only 0 of the") < page.index(
+            "The matcher would merge 0 of 7 transactions"
+        )
         assert (
-            "The matcher would merge 0 of 7 rows onto rows this account already "
+            "The matcher would merge 0 of 7 transactions onto transactions this account already "
             "holds and add 7 new." in page
         )
         assert "<h2>Read in</h2>" not in page
@@ -815,7 +827,10 @@ class TestAStatementTheMatcherWouldMergeInFull:
 
         assert f"assigned to {ACCOUNT_A} and read by {STATEMENT_SOURCE}" in outcome
         assert "new 0, matched 7" in outcome
-        assert "the matcher would merge 7 of 7 rows onto rows this account already holds" in outcome
+        assert (
+            "the matcher would merge 7 of 7 transactions onto transactions this account "
+            "already holds" in outcome
+        )
         assert "doubt" not in outcome
         assert _account_of(db, artefact) == ACCOUNT_A
 
@@ -861,7 +876,7 @@ class TestAStatementTheMatcherWouldMergeInFull:
 
         if prompted:
             assert report is not None
-            assert f"The matcher would merge {merging} of 7 rows" in report.evidence
+            assert f"The matcher would merge {merging} of 7 transactions" in report.evidence
             assert f"add {7 - merging} new" in report.evidence
         else:
             assert report is None
@@ -957,7 +972,10 @@ class TestADestinationDoubtSurvivesTheMatcherAgreeing:
         page = response.text
         assert response.status_code == 409
         assert f"filed under OTHER accounts: {ACCOUNT_A} (7)" in page
-        assert "The matcher would merge 7 of 7 rows onto rows this account already holds" in page
+        assert (
+            "The matcher would merge 7 of 7 transactions onto transactions this account "
+            "already holds" in page
+        )
         assert _account_of(db, artefact) == UNASSIGNED
 
 
@@ -1180,13 +1198,14 @@ class TestASectionAskedAboutBeforeItIsReadIn:
             stop()
 
         assert asked.status_code == 409
-        assert "only 0 of the statement&#x27;s 6 rows" in asked.text
-        assert "The matcher would merge 0 of 6 rows" in asked.text
+        assert "only 0 of the statement&#x27;s 6 transactions" in asked.text
+        assert "The matcher would merge 0 of 6 transactions" in asked.text
         assert unchanged == before
         assert fields["section"] == SAVER_KEY
         assert "<h2>Read in</h2>" in done.text
-        assert "assigned over a stated doubt: only 0 of the statement's 6 rows" in html.unescape(
-            done.text
+        assert (
+            "assigned over a stated doubt: only 0 of the statement's 6 transactions"
+            in html.unescape(done.text)
         )
         assert _assignments(db) == [(SAVER_KEY, SAVER)]
 
@@ -1240,7 +1259,7 @@ class TestASectionAskedAboutBeforeItIsReadIn:
 
         assert refused.startswith("Not assigned:")
         assert f"assigned to {SAVER} and read by" in outcome
-        assert "assigned over a stated doubt: only 0 of the statement's 6 rows" in outcome
+        assert "assigned over a stated doubt: only 0 of the statement's 6 transactions" in outcome
         assert _assignments(db) == [(SAVER_KEY, SAVER)]
 
     def test_ASectionTheMatcherWouldMergeInFull_IsRecordedWithoutAPrompt(self, db, kept):
@@ -1252,7 +1271,7 @@ class TestASectionAskedAboutBeforeItIsReadIn:
         outcome = config(db).assign_statement_section(artefact, SAVER_KEY, SAVER)
 
         assert f"assigned to {SAVER} and read by" in outcome
-        assert "the matcher would merge 6 of 6 rows" in outcome
+        assert "the matcher would merge 6 of 6 transactions" in outcome
         assert _assignments(db) == [(SAVER_KEY, SAVER)]
 
 
@@ -1265,7 +1284,7 @@ class TestAcknowledgedAssignmentOfAWholeStatement:
 
         assert f"assigned to {ACCOUNT_C} and read by {STATEMENT_SOURCE}" in outcome
         assert outcome.endswith(
-            "assigned over a stated doubt: only 0 of the statement's 7 rows between "
+            "assigned over a stated doubt: only 0 of the statement's 7 transactions between "
             f"2026-06-29 and 2026-07-11 match what {WITNESS} holds for {ACCOUNT_C}; "
             "this is probably another account's statement."
         )
@@ -1342,7 +1361,9 @@ class TestAssigningASectionOfAnAllAccountsStatement:
         outcome = config(db).assign_statement_section(artefact, SAVER_KEY, SAVER)
 
         assert f"assigned to {SAVER} and read by" in outcome
-        assert outcome.endswith(f"{WITNESS}: 6 of 6 rows match over 2025-05-04 to 2025-05-09")
+        assert outcome.endswith(
+            f"{WITNESS}: 6 of 6 transactions match over 2025-05-04 to 2025-05-09"
+        )
         assert _assignments(db) == [(SAVER_KEY, SAVER)]
 
     def test_ASectionGivenToASiblingOfTheAccountTheFeedFiledItUnder_IsRefused_AndRecordsNothing(
@@ -1357,7 +1378,9 @@ class TestAssigningASectionOfAnAllAccountsStatement:
 
         outcome = config(db).assign_statement_section(artefact, SAVER_KEY, OTHER_SAVER)
 
-        assert outcome.startswith("Not assigned: 6 of 6 of this file's rows match rows")
+        assert outcome.startswith(
+            "Not assigned: 6 of 6 of this file's transactions match transactions"
+        )
         assert f"filed under OTHER accounts: {SAVER} (6)" in outcome
         assert outcome.endswith(" Nothing was read in; choose the account again.")
         assert _assignments(db) == []
@@ -1373,7 +1396,7 @@ class TestAssigningASectionOfAnAllAccountsStatement:
         outcome = config(db).assign_statement_section(artefact, SAVER_KEY, SAVER)
 
         assert outcome == (
-            "Not assigned: only 0 of the statement's 6 rows between 2025-05-04 and "
+            "Not assigned: only 0 of the statement's 6 transactions between 2025-05-04 and "
             f"2025-05-09 match what {WITNESS} holds for {SAVER}; this is probably "
             "another account's statement. Nothing was read in; choose the account again."
         )

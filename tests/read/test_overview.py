@@ -266,11 +266,11 @@ class TestTheOverviewsOwnChecks:
     @pytest.mark.parametrize(
         ("folded", "together", "surplus", "severity", "says"),
         [
-            (1, 1, 0, NOW, "1 payment a provider reported has no row of its own"),
+            (1, 1, 0, NOW, "1 payment a provider reported has no transaction of its own"),
             (1, 0, 0, HOUSEKEEPING, "may be one payment the provider renumbered"),
-            (2, 1, 0, NOW, "1 payment a provider reported has no row of its own"),
-            (0, 0, 3, NOW, "3 payments are held by more than one row"),
-            (1, 0, 2, NOW, "2 payments are held by more than one row"),
+            (2, 1, 0, NOW, "1 payment a provider reported has no transaction of its own"),
+            (0, 0, 3, NOW, "3 payments are held by more than one transaction"),
+            (1, 0, 2, NOW, "2 payments are held by more than one transaction"),
         ],
     )
     def test_IdentityHealth_OnlyAProvenLossOrADoubleIsDataAtRisk(

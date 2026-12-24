@@ -496,7 +496,7 @@ def build_envelope(
             )
             head = (
                 f"{named or account_id} [Actual account {account_id}] holds "
-                f"{plural(len(duplicates), 'duplicate imported id')} - two store rows "
+                f"{plural(len(duplicates), 'duplicate imported id')} - two stored transactions "
                 "share an identity, and Actual would keep one and silently "
                 "drop the other. 'Rebuild from raw' renumbers them; a "
                 "duplicate that survives a rebuild is a defect worth reporting"

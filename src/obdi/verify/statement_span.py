@@ -661,7 +661,7 @@ def describe_start(span: Span) -> str:
         return f"The statement says it covers the period from {day}."
     if span.first_known is Known.BALANCES_MEET:
         covered = (
-            " Another source holds rows across those days and none is missing from the "
+            " Another source holds transactions across those days and none is missing from the "
             "statements, which supports that without proving it."
             if span.others is OtherSources.COVERED_NONE_UNLISTED
             else " No other source covers those days, so nothing else checks it."

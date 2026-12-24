@@ -66,7 +66,7 @@ class TestProgressOnThePage:
     def test_RemovalInProgress_WithRecentHeartbeat_SaysHowFarItHasGot(self, tmp_path):
         page = _page(_applier_dir(tmp_path, beat_age=timedelta(seconds=20), progress=REMOVING))
 
-        assert "removed 1,200 of 4,519 rows so far" in page
+        assert "removed 1,200 of 4,519 transactions so far" in page
         assert "in progress" in page
 
     def test_RemovalInProgress_WithRecentHeartbeat_DoesNotSendYouToTheContainer(self, tmp_path):

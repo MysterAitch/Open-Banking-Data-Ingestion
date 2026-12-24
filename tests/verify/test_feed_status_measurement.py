@@ -51,7 +51,7 @@ from test_space_attribution import MAIN, MAP
 EIGHTH, TENTH = date(2026, 9, 8), date(2026, 9, 10)
 
 COUNTER_ITEM_DEFINITION = (
-    "A counter-item is a row of the opposite direction and equal size within three days."
+    "A counter-item is a transaction of the opposite direction and equal size within three days."
 )
 
 
@@ -128,17 +128,17 @@ class TestARefundedPaymentTheExportOmits:
         page = render(make([refunded()]))
 
         assert (
-            "1 counted row carries the feed status REFUNDED, the export does not list it, "
-            "and it has no counter-item."
+            "1 counted transaction carries the feed status REFUNDED, the export does not list "
+            "it, and it has no counter-item."
         ) in page
         assert COUNTER_ITEM_DEFINITION in page
         assert (
-            "The change equals minus the sum of the 1 row whose feed status is REFUNDED "
+            "The change equals minus the sum of the 1 transaction whose feed status is REFUNDED "
             "in the window:"
         ) in page
         assert "booked; feed status REFUNDED" in page
         assert (
-            "Leave the 1 row of feed status REFUNDED out of the count and nothing is left "
+            "Leave the 1 transaction of feed status REFUNDED out of the count and nothing is left "
             "to explain."
         ) in page
 
@@ -187,7 +187,8 @@ class TestARefundedPaymentTheExportLists:
         page = render(self.corpus(make))
 
         assert (
-            "1 counted row carries the feed status REFUNDED, the export lists it, and it has "
+            "1 counted transaction carries the feed status REFUNDED, the export lists it, and it "
+            "has "
             "a counter-item."
         ) in page
         assert "whose feed status is" not in page
@@ -238,7 +239,10 @@ class TestAnItemWithAStatusTheMapDoesNotList:
     def test_Page_WhenAnItemHasAnUnmappedStatus_CountsItByName(self, make):
         page = render(make([self.archived()], [orphan_in_space()]))
 
-        assert "Feed items with a status the map does not list, so no row: ARCHIVED (1)." in page
+        assert (
+            "Feed items with a status the map does not list, so no transaction: ARCHIVED (1)."
+            in page
+        )
         assert "No feed item carries a status the map does not list" not in page
 
     def test_Page_WhenOnlyMappedStatusesArrive_SaysNoneIsUnlisted(self, make):
@@ -246,8 +250,11 @@ class TestAnItemWithAStatusTheMapDoesNotList:
         page = render(make([declined], [orphan_in_space()]))
 
         assert "No feed item carries a status the map does not list." in page
-        assert "so no row:" not in page
-        assert "Feed items the map drops on purpose, which make no row: DECLINED (1)." in page
+        assert "so no transaction:" not in page
+        assert (
+            "Feed items the map drops on purpose, which make no transaction: DECLINED (1)."
+            in page
+        )
 
     def test_Page_WhenSeveralNamesAreUnmapped_ListsEachWithItsCount(self, make):
         items = [
@@ -257,7 +264,7 @@ class TestAnItemWithAStatusTheMapDoesNotList:
         ]
         page = render(make(items, [orphan_in_space()]))
 
-        assert "so no row: ARCHIVED (2), HELD (1)." in page
+        assert "so no transaction: ARCHIVED (2), HELD (1)." in page
 
 
 class TestTheStatusTestsAmongOtherCauses:
@@ -285,7 +292,7 @@ class TestTheStatusTestsAmongOtherCauses:
     def test_Page_WhenEveryCountedRowIsSettled_SaysSoAndNamesNoStatusTest(self, make):
         page = render(make([], [orphan_in_space()]))
 
-        assert "counted rows carry the feed status SETTLED" in page
+        assert "counted transactions carry the feed status SETTLED" in page
         assert "No feed item carries a status the map does not list." in page
         assert "whose feed status is" not in page
         assert "of feed status" not in page

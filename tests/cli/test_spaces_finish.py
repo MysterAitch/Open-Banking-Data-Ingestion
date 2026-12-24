@@ -374,11 +374,11 @@ class TestWhatThePageSaysOfEachSpacesFeed:
     @pytest.mark.parametrize(
         ("closed", "words"),
         [
-            ("history", "its own history complete over 1 window (1 with rows, 0 empty)"),
-            ("empty", "its own history complete over 1 window (0 with rows, 1 empty)"),
+            ("history", "its own history complete over 1 window (1 with transactions, 0 empty)"),
+            ("empty", "its own history complete over 1 window (0 with transactions, 1 empty)"),
             (
                 "refused",
-                "its own history incomplete: 0 of 1 window landed (0 with rows, 0 empty); "
+                "its own history incomplete: 0 of 1 window landed (0 with transactions, 0 empty); "
                 "1 refused; newest ask refused (HTTP 404) on",
             ),
         ],
@@ -430,7 +430,10 @@ class TestWhatThePageSaysOfEachSpacesFeed:
 
         page = lab.spaces_page()
 
-        assert "its own history complete over 1 window (1 with rows, 0 empty); 1 refused" in page
+        assert (
+            "its own history complete over 1 window (1 with transactions, 0 empty); 1 refused"
+            in page
+        )
         assert "newest ask refused" not in page
 
     def test_Page_WhenTheAttemptWasFiledUnderTheBoundAccount_StillSaysWhatCameBack(self, lab):

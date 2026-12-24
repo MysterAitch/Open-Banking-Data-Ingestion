@@ -147,7 +147,7 @@ class TestKnownBalancesThatDisagree:
         assert [i.kind for i in found] == ["known-balances-disagree"]
         assert "do not match each other on 1 day, the first 2026-03-10" in found[0].message
         assert "halifax-statement-pdf" in found[0].message
-        assert "not a fault in the rows" in found[0].message
+        assert "not a fault in the transactions" in found[0].message
         assert found[0].severity == 2, "to look at soon: only a person can say which is right"
 
 

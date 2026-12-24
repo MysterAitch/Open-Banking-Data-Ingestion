@@ -20,16 +20,17 @@ import re
 REASONS: dict[str, tuple[str, bool]] = {
     "leg_missing": (
         "a leg is not in Actual, and the push never creates one; "
-        "it clears only if the row arrives in Actual",
+        "it clears only if the transaction arrives in Actual",
         True,
     ),
     "leg_ambiguous": (
-        "two rows in one account share a leg's identity; remove the extra row in Actual",
+        "two transactions in one account share a leg's identity; "
+        "remove the extra transaction in Actual",
         False,
     ),
     "same_account": ("both legs are in one Actual account", False),
     "amounts_not_opposite": (
-        "the two rows in Actual are no longer exact opposites, so both were left alone; "
+        "the two transactions in Actual are no longer exact opposites, so both were left alone; "
         "correct one in Actual",
         False,
     ),
@@ -39,8 +40,9 @@ REASONS: dict[str, tuple[str, bool]] = {
         False,
     ),
     "linked_elsewhere": (
-        "a leg is linked to a row that is not an obdi import, or is split or linked onward, "
-        "which a push never releases; change that row's link in Actual, then push",
+        "a leg is linked to a transaction that is not an obdi import, or is split or linked "
+        "onward, which a push never releases; change that transaction's link in Actual, "
+        "then push",
         False,
     ),
     "relink_stopped": (
@@ -49,7 +51,7 @@ REASONS: dict[str, tuple[str, bool]] = {
         True,
     ),
     "relinkable": (
-        "another pair in the same push claims one of the same rows; "
+        "another pair in the same push claims one of the same transactions; "
         "the request contradicts itself",
         False,
     ),
@@ -101,7 +103,7 @@ def relinked_pairs_block(transfers: object) -> str:
     more = f"<br>and {total - len(pairs)} more, not listed" if total > len(pairs) else ""
     return (
         f"<details><summary>{total} transfer {'pair' if total == 1 else 'pairs'} re-linked - "
-        "each had been linked to a different obdi row, which is now an ordinary row"
+        "each had been linked to a different obdi transaction, which is now an ordinary one"
         f"</summary>{'<br>'.join(items)}{more}</details>"
     )
 
@@ -128,7 +130,7 @@ def skipped_pairs_block(transfers: object) -> str:
             f"{can_clear} may clear on a later push; {stuck} stay until changed in Actual"
         )
     elif can_clear:
-        verdict = "a later push may clear these if the missing rows arrive in Actual"
+        verdict = "a later push may clear these if the missing transactions arrive in Actual"
     else:
         verdict = "a later push will not link these; each needs a change in Actual first"
     more = f"<br>and {total - len(pairs)} more, not listed" if total > len(pairs) else ""

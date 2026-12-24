@@ -244,7 +244,7 @@ class TestAnAccountWithNoOpeningBalance:
 
         [withheld] = shown.uncounted
         assert withheld.state == "withheld"
-        assert withheld.withheld == "the rows are not all in GBP"
+        assert withheld.withheld == "the transactions are not all in GBP"
         assert withheld.balance is None
         assert shown.net_worth is None
 

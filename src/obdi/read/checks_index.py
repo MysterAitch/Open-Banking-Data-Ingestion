@@ -66,7 +66,7 @@ CHECKS: tuple[CheckSpec, ...] = (
         "/balance-reconciliation",
         frozenset({"balance", "agreement-lapsed"}),
         ("balance reconciliation", STANDING_CHECK),
-        "Every day's rows add up to the bank's own figures, and no account has gone more "
+        "Every day's transactions add up to the bank's own figures, and no account has gone more "
         f"than {STALE_AGREEMENT_DAYS} days without its transactions adding up to a known "
         "balance.",
     ),

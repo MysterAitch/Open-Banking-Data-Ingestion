@@ -281,7 +281,7 @@ class TestAPressOnAConnectionWithAHole:
         assert "Last press finished" in after
         assert "0 refused" in after
         assert "2 asked, 2 landed" in after
-        assert "new rows" in after
+        assert "new transactions" in after
         assert "No days remain that no request has covered." in after
 
     def test_Page_WhileAPressRuns_SaysSoAndTheButtonStaysOffered(self, household):

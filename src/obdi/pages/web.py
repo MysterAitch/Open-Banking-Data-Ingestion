@@ -1362,8 +1362,8 @@ def _insight_sections(summary: dict[str, object]) -> str:
         )
         parts.append(
             "<h2>Amount sign by category</h2>"
-            "<p>The sign-convention check: a category whose row mixes "
-            "positive and negative is either genuinely mixed or a parsing "
+            "<p>The sign-convention check: a category whose transactions mix "
+            "positive and negative amounts is either genuinely mixed or a parsing "
             "problem.</p>"
             '<div class="scroll"><table><tr><th>field</th><th>value</th><th>positive</th>'
             f"<th>negative</th><th>zero</th></tr>{rows}</table></div>"
@@ -1943,7 +1943,7 @@ def _progress_sentence(raw: object) -> str:
         return ""
     done, total = f"{progress['done']:,}", f"{progress['total']:,}"
     if progress["phase"] == "removing":
-        return f"removed {done} of {total} rows so far, in the account being worked on"
+        return f"removed {done} of {total} transactions so far, in the account being worked on"
     return f"worked through {done} of {total} transfer pairs so far"
 
 
@@ -2351,7 +2351,7 @@ def _rebuild_history_html(
         if isinstance(records, int):
             volume = f"{records:,} records read"
             if isinstance(transactions, int):
-                volume += f", {transactions:,} row resolutions"
+                volume += f", {transactions:,} resolutions to a transaction"
         timings = run.get("timings")
         slowest = ""
         if isinstance(timings, dict) and timings:
@@ -2581,9 +2581,9 @@ def _danger_zone(
             '<form method="post" action="/rebuild-derived">'
             "<p>Wipe the derived transaction layer and replay every raw "
             "artefact through the current account map and rules - binds "
-            "made since the artefacts landed are applied, so rows and "
+            "made since the artefacts landed are applied, so transactions and "
             "coverage consolidate under one name per account. Fixes "
-            "duplicated or misfiled rows; identities are content-keyed, so "
+            "duplicated or misfiled transactions; identities are content-keyed, so "
             "downstream imports dedupe cleanly. Runs in the background - "
             "the result appears here.</p>"
             # Says what SURVIVES, not only what is safe. The previous copy
@@ -2758,8 +2758,7 @@ def _prune_result_row(result: dict[str, object]) -> str:
         foreign = _count_of(account.get("foreign_ids"))
         if foreign:
             left.append(
-                f"{foreign} {'row' if foreign == 1 else 'rows'} carrying another "
-                "importer's id left"
+                f"{plural(foreign, 'transaction')} carrying another importer's id left"
             )
         if removed or left:
             said = f"removed {removed} orphaned {'import' if removed == 1 else 'imports'}"
@@ -2888,13 +2887,14 @@ def _audit_difference_sentences(
         if key == "missing":
             one = n == 1
             sentences.append(
-                f"{n} expected {'row is' if one else 'rows are'} not in Actual "
+                f"{n} expected {'transaction is' if one else 'transactions are'} not in "
+                "Actual "
                 f"- the next push adds {'it' if one else 'them'}"
             )
         elif key == "orphaned" and expected == 0:
             sentences.append(
-                f"{n} {'row' if n == 1 else 'rows'} in Actual carry an imported "
-                "id, but nothing is sent for this account now - "
+                f"{plural(n, 'transaction')} in Actual {'carries' if n == 1 else 'carry'} an "
+                "imported id, but nothing is sent for this account now - "
                 f"{'it comes' if n == 1 else 'they come'} from an earlier "
                 "binding or mapping. Remove orphaned imports will not clear "
                 f"{'it' if n == 1 else 'them'}: it skips an account that "
@@ -2908,7 +2908,7 @@ def _audit_difference_sentences(
                 # the count: no figure is claimed for what a removal would do.
                 remedy = (
                     "Remove orphaned imports deletes those that are obdi's "
-                    "own, unlinking a leg of a linked transfer first; a row "
+                    "own, unlinking a leg of a linked transfer first; a transaction "
                     "with another importer's id is left alone"
                 )
             else:
@@ -2924,29 +2924,29 @@ def _audit_difference_sentences(
                     "first, so the other leg stays"
                 )
             sentences.append(
-                f"{n} {'row' if n == 1 else 'rows'} in Actual carry an imported "
-                "id this account does not expect, usually left by an earlier "
+                f"{plural(n, 'transaction')} in Actual {'carries' if n == 1 else 'carry'} an "
+                "imported id this account does not expect, usually left by an earlier "
                 f"binding or mapping. {remedy}"
             )
         elif key == "diverged":
             sentences.append(
-                f"{n} {'row' if n == 1 else 'rows'} in Actual "
+                f"{plural(n, 'transaction')} in Actual "
                 f"{'differs' if n == 1 else 'differ'} in date "
                 "or value from what obdi expects. A push corrects only "
-                "opening-balance rows, so no action is offered for the rest "
+                "opening-balance transactions, so no action is offered for the rest "
                 "yet"
             )
         elif key == "duplicated":
             sentences.append(
                 f"{n} imported {'id appears' if n == 1 else 'ids appear'} on "
-                "more than one row in Actual, which inflates the balance. "
+                "more than one transaction in Actual, which inflates the balance. "
                 "No action is offered for this yet"
             )
     if "balance" in differences:
         sentences.append(
-            "the balance in Actual is not the sum of the rows obdi expects"
+            "the balance in Actual is not the sum of the transactions obdi expects"
             + (
-                "; rows entered by hand count in Actual's balance and can "
+                "; transactions entered by hand count in Actual's balance and can "
                 "explain this"
                 if _count_of(account.get("human"))
                 else ""
@@ -2957,7 +2957,7 @@ def _audit_difference_sentences(
         sentences.append(
             f"{n} transfer {'pair' if n == 1 else 'pairs'} not linked - a push "
             "links what it can and names each pair it skips and why; most "
-            "reasons stay until the rows are changed in Actual"
+            "reasons stay until the transactions are changed in Actual"
         )
     sentences = [html.escape(s, quote=False) for s in sentences]
     for key in sorted(differences):
@@ -3458,7 +3458,7 @@ def _press_sentence(result: Mapping[str, object]) -> str:
     refused_total = _as_int(result.get("refused_total"))
     parts[0] += f", {refused_total} refused"
     if result.get("new_rows") is not None:
-        parts[0] += f", {result.get('new_rows')} new rows"
+        parts[0] += f", {plural(_as_int(result.get('new_rows')), 'new transaction')}"
     parts[0] += "."
     raw = result.get("refused")
     refusals = [r for r in raw if isinstance(r, dict)] if isinstance(raw, list) else []
@@ -4552,7 +4552,7 @@ class ConnectionHandler(
                 400,
                 error_page(
                     "Not confirmed",
-                    "<p>Moving an artefact changes which account its rows "
+                    "<p>Moving an artefact changes which account its transactions "
                     "derive into. Tick the confirmation box to proceed.</p>",
                 ),
             )
@@ -4826,7 +4826,7 @@ class ConnectionHandler(
                 + f"<p>{html.escape(summary)}</p>"
                 + (f"<p>{html.escape(verification)}</p>" if verification else "")
                 + "<p>Additive and idempotent: rebuilding again matches "
-                "instead of duplicating. A full rebuild is only for rows "
+                "instead of duplicating. A full rebuild is only for transactions "
                 "that are wrong, not merely absent.</p>"
                 f'<p><a class="button" href="/artefact?id={artefact_id}">'
                 "Back to the artefact</a></p>" + HOME_LINK,
@@ -5235,9 +5235,9 @@ class ConnectionHandler(
             return ""
         options = self.picker_account_options()
         return (
-            "<h3>Assign to an account</h3><p>Reading it in resolves its rows "
+            "<h3>Assign to an account</h3><p>Reading it in resolves its transactions "
             "against everything already held. The parser's own arithmetic "
-            "gate still applies: a statement whose rows do not carry its "
+            "gate still applies: a statement whose transactions do not carry its "
             "declared balances is refused rather than stored.</p>"
             '<form action="/statement-assign" method="post">'
             f'<input type="hidden" name="artefact" value="{artefact_id}">'
@@ -5838,9 +5838,9 @@ class ConnectionHandler(
                     '<button class="button" type="submit" style="width:100%">'
                     "Show values and answer them</button></form>"
                     + values_sitting.show_everywhere_press()
-                    + "<table><tr><th>Group</th><th>Rows</th></tr>"
+                    + "<table><tr><th>Group</th><th>Transactions</th></tr>"
                     if masked
-                    else "<table><tr><th>Group</th><th>Rows</th><th>Answer</th></tr>"
+                    else "<table><tr><th>Group</th><th>Transactions</th><th>Answer</th></tr>"
                 )
                 + "".join(rows)
                 + "</table>"
@@ -5874,7 +5874,7 @@ class ConnectionHandler(
             )
             return
         self._review_page(
-            f'<p class="ok">Set aside {plural(marked, "row")} in '
+            f'<p class="ok">Set aside {plural(marked, "transaction")} in '
             f"{html.escape(label)} - recorded as looked at and undecided, "
             "and still listed.</p>"
         )
@@ -5906,7 +5906,7 @@ class ConnectionHandler(
             )
             return
         self._review_page(
-            f'<p class="ok">Answered {plural(written, "row")} in '
+            f'<p class="ok">Answered {plural(written, "transaction")} in '
             f"{html.escape(label)} as {html.escape(value)}.</p>"
         )
 
@@ -6167,7 +6167,7 @@ class ConnectionHandler(
             if masked
             else values_sitting.unless_sitting(
                 '<p class="warn">Showing the real values: figures and the '
-                "unmatched rows are visible.</p>"
+                "unmatched transactions are visible.</p>"
                 f'<p><a class="button" href="{html.escape(back, quote=True)}">'
                 "Back to the masked rendering</a></p>"
             )
@@ -6184,8 +6184,8 @@ class ConnectionHandler(
         else:
             body = (
                 "<p>Between each pair of known balances from consecutive statements, the "
-                "rows the store counts are set against the statement's own movement. "
-                "Where they differ, the rows each source holds that the "
+                "transactions the store counts are set against the statement's own movement. "
+                "Where they differ, the transactions each source holds that the "
                 "source comparison page could not match are used to say whether the "
                 "same money is held twice, and whether the difference is undone "
                 "by the next period.</p>"
@@ -7082,7 +7082,7 @@ class ConnectionHandler(
             f"<p><strong>{html.escape(filename)}</strong> parsed as "
             f"{html.escape(str(preview.get('parser')))} "
             f"(dates {html.escape(str(preview.get('date_format')))}): "
-            f"{plural(int(str(preview.get('rows') or 0)), 'row')}, "
+            f"{plural(int(str(preview.get('rows') or 0)), 'transaction')}, "
             f"{preview.get('earliest')} .. {preview.get('latest')}</p>"
             + (
                 (
@@ -7196,7 +7196,7 @@ class ConnectionHandler(
                 render_page(
                     "Destination doubted",
                     "<p>The preview doubted this destination: most of this "
-                    "file's rows match rows another source filed under a "
+                    "file's transactions match transactions another source filed under a "
                     "DIFFERENT account. Import only if you have checked "
                     "the destination is right.</p>"
                     '<form method="post" action="/upload-confirm">'
@@ -7593,8 +7593,8 @@ class ConnectionHandler(
             render_page(
                 "Prune queued",
                 f"<p>{html.escape(summary)}</p>"
-                "<p>Only rows whose imported id has obdi's own shape are "
-                "ever considered - rows without an imported id, and rows "
+                "<p>Only transactions whose imported id has obdi's own shape are "
+                "ever considered - transactions without an imported id, and those "
                 "imported by Actual itself (file imports, bank sync), are "
                 "never touched. An account with an empty expected set is "
                 "skipped rather than pruned blind, unless it was cleared from "
@@ -7616,7 +7616,7 @@ class ConnectionHandler(
                 400,
                 error_page(
                     "Not confirmed",
-                    "<p>Bringing Actual into line can delete rows from it (only ones "
+                    "<p>Bringing Actual into line can delete transactions from it (only ones "
                     "carrying obdi's imported ids that obdi can explain). Tick the "
                     "confirmation box.</p>",
                     BACK_TO_ACTUAL,
@@ -7784,7 +7784,7 @@ class ConnectionHandler(
             render_page(
                 "Rebuild",
                 f"<p>{html.escape(summary)}</p>"
-                "<p>Raw artefacts are untouched; every derived row is "
+                "<p>Raw artefacts are untouched; every derived transaction is "
                 "replayed through the current account map and rules.</p>" + BACK_TO_ADMIN,
             ),
         )

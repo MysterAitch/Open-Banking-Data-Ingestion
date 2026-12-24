@@ -166,8 +166,9 @@ _NIL_BASES = (OPENED, ASSUMED_NIL)
 
 #: What a Space's page says in place of an opening it was never given.
 SPACE_NIL_NOTE = (
-    "the Space's rows are taken to start from nil, so that each balance its listings state can "
-    "be tested; that is an assumption and not an opening, so none is derived, shown, or sent"
+    "the Space's transactions are taken to start from nil, so that each balance its listings "
+    "state can be tested; that is an assumption and not an opening, so none is derived, shown, "
+    "or sent"
 )
 
 #: An anchor with no instant sorts before one stated for a moment of the same day.
@@ -587,7 +588,7 @@ def derive_opening(
             None,
             None,
             unusable_statements,
-            withheld="the rows are not all in GBP",
+            withheld="the transactions are not all in GBP",
         )
 
     first = ordered[0]
@@ -1005,7 +1006,7 @@ def walk_family(
     every = [t for rows in members.values() for t in rows]
     if any(t.currency != CURRENCY for t in every if not t.status.is_history):
         return FamilyWalk(
-            main, spaces, (), anchors.refused_figures, "the rows are not all in GBP"
+            main, spaces, (), anchors.refused_figures, "the transactions are not all in GBP"
         )
     stored = _counted_through(every)
     placed: dict[str, Callable[[date], int]] = {}
@@ -1504,7 +1505,7 @@ def record_stated_anchor(
     ref = ref.strip()
     if not ref or not _known_account(store, ref):
         raise AnchorRefused(
-            "no account is declared or holds rows under that reference, so there "
+            "no account is declared or holds transactions under that reference, so there "
             "is nothing to state a balance for"
         )
     day = _parse_day(day_text)
@@ -1564,7 +1565,7 @@ def disregard_balance(
     """
     ref = ref.strip()
     if not ref or not _known_account(store, ref):
-        raise AnchorRefused("no account is declared or holds rows under that reference")
+        raise AnchorRefused("no account is declared or holds transactions under that reference")
     key = (_parse_day(day_text), source.strip(), basis.strip())
     reading = effective_opening(store, ref, families=families)
     in_reading = [r.anchor for r in reading.readings if anchor_key(r.anchor) == key]

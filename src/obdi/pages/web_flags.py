@@ -119,7 +119,7 @@ def _says(neighbour: Any, heading: str) -> str:
 
 
 def _card(card: Any, number: int, total: int, *, unmasked: bool) -> str:
-    rows = [_row(card.flagged, "This row", unmasked=unmasked, this=True)]
+    rows = [_row(card.flagged, "This transaction", unmasked=unmasked, this=True)]
     said = []
     forms = []
     many = len(card.neighbours) > 1
@@ -128,11 +128,13 @@ def _card(card: Any, number: int, total: int, *, unmasked: bool) -> str:
         tag = _letter(index)
         days = neighbour.days_apart
         apart = "same day" if days == 0 else f"{days} day{'' if days == 1 else 's'} apart"
-        rows.append(_row(neighbour.row, f"Row {tag}", unmasked=unmasked, apart=apart))
+        rows.append(_row(neighbour.row, f"Transaction {tag}", unmasked=unmasked, apart=apart))
         if index == 0 or not alike:
-            said.append(_says(neighbour, "every other row" if alike else f"row {tag}"))
+            said.append(
+                _says(neighbour, "every other transaction" if alike else f"transaction {tag}")
+            )
         if not neighbour.proof:
-            label = f"One payment with row {tag}" if many else "These are one payment"
+            label = f"One payment with transaction {tag}" if many else "These are one payment"
             forms.append(
                 f'<form method="post" action="{ANSWER_ONE}">'
                 + _hidden(

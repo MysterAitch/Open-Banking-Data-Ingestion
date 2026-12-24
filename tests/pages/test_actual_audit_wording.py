@@ -66,7 +66,7 @@ class TestRosterSaysBoundNotSyncing:
         page = web._actual_rows(lambda: [], True, lambda: self._roster())
 
         assert (
-            "A push will send rows to 1 bound account, create 1 account in Actual, "
+            "A push will send transactions to 1 bound account, create 1 account in Actual, "
             "and leave 1 account waiting for a name." in page
         )
 
@@ -81,7 +81,7 @@ class TestAuditSaysWhatEachDifferenceMeansAndWhatToDo:
     def test_CleanAccount_IsOneLineWithNoZeroCategoriesListed(self):
         page = _render(_account())
 
-        assert "example-current: agrees - 947 rows compared" in page
+        assert "example-current: agrees - 947 transactions compared" in page
         for word in ("missing", "orphaned", "diverged", "duplicated", "expected 947"):
             assert word not in page
         assert page.count('class="muted"') + page.count('class="warn"') == 1
@@ -90,12 +90,14 @@ class TestAuditSaysWhatEachDifferenceMeansAndWhatToDo:
         page = _render(_account(missing=37, present=910))
 
         assert 'pill-bad">differs</span> example-current' in page
-        assert "37 expected rows are not in Actual - the next push adds them" in page
+        assert "37 expected transactions are not in Actual - the next push adds them" in page
 
     def test_AccountWithOrphans_PointsToRemoveOrphanedImportsAndItsLimits(self):
         page = _render(_account(orphaned=3))
 
-        assert "3 rows in Actual carry an imported id this account does not expect" in page
+        assert (
+            "3 transactions in Actual carry an imported id this account does not expect" in page
+        )
         assert "Remove orphaned imports" in page
         assert "linked transfer" in page
 
@@ -105,31 +107,32 @@ class TestAuditSaysWhatEachDifferenceMeansAndWhatToDo:
         assert "nothing is sent for this account now" in page
         assert "earlier binding or mapping" in page
         assert "will not clear them" in page
-        assert "212 rows in Actual carry an imported id this account does not expect" not in page
+        assert "212 transactions in Actual carry an imported id, but nothing" in page
+        assert "212 transactions in Actual carry an imported id this account does not" not in page
 
     def test_YoursRows_AreInformationNeverADifference(self):
         page = web._actual_rows(lambda: [_audit(_account(human=12))], True)
 
-        assert "12 rows entered by hand in Actual are never compared or touched" in page
+        assert "12 transactions entered by hand in Actual are never compared or touched" in page
         assert "audit clean" in page
         assert "audit: differences" not in page
 
     def test_DivergedRows_SayOnlyOpeningBalanceRowsAreCorrectedAndNoActionIsOffered(self):
         page = _render(_account(diverged=2))
 
-        assert "2 rows in Actual differ in date or value from what obdi expects" in page
-        assert "only opening-balance rows" in page
+        assert "2 transactions in Actual differ in date or value from what obdi expects" in page
+        assert "only opening-balance transactions" in page
         assert "no action is offered for the rest yet" in page
 
     def test_SingleDivergedRow_ReadsAsASingularSentence(self):
         page = _render(_account(diverged=1))
 
-        assert "1 row in Actual differs in date or value" in page
+        assert "1 transaction in Actual differs in date or value" in page
 
     def test_DuplicatedIds_SayNoActionIsOfferedYet(self):
         page = _render(_account(duplicated=1))
 
-        assert "1 imported id appears on more than one row in Actual" in page
+        assert "1 imported id appears on more than one transaction in Actual" in page
         assert "No action is offered for this yet" in page
 
     def test_BalanceThatDiffers_AccountWithHandEntries_NamesThemAsAPossibleCause(self):
@@ -141,7 +144,7 @@ class TestAuditSaysWhatEachDifferenceMeansAndWhatToDo:
     def test_BalanceThatAgrees_IsStatedAndNotAnExplanation(self):
         page = _render(_account(balance={"agrees": True}))
 
-        assert "example-current: agrees - 947 rows compared, balance agrees" in page
+        assert "example-current: agrees - 947 transactions compared, balance agrees" in page
 
     def test_UnlinkedTransferPairs_SayWhatThePushDoesAboutThem(self):
         result = _audit(
@@ -167,7 +170,9 @@ class TestAuditSaysWhatEachDifferenceMeansAndWhatToDo:
             _account(orphaned=727, orphaned_will_go=727, orphaned_will_stay={})
         )
 
-        assert "727 rows in Actual carry an imported id this account does not expect" in page
+        assert (
+            "727 transactions in Actual carry an imported id this account does not expect" in page
+        )
         assert "Remove orphaned imports will remove 727 and leave none" in page
         assert "unlinked first" in page
         assert "not a category this page knows" not in page

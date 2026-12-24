@@ -77,7 +77,7 @@ class TestThePickerOffersEveryAccountThatHoldsRowsOrIsDeclared:
     def test_ImportPicker_ListsAnAccountThatHoldsRowsButIsNotDeclared_AndSaysSo(self, served):
         page = httpx.get(f"{served}/import", timeout=60).text
 
-        assert "holds rows, not declared" in option_of(page, HELD_ONLY)
+        assert "holds transactions, not declared" in option_of(page, HELD_ONLY)
 
     def test_ImportPicker_ListsADeclaredAccountThatHoldsNothing_AndSaysItIsDeclared(self, served):
         page = httpx.get(f"{served}/import", timeout=60).text
@@ -85,14 +85,14 @@ class TestThePickerOffersEveryAccountThatHoldsRowsOrIsDeclared:
         said = option_of(page, DECLARED_ONLY)
         assert "Declared Only" in said
         assert "declared" in said
-        assert "holds rows" not in said
+        assert "holds transactions" not in said
 
     def test_ImportPicker_ForAnAccountBothDeclaredAndHeld_SaysBoth(self, served):
         page = httpx.get(f"{served}/import", timeout=60).text
 
         said = option_of(page, BOTH)
         assert "Both Ways" in said
-        assert "declared, holds rows" in said
+        assert "declared, holds transactions" in said
 
     def test_TypingTheNameOfAnAccountThatHoldsRows_IsAcceptedWithoutBeingQuestioned(self, served):
         answer = httpx.post(

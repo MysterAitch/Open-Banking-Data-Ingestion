@@ -145,7 +145,10 @@ class TestTheLedgerPageSummarisesTheStructure:
         page = Parsed(render(store))
 
         assert "of the 29 known balances" in page.text
-        assert "move from the one before by exactly what the rows move by" in page.text
+        assert (
+            "move from the one before by exactly what the transactions between them sum to"
+            in page.text
+        )
         links = [a for a in page.find("a") if a.get("href", "").startswith("/balance-chart")]
         assert [(a["href"], a["target"], a["rel"]) for a in links] == [
             (f"/balance-chart?ref={MAIN}", "_blank", "noopener")

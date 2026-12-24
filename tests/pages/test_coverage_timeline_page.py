@@ -264,7 +264,7 @@ class TestOppositeScenarios:
         assert "1 possible cut-off to check" in text
         # The row is still in no export, and the page says so as a row to look at, which the
         # red seam had been saying for it.
-        assert "1 row on 2026-07-30 is listed by another source" in text
+        assert "1 transaction on 2026-07-30 is listed by another source" in text
 
 
 def test_Fixture_Path_ReadsAsAPath() -> None:

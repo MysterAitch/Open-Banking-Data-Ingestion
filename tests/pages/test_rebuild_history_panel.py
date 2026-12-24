@@ -56,7 +56,7 @@ class TestWhatTheFiguresClaim:
         panel = _panel()
 
         assert "43,015 records read" in panel
-        assert "46,640 row resolutions" in panel
+        assert "46,640 resolutions to a transaction" in panel
 
     def test_ThePanel_SaysTheseAreWorkAndNotHoldings(self):
         """The sentence a reader needs, beside the numbers rather than in a
@@ -84,7 +84,7 @@ class TestWhatTheFiguresClaim:
         panel = _panel(transactions=None)
 
         assert "43,015 records read" in panel
-        assert "row resolutions" not in panel
+        assert "resolutions to a transaction" not in panel
 
 
 if __name__ == "__main__":

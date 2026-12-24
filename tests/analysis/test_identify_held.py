@@ -207,7 +207,9 @@ class TestWhenTheOtherLegCannotBeHeld:
         notes = other_leg_notes(rows, names, pairs, self.FIRST_ROWS, self.LABELS)
 
         assert notes == {
-            "early": f"Newco's rows begin {MONTHS[19].isoformat()}, so the other leg is not held"
+            "early": (
+                f"Newco's transactions begin {MONTHS[19].isoformat()}, so the other leg is not held"
+            )
         }
 
     def test_OtherLegNotes_WhenTheTransferIsPairedInsideTheOtherAccountsRows_SaysNothing(self):

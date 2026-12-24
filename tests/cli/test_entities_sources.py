@@ -246,13 +246,13 @@ class TestAnAttachmentToANameNoRowHasIsListed:
     def test_UnmaskedPage_ListsTheOrphanWithItsExplanation(self):
         page = render_entity(self.page(), unmasked=True).decode("utf-8")
 
-        assert "Attached to a name no row has now: 1" in page
+        assert "Attached to a name no transaction carries now: 1" in page
         assert ">rent<" in page
 
     def test_MaskedPage_CountsTheOrphanAndNamesNothing(self):
         page = render_entity(self.page(), unmasked=False).decode("utf-8")
 
-        assert "Attached to a name no row has now: 1" in page
+        assert "Attached to a name no transaction carries now: 1" in page
         assert ">rent<" not in page
 
     def test_Page_WhenEveryAttachmentStillHasRows_ListsNoOrphan(self):
@@ -262,4 +262,4 @@ class TestAnAttachmentToANameNoRowHasIsListed:
 
         assert page is not None
         assert page.orphaned == () and page.orphaned_identifiers == ()
-        assert "no row has now" not in render_entity(page, unmasked=True).decode("utf-8")
+        assert "Attached to a name no" not in render_entity(page, unmasked=True).decode("utf-8")

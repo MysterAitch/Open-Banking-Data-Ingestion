@@ -140,7 +140,7 @@ def gap_lines(gap: FetchGap) -> tuple[str, str, str]:
     if kind is GapKind.ONE_BALANCE:
         return (
             span,
-            f"Fetch the statement before these rows, closing on or before {before}, "
+            f"Fetch the statement before these transactions, closing on or before {before}, "
             "or the one after them.",
             "Only one known balance is held, so there is nothing yet to check the "
             "transactions against.",

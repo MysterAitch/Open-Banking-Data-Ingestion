@@ -382,8 +382,8 @@ def _outlook(
                 newest_row or today,
                 Basis.STATED,
                 source,
-                "Rows are held after the newest known balance and a statement period has "
-                "passed, so the rows since cannot be tested.",
+                "Transactions are held after the newest known balance and a statement period "
+                "has passed, so the transactions since cannot be tested.",
                 probably=len(waiting) if waiting else None,
                 closings=tuple(waiting),
                 rows_to=newest_row,
@@ -404,7 +404,7 @@ def _outlook(
                     today,
                     Basis.STATED,
                     export,
-                    "Other sources hold rows after the export's newest, so the export's "
+                    "Other sources hold transactions after the export's newest, so the export's "
                     "history stops short of what the account has.",
                     rows_to=max(others),
                 )
@@ -418,8 +418,8 @@ def _outlook(
                     end,
                     Basis.STATED,
                     export,
-                    "Another source holds rows for these months and the export holds none, "
-                    "so the export is probably missing them.",
+                    "Another source holds transactions for these months and the export holds "
+                    "none, so the export is probably missing them.",
                 )
             )
 
@@ -436,11 +436,11 @@ def _outlook(
                     newest_row,
                     Basis.STATED,
                     source,
-                    "No known balance is held, so nothing tests these rows. A statement, or a "
-                    "balance you state, would let them be tested."
+                    "No known balance is held, so nothing tests these transactions. A statement, "
+                    "or a balance you state, would let them be tested."
                     if not automatic_only
                     else "Only the bank's feed and the aggregator feed this account and no "
-                    "known balance is held, so nothing tests its rows. A statement, or a "
+                    "known balance is held, so nothing tests its transactions. A statement, or a "
                     "balance you state, would let them be tested.",
                 )
             )

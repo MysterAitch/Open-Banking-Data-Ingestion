@@ -244,7 +244,7 @@ def other_leg_notes(
         began = first_rows.get(ref)
         if began is not None and row.value_date < began:
             notes[row.entity_id] = (
-                f"{names.of(ref).name}'s rows begin {began.isoformat()}, so the other leg "
+                f"{names.of(ref).name}'s transactions begin {began.isoformat()}, so the other leg "
                 "is not held"
             )
     return notes

@@ -68,6 +68,7 @@ from ..core.masking import Structural
 from ..core.models import Transaction
 from ..core.namespaces import CASH_LEG_SOURCE
 from ..core.page_words import REMOVE_PROTECTION
+from ..core.plural import plural
 from ..ingest.store import FOLDED_SIGHTING_PREFIX, Store
 from .agreement import Standing
 from .balance_anchors import EffectiveOpening, parse_calendar_day
@@ -406,7 +407,7 @@ def broken_protections(store: Store) -> list[Check]:
 
 def broken_sentence(check: Check) -> str:
     """The one sentence an alert or an Overview item says of a broken protection."""
-    said = "; ".join(check.change.says()) or "its rows differ from those protected"
+    said = "; ".join(check.change.says()) or "its transactions differ from those protected"
     return f"{check.account}: a protected period has changed - {said}."
 
 
@@ -529,7 +530,8 @@ def press(
         raise ProtectionRefused(str(refused)) from None
     if opening.balance_only:
         raise ProtectionRefused(
-            "an account tracked by its known balances alone has no rows of its own to protect"
+            "an account tracked by its known balances alone has no transactions of its own to "
+            "protect"
         )
     if through not in tested_days(opening, standing):
         raise ProtectionRefused(
@@ -551,10 +553,12 @@ def press(
             )
     rows = store.transactions_for_account(ref)
     if not rows:
-        raise ProtectionRefused("the account holds no rows to protect")
+        raise ProtectionRefused("the account holds no transactions to protect")
     start = min(t.value_date for t in rows)
     if start > through:
-        raise ProtectionRefused("the account holds no rows dated on or before that date")
+        raise ProtectionRefused(
+            "the account holds no transactions dated on or before that date"
+        )
     verified = max(
         (k for k in standing.own.tested_known if k.day <= through),
         # On a day a statement is taken to have closed before some transactions, the balance the
@@ -698,7 +702,8 @@ class ProtectionView:
 def protection_line(view: Any) -> str:
     """The one line an intact protection collapses to."""
     return (
-        f"Protected through {view.through.isoformat()}: {_rows(view.rows)}, verified against "
+        f"Protected through {view.through.isoformat()}: {plural(view.rows, 'transaction')}, "
+        "verified against "
         f"{view.verified_source}'s balance of {view.verified_day.isoformat()} on "
         f"{view.pressed_on.isoformat()}."
     )
@@ -719,7 +724,9 @@ def protection_view(
     not_offered = ""
     allowed = () if standing is None else tested_days(opening, standing)
     if opening.balance_only:
-        not_offered = "an account tracked by its known balances alone has no rows to protect"
+        not_offered = (
+            "an account tracked by its known balances alone has no transactions to protect"
+        )
     elif standing is not None and standing.own.known_count == 0:
         not_offered = "there is no known balance to verify the account against"
     elif standing is not None and not allowed and standing.own.listing_tested:
@@ -756,7 +763,7 @@ def protection_view(
     if opening.opening_minor is None:
         fits = False
         said = (
-            "no opening can be derived now, so the rows before the protected period "
+            "no opening can be derived now, so the transactions before the protected period "
             "cannot be checked"
         )
     else:

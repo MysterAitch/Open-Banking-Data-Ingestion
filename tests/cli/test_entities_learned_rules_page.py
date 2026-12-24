@@ -299,8 +299,8 @@ class TestAnOfferedRule:
         )
         text = rules_text(page)
         assert "taught by 2, tested against 40, would link 3" in text
-        assert "offered, unticked: unable to confirm from the rows held" in text
-        assert "tested against only 40 other identified rows" in text
+        assert "offered, unticked: unable to confirm from the transactions held" in text
+        assert "tested against only 40 other identified transactions" in text
         assert " ".join(parse(page).text().split()).count("which they need not be") == 1, (
             "the bound's caveat is said once, at the head of the section"
         )
@@ -325,7 +325,7 @@ class TestTheRulesMeasuredPrecision:
     def test_Page_ShowsTheCountOfLaterIdentifiedRowsEvenAtZero(self, served):
         text = rules_text(shown(served))
 
-        assert "confirmed by 0 later-identified rows" in text
+        assert "confirmed by 0 later-identified transactions" in text
 
     def test_RuleWithdrawnByALaterRowThatNamedAnotherParty_SaysSoAndLinksNothing(
         self, tmp_path, monkeypatch
@@ -345,8 +345,8 @@ class TestTheRulesMeasuredPrecision:
         finally:
             stop()
 
-        assert "withdrawn: 1 later-identified row named another party" in text
-        assert "confirmed by 3 later-identified rows" in text
+        assert "withdrawn: 1 later-identified transaction named another party" in text
+        assert "confirmed by 3 later-identified transactions" in text
         assert "applied" not in text
 
 
@@ -415,7 +415,7 @@ class TestKeepOnAnInferredRow:
         page = httpx.post(f"{served}/entity?id={entity}", timeout=60).text
         text = " ".join(parse(page).text().split())
         today = datetime.now(UTC).date().isoformat()
-        assert f"learned from 2 identified rows, kept by you on {today}" in text
+        assert f"learned from 2 identified transactions, kept by you on {today}" in text
         assert "begin" in text
         assert "kept as a rule of this entity" in text
 

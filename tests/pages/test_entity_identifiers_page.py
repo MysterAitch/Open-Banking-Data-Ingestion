@@ -166,7 +166,7 @@ class TestOrphansAreListedUnderTheirKind:
             page_of(entity, counts, {"tesco stores": NameOrigin(stated=4)}), unmasked=True
         ).decode("utf-8")
 
-        assert "Attached to a name no row has now: 1" in html
+        assert "Attached to a name no transaction carries now: 1" in html
         assert "long gone" in html
         assert headings(html) == ["Named by the bank as"], "the live one stays under its kind"
 
@@ -178,7 +178,7 @@ class TestOrphansAreListedUnderTheirKind:
             unmasked=True,
         ).decode("utf-8")
 
-        assert "Attached to a name no row has now: 1" in html
+        assert "Attached to a name no transaction carries now: 1" in html
 
 
 class TestTheEntitiesPageCountsWhatEntitiesHold:

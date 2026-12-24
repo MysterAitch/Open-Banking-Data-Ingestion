@@ -629,7 +629,7 @@ class TestEmptyingTheBudgetCountsTheMarkerLikeAnyOtherAccount:
         plan, why = plan_from_audit(self.audit_with_marker())
         section = empty_section(plan, why)
 
-        assert f"{A}: 0 rows" in section
+        assert f"{A}: 0 transactions" in section
         assert "the sync marker, obdi's own account" in section
         assert "not bound to an obdi account" not in section
         assert "sit in" not in section, "the marker is not an account obdi is unbound from"

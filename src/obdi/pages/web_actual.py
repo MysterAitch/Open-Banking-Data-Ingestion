@@ -228,7 +228,7 @@ def _precheck(roster: list[dict[str, object]]) -> str:
     needs_name = [e for e in roster if e.get("state") not in {"syncing", "provision"}]
     bound = sum(1 for e in roster if e.get("state") == "syncing")
     provision = sum(1 for e in roster if e.get("state") == "provision")
-    does = [f"send rows to {counted(bound, 'bound account')}"]
+    does = [f"send transactions to {counted(bound, 'bound account')}"]
     if provision:
         does.append(f"create {counted(provision, 'account')} in Actual")
     if needs_name:
@@ -391,7 +391,7 @@ def _account_line(
         web._reference_tag(str(account.get("account_id", ""))) if raw_name in shared else ""
     )
     pairs = account_pairs(result, account.get("account_id"))
-    compared = counted(count_of(account.get("expected")), "row")
+    compared = counted(count_of(account.get("expected")), "transaction")
     detail = f"{compared} compared"
     balance = account.get("balance")
     if isinstance(balance, dict):
@@ -401,8 +401,8 @@ def _account_line(
         detail += f", transfers linked {pairs[0]} of {counted(pairs[1], 'pair')}"
     yours = count_of(account.get("human"))
     note = (
-        f"{counted(yours, 'row')} entered by hand in Actual {'is' if yours == 1 else 'are'} "
-        "never compared or touched"
+        f"{counted(yours, 'transaction')} entered by hand in Actual "
+        f"{'is' if yours == 1 else 'are'} never compared or touched"
         if yours
         else ""
     )
@@ -418,12 +418,12 @@ def _differing_block(
     name, detail, extras = _account_line(result, account, shared)
     head = f'<h4><span class="pill pill-bad">differs</span> {name}</h4>'
     if account.get("missing_account"):
-        expected = counted(count_of(account.get("expected")), "expected row")
+        expected = counted(count_of(account.get("expected")), "expected transaction")
         return (
             f'<div class="differ">{head}<p class="warn">Missing from Actual ({expected}).</p></div>'
         )
     if account.get("unbound_in_actual"):
-        rows = counted(count_of(account.get("rows")), "row")
+        rows = counted(count_of(account.get("rows")), "transaction")
         return (
             f'<div class="differ">{head}<p class="warn">Exists in Actual but no canonical '
             f"account maps to it ({rows}) - delete it there, or bind something to it.</p></div>"
@@ -436,7 +436,7 @@ def _differing_block(
         + "".join(f"<li>{sentence}</li>" for sentence in [*sentences, *extras])
         + "</ul>"
         + (
-            "<details><summary>The rows behind these counts</summary>"
+            "<details><summary>The transactions behind these counts</summary>"
             + "<br>".join(samples)
             + "</details>"
             if samples
@@ -578,14 +578,14 @@ def _how_it_works() -> str:
         "checks the queue about every 20 seconds; the scheduler also "
         "queues a push after each pull cycle, every six hours.</p>"
         "<p>The audit reads each bound account back from Actual and "
-        "reports differences without changing anything - rows without an "
+        "reports differences without changing anything - transactions without an "
         "imported id are yours and are only counted.</p>"
         "<p>The sync marker is an off-budget account with no transactions "
         "whose name is the time obdi last wrote to the budget. Every "
         "successful push renames it, and so does its own button; an audit "
         "only reads it, and a removal of orphaned imports never touches "
         "it.</p>"
-        "<p>After a push, a marker, a removal that took rows, or an emptying, "
+        "<p>After a push, a marker, a removal that took transactions, or an emptying, "
         "obdi also re-uploads the budget file to the server (the server "
         "snapshot), so a device downloading afresh starts from there instead "
         "of replaying every change since an old file. &quot;Write a sync "
@@ -605,8 +605,8 @@ def _danger_zone(prune: str, empty: str) -> str:
         "records alone.</p>"
         + (
             '<div class="danger-item"><p class="danger-what"><strong>Remove orphaned '
-            "imports:</strong> deletes the rows in Actual that carry an imported id obdi no "
-            f"longer expects.</p>{prune}</div>"
+            "imports:</strong> deletes the transactions in Actual that carry an imported id "
+            f"obdi no longer expects.</p>{prune}</div>"
             if prune
             else ""
         )

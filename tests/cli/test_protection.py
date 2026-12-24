@@ -113,7 +113,7 @@ class TestPressing:
         assert (found.verified_source, found.verified_day) == ("stated", D(2026, 3, 10))
         assert found.pressed_on == D(2026, 4, 1)
         assert protection_line(found) == (
-            "Protected through 2026-03-10: 3 rows, verified against stated's balance of "
+            "Protected through 2026-03-10: 3 transactions, verified against stated's balance of "
             "2026-03-10 on 2026-04-01."
         )
 

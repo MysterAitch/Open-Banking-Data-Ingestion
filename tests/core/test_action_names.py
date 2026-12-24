@@ -81,7 +81,10 @@ class TestTheResultsSayTheVerbOfTheirButton:
         )
 
         assert response.status_code == 400
-        assert "Moving an artefact changes which account its rows derive into." in response.text
+        assert (
+            "Moving an artefact changes which account its transactions derive into."
+            in response.text
+        )
         assert "efiling" not in response.text
 
     def test_Rebuild_WhenDone_IsTitledWithTheVerbOfItsButton(self, serve_hub):

@@ -126,18 +126,19 @@ def apply_rule_action(
             set_settings(store, support, confidence)
         except ValueError:
             raise EntityRefused(
-                "Support is two rows or more and confidence is one row or more, as whole numbers."
+                "Support is two transactions or more and confidence is one transaction or more, "
+                "as whole numbers."
             ) from None
         return (
-            f"Set: a rule needs {support:,} rows to be learned and {confidence:,} other "
-            "identified rows tested to be applied by default."
+            f"Set: a rule needs {support:,} transactions to be learned and {confidence:,} other "
+            "identified transactions tested to be applied by default."
         )
     if action == RULE_TICK:
         learning, _states = learned_rules(fields, rule_policy(store))
         wanted = _one(form, "rule")
         found = next((r for r in learning.rules if r.key == wanted), None)
         if found is None:
-            raise EntityRefused("The rows no longer teach that rule; reload the page.")
+            raise EntityRefused("The transactions no longer teach that rule; reload the page.")
         keep_rule(store, found)
         return "Ticked: that rule is applied whatever the confidence setting is."
     raise EntityRefused("That press is not one this page makes.")
@@ -379,7 +380,7 @@ def _learned_line(
     )
     if line is None:
         raise EntityRefused(
-            "The rows no longer teach that description for this entity; reload the page."
+            "The transactions no longer teach that description for this entity; reload the page."
         )
     return entity, line
 

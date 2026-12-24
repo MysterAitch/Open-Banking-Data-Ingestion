@@ -303,7 +303,7 @@ def shared_identity_findings(shared: Sequence[SharedIdentity]) -> list[Finding]:
             message=(
                 f"{entry.account_id}: "
                 f"{plural(entry.identities, 'identity', 'identities')} shared by "
-                f"{plural(entry.rows, 'row')} - Actual would keep one row and drop the "
+                f"{plural(entry.rows, 'transaction')} - Actual would keep one and drop the "
                 "rest. 'Rebuild from raw' renumbers them; a duplicate that "
                 "survives a rebuild is a defect worth reporting"
             ),

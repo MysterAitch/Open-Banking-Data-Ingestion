@@ -160,7 +160,8 @@ _KINDS: dict[str, tuple[int, str]] = {
     ),
     "shared-identity": (
         NOW,
-        "Open identity health; a rebuild from raw usually renumbers rows sharing an identity.",
+        "Open identity health; a rebuild from raw usually renumbers transactions sharing an "
+        "identity.",
     ),
     "identity-health": (
         NOW,
@@ -554,18 +555,18 @@ def identity_items_from(health: IdentityHealth) -> list[AttentionItem]:
     if proven:
         parts.append(
             f"{_plural(proven, 'payment')} a provider reported "
-            f"{'has' if proven == 1 else 'have'} no row of "
+            f"{'has' if proven == 1 else 'have'} no transaction of "
             f"{'its' if proven == 1 else 'their'} own"
         )
     if health.surplus:
         parts.append(
             f"{_plural(health.surplus, 'payment')} "
-            f"{'is' if health.surplus == 1 else 'are'} held by more than one row"
+            f"{'is' if health.surplus == 1 else 'are'} held by more than one transaction"
         )
     if unproven:
         parts.append(
             f"{_plural(unproven, 'provider id')} {'has' if unproven == 1 else 'have'} "
-            f"no row of {'its' if unproven == 1 else 'their'} own and may be one "
+            f"no transaction of {'its' if unproven == 1 else 'their'} own and may be one "
             "payment the provider renumbered"
         )
     return [
@@ -602,7 +603,7 @@ def movement_items_from(report: MovementCompleteness) -> list[AttentionItem]:
     if report.row_faults:
         parts.append(
             f"{_plural(len(report.row_faults), 'day')} where a source lists more or fewer "
-            "rows than the store holds from it"
+            "transactions than the store holds from it"
         )
     if report.leg_faults:
         parts.append(
@@ -725,7 +726,7 @@ def standing_items_from(
                             "sources; the statement that does not add up is reported "
                             "separately."
                             if faulted
-                            else "sources, not a fault in the rows."
+                            else "sources, not a fault in the transactions."
                         )
                     ),
                     remedy=_KINDS["known-balances-disagree"][1],
@@ -782,9 +783,9 @@ def standing_items_from(
             else f"{', '.join(named[:-1])}, and {named[-1]}"
         )
         subject = (
-            "1 account has rows after its last known balance"
+            "1 account has transactions after its last known balance"
             if len(awaiting) == 1
-            else f"{len(awaiting)} accounts have rows after their last known balance"
+            else f"{len(awaiting)} accounts have transactions after their last known balance"
         )
         items.append(
             AttentionItem(
@@ -816,7 +817,7 @@ def _balance_items(store: Store, label_of: Callable[[str], str]) -> list[Attenti
             )
         if mismatches:
             parts.append(
-                f"{_plural(mismatches, 'day')} where the rows held do not add up "
+                f"{_plural(mismatches, 'day')} where the transactions held do not add up "
                 "to the bank's own figures"
             )
         items.append(

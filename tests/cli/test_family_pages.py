@@ -249,7 +249,7 @@ class TestTheMainAccountsLedger:
     def test_Section_StatesTheAssumptionThatEverySpaceStartsFromNil(self, healthy):
         page = healthy.ledger().text.replace("&#x27;", "'")
 
-        assert "assumes every Space's rows start from nil" in page
+        assert "assumes every Space's transactions start from nil" in page
 
     def test_Section_WhenEveryRowIsRight_SaysTheRowsReproduceEveryBalance(self, healthy):
         page = healthy.ledger().text
@@ -464,7 +464,7 @@ class TestWhatEachSourcesBalanceMeans:
         assert (
             "starling-csv's balance follows 2 of its 2 steps when read as the main account's "
             "own, and 0 when read as the whole account's. It is therefore read as the main "
-            "account's own and tested against the main account's rows alone."
+            "account's own and tested against the main account's transactions alone."
         ) in re.sub(r"<[^>]+>", "", page)
         assert (
             "starling-statement-pdf's balance follows 0 of its 2 steps when read as the main "
@@ -500,10 +500,10 @@ class TestSpaceTransfersWithNoHeldOtherLeg:
     ):
         page = ledger_text(unheld_space)
 
-        assert "2 transfer legs go to or from a Space whose own rows are not held" in page
+        assert "2 transfer legs go to or from a Space whose own transactions are not held" in page
         assert "the first on" in page
         assert "2026-09-08" in page
-        assert "The whole account cannot balance until that Space's rows are held" in page
+        assert "The whole account cannot balance until that Space's transactions are held" in page
         assert "recover-spaces" in page
         assert "the next pull fetches its history" in page
         assert 'href="/spaces"' in page
@@ -519,7 +519,7 @@ class TestSpaceTransfersWithNoHeldOtherLeg:
     def test_Ledger_WhenEveryLegIsHeld_SaysNothingOfUnheldSpaces(self, opened):
         page = ledger_text(opened)
 
-        assert "go to or from a Space whose own rows are not held" not in page
+        assert "go to or from a Space whose own transactions are not held" not in page
 
     def test_MaskedLedger_WhenLegsAreUnheld_ShowsNoFigure(self, unheld_space):
         assert_no_secret(unheld_space.ledger().text)

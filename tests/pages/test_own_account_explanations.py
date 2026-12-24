@@ -226,22 +226,22 @@ class TestWhatThePageAndTheChartShow:
             "starling-statement-pdf" in text
         )
         assert "the store counts in the window that starling-statement-pdf does not list" in text
-        assert "out row dated starling 2026-09-10" in text
+        assert "out transaction dated starling 2026-09-10" in text
         assert "seen by starling; booked" in text
 
     def test_Page_WhenTheStatementListsAPaymentOfTheSameSize_SaysWhichRowItIsSightedOn(self, make):
         text = page(make(extra=[GHOST, PARKING], statement=STATEMENT_WITH_PARKING))
 
         assert (
-            "starling-statement-pdf lists a row of the same size and direction, to a "
-            "different recipient, 2 days away, reported on another stored row" in text
+            "starling-statement-pdf lists a transaction of the same size and direction, to a "
+            "different recipient, 2 days away, reported on another stored transaction" in text
         )
 
     def test_Page_WhenNothingIsListedNearby_SaysTheStatementListsNoneWithinThirtyDays(self, make):
         text = page(make(extra=[GHOST]))
 
         assert (
-            "starling-statement-pdf lists no row of the same size and direction within "
+            "starling-statement-pdf lists no transaction of the same size and direction within "
             "thirty days" in text
         )
 

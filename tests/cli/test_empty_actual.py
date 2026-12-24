@@ -196,20 +196,23 @@ class TestThePageBeforeThePress:
 
         said = text_of(section_of(page_of(base)))
 
-        assert "3 accounts holding 175 rows" in said
-        assert "Current Account: 120 rows" in said
-        assert "Savings Pot: 40 rows" in said
-        assert "Old Joint: 15 rows" in said
-        assert "Old Joint: 15 rows" in said and "not bound to an obdi account" in said
+        assert "3 accounts holding 175 transactions" in said
+        assert "Current Account: 120 transactions" in said
+        assert "Savings Pot: 40 transactions" in said
+        assert "Old Joint: 15 transactions" in said
+        assert "Old Joint: 15 transactions" in said and "not bound to an obdi account" in said
 
     def test_EmptySection_SaysHandEnteredRowsGoToo_AndThatAPushCannotBringThemBack(self, serve):
         base = serve([HOUSEHOLD], empty_actual=Calls())
 
         said = text_of(section_of(page_of(base)))
 
-        assert "7 rows in accounts obdi is bound to were entered by hand in Actual" in said
-        assert "15 rows sit in 1 account obdi is not bound to" in said
-        assert "Rows entered by hand are deleted too, and a push cannot re-create them" in said
+        assert "7 transactions in accounts obdi is bound to were entered by hand in Actual" in said
+        assert "15 transactions sit in 1 account obdi is not bound to" in said
+        assert (
+            "Transactions entered by hand are deleted too, and a push cannot re-create them"
+            in said
+        )
 
     def test_EmptySection_SaysWhatItIsForAndWhatItWillNotFix(self, serve):
         base = serve([HOUSEHOLD], empty_actual=Calls())
@@ -235,7 +238,7 @@ class TestThePageBeforeThePress:
 
         said = text_of(section_of(page_of(base)))
 
-        assert "found no rows entered by hand" in said
+        assert "found no transactions entered by hand" in said
 
     def test_EmptySection_WithOneAccountAndOneRow_UsesSingularWords(self, serve):
         only = audit(bound("act-pot", "Savings Pot", rows=1, human=1))
@@ -243,8 +246,8 @@ class TestThePageBeforeThePress:
 
         said = text_of(section_of(page_of(base)))
 
-        assert "1 account holding 1 row" in said
-        assert "1 row in accounts obdi is bound to was entered by hand" in said
+        assert "1 account holding 1 transaction in Actual" in said
+        assert "1 transaction in accounts obdi is bound to was entered by hand" in said
 
     def test_EmptySection_WhenAuditFoundNoAccountsInActual_SaysThereIsNothingToEmpty(self, serve):
         gone = {
@@ -974,8 +977,8 @@ class TestTheResultRow:
         )
 
         said = text_of(row)
-        assert "Actual emptied (2 accounts, 160 rows removed)" in said
-        assert "Current Account: 120 rows removed" in said
+        assert "Actual emptied (2 accounts, 160 transactions removed)" in said
+        assert "Current Account: 120 transactions removed" in said
         assert "links to Actual accounts were forgotten" in said
         assert "Push to Actual now" in said
         assert "pill-ok" in row

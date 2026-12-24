@@ -135,8 +135,8 @@ def render_checks(overview: Overview | None, *, review_flags_linked: bool = Fals
             f"{OVERVIEW_CACHE_SECONDS} seconds."
         )
     body = (
-        '<p class="lede">Is the data healthy? Each row is one check, with what the checks '
-        "on Today last found. Open a row for the detail.</p>"
+        '<p class="lede">Is the data healthy? Each line is one check, with what the checks '
+        "on Today last found. Open a line for the detail.</p>"
         + _formerly("/checks")
         + _rows(rows)
         + f'<p class="muted hub-age">{_esc(read)} '

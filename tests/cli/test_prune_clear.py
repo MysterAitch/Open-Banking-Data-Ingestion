@@ -255,7 +255,7 @@ class TestWhenARemovalIsUnexpectedlyHigh:
         reasons = high_reasons(self.count(expected=905, present=900, orphaned=STATIC_ROWS))
 
         assert len(reasons) == 1
-        assert "100 rows or more" in reasons[0]
+        assert "100 transactions or more" in reasons[0]
 
     def test_HighReasons_OnlyTheDynamicRuleTripped_NamesOnlyTheDynamicRule(self):
         for present, orphaned in ((70, 30), (75, 25)):
@@ -305,7 +305,7 @@ class TestTheClearingForm:
         page = page_of(serve([audit(old_joint(12))], prune_actual=Calls()))
 
         form = clear_form(page)
-        assert "Clear 12 imported rows from Old Joint" in form
+        assert "Clear 12 imported transactions from Old Joint" in form
         assert 'name="clear_count" value="12"' in form
         assert 'name="confirm"' in form
         assert 'name="checked"' not in form
@@ -316,13 +316,15 @@ class TestTheClearingForm:
         form = clear_form(page_of(serve([audit(old_joint(12))], prune_actual=Calls())))
 
         assert "Nothing is sent for this account now" in form
-        assert "deletes obdi's own imported rows from it in Actual" in form
+        assert "deletes obdi's own imported transactions from it in Actual" in form
         assert "one leg of a linked transfer is unlinked first" in form
-        assert "the other leg stays as an ordinary row" in form
-        assert "rows from another importer" in form
-        assert "Rows entered by hand are never touched" in form
+        assert "the other leg stays as an ordinary transaction" in form
+        assert "transactions from another importer" in form
+        assert "Transactions entered by hand are never touched" in form
         assert "cannot be undone from here" in form
-        assert "binding the account again would re-send its rows on the next push" in form
+        assert (
+            "binding the account again would re-send its transactions on the next push" in form
+        )
 
     def test_ClearForm_OnePerAccountThatExpectsNothingAndHoldsOrphans(self, serve):
         page = page_of(
@@ -340,14 +342,14 @@ class TestTheClearingForm:
         )
 
         assert page.count('name="clear_account"') == 2
-        assert "Clear 5 imported rows from Old Savings" in clear_form(page, "two-id")
+        assert "Clear 5 imported transactions from Old Savings" in clear_form(page, "two-id")
         assert 'value="empty-id"' not in page
         assert 'name="clear_account" value="main-id"' not in page
 
     def test_ClearForm_OneRowReadsAsOneRow(self, serve):
         form = clear_form(page_of(serve([audit(old_joint(1))], prune_actual=Calls())))
 
-        assert "Clear 1 imported row from Old Joint" in form
+        assert "Clear 1 imported transaction from Old Joint" in form
 
     def test_ClearForm_AtTheDynamicFloorExactly_CarriesTheWarningAndTheSecondTick(self, serve):
         form = clear_form(page_of(serve([audit(old_joint(20))], prune_actual=Calls())))
@@ -355,7 +357,7 @@ class TestTheClearingForm:
         assert 'name="checked"' in form
         assert "I have checked this count against Actual" in form
         assert 'class="bad"' in form
-        assert "20 rows" in form
+        assert "20 transactions" in form
 
     def test_ClearForm_OneUnderTheFloor_HasNoWarning(self, serve):
         form = clear_form(page_of(serve([audit(old_joint(19))], prune_actual=Calls())))
@@ -366,15 +368,15 @@ class TestTheClearingForm:
         form = clear_form(page_of(serve([audit(old_joint(60))], prune_actual=Calls())))
 
         assert "a quarter" in form
-        assert "100 rows or more" not in form
+        assert "100 transactions or more" not in form
         assert 'name="checked"' in form
 
     def test_ClearForm_StaticAndDynamicRules_NamesBothRules(self, serve):
         form = clear_form(page_of(serve([audit(old_joint(150))], prune_actual=Calls())))
 
         assert "a quarter" in form
-        assert "100 rows or more" in form
-        assert "150 rows" in form
+        assert "100 transactions or more" in form
+        assert "150 transactions" in form
 
     def test_Page_WithAHighRemoval_ShowsNoAmountAndNoMoneyFigure(self, serve):
         page = page_of(serve([audit(old_joint(1234))], prune_actual=Calls()))
@@ -400,11 +402,11 @@ class TestTheGeneralPruneList:
         )
 
         form = general_form(page)
-        assert "Alpha Current: 7 rows" in form
-        assert "Beta Savings: 4 rows" in form
+        assert "Alpha Current: 7 transactions" in form
+        assert "Beta Savings: 4 transactions" in form
         assert "Gamma Clean" not in form
         assert "Old Joint" not in form
-        assert "Total: 11 rows" in form
+        assert "Total: 11 transactions" in form
         assert 'name="confirmed" value="7:a-id"' in form
         assert 'name="confirmed" value="4:b-id"' in form
         assert 'name="checked"' not in form
@@ -419,7 +421,7 @@ class TestTheGeneralPruneList:
 
         form = general_form(page)
         assert 'name="checked"' in form
-        assert "100 rows or more" in form
+        assert "100 transactions or more" in form
         assert "a quarter" not in form
         assert "Alpha Current" in form
 
@@ -456,9 +458,9 @@ class TestTheGeneralPruneList:
 
         form = general_form(page)
         assert 'name="checked"' in form
-        assert "270 rows" in form
-        assert "250 rows or more" in form
-        assert "100 rows or more" not in form
+        assert "270 transactions" in form
+        assert "250 transactions or more" in form
+        assert "100 transactions or more" not in form
 
     def test_GeneralForm_TotalJustUnderTheThreshold_HasNoWarning(self, serve):
         page = page_of(
@@ -554,7 +556,7 @@ class TestThePostThatQueuesAClear:
         response = press(base, confirm="yes", clear_account="main-id", clear_count="12")
 
         assert response.status_code == 400
-        assert "obdi still sends rows for this account" in response.text
+        assert "obdi still sends transactions for this account" in response.text
         assert calls.calls == []
 
     def test_Clear_WithAnUnreadableCount_IsRefused(self, serve):
@@ -647,7 +649,7 @@ class TestThePostThatQueuesAGeneralPrune:
         allowed = press(base, confirm="yes", checked="yes", confirmed=counts)
 
         assert refused.status_code == 400
-        assert "250 rows or more" in refused.text
+        assert "250 transactions or more" in refused.text
         assert 'href="/actual"' in refused.text
         assert allowed.status_code == 200
         assert calls.calls == [{"confirmed": {f"id{n}": 90 for n in range(3)}}]
@@ -687,7 +689,7 @@ class TestPruneResultsReadAsWordsAndARefusalIsAWarning:
         assert "pruned (212 removed)" in rendered
         assert "Old Joint: removed 212 orphaned imports" in rendered
         assert "3 linked transfer legs left" in rendered
-        assert "5 rows carrying another importer's id left" in rendered
+        assert "5 transactions carrying another importer's id left" in rendered
 
     def test_Refused_ReadsAsAWarningWithBothNumbersAndNotAsSuccess(self):
         rendered = self.render(
@@ -781,10 +783,10 @@ class TestThePageSaysBeforeThePressHowManyWillGoAndHowManyStay:
         )
 
         form = general_form(page)
-        assert "Main: 10 rows (7 will be removed and 3 will stay" in form
+        assert "Main: 10 transactions (7 will be removed and 3 will stay" in form
         assert "2 because the other leg of its transfer is not an obdi import" in form
         assert "1 because a leg of its transfer is reconciled" in form
-        assert "Total: 10 rows, of which 7 will be removed and 3 will stay." in form
+        assert "Total: 10 transactions, of which 7 will be removed and 3 will stay." in form
 
     def test_GeneralForm_WhenNothingStays_SaysSoPlainly(self, serve):
         page = page_of(
@@ -794,7 +796,7 @@ class TestThePageSaysBeforeThePressHowManyWillGoAndHowManyStay:
             )
         )
 
-        assert "Main: 4 rows (4 will be removed and none will stay)" in general_form(page)
+        assert "Main: 4 transactions (4 will be removed and none will stay)" in general_form(page)
 
     def test_GeneralForm_CarriesTheWholeOrphanedCountAsTheCeilingNotJustTheRemovableOnes(
         self, serve
@@ -834,7 +836,9 @@ class TestThePageSaysBeforeThePressHowManyWillGoAndHowManyStay:
         )
 
         form = clear_form(page)
-        assert "13 rows carrying an imported id: 12 will be removed and 1 will stay" in form
+        assert (
+            "13 transactions carrying an imported id: 12 will be removed and 1 will stay" in form
+        )
         assert "1 because it carries an id from another importer" in form
         assert 'name="clear_count" value="13"' in form
 
@@ -857,7 +861,7 @@ class TestThePageSaysBeforeThePressHowManyWillGoAndHowManyStay:
 
         form = general_form(page)
         assert "will be removed" not in form
-        assert "Alpha: 9 rows" in form
+        assert "Alpha: 9 transactions" in form
 
     def test_Page_WhenAReasonIsOneThisBuildDoesNotKnow_ItIsShownAsGivenAndEscaped(self, serve):
         page = page_of(

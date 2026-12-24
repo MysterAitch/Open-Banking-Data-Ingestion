@@ -93,7 +93,7 @@ def _whole(value: object) -> int | None:
 
 #: Why there is no plan, in words; None for a plan that can be offered.
 OLDER_AUDIT = (
-    "The newest audit does not say how many rows each account holds (it was "
+    "The newest audit does not say how many transactions each account holds (it was "
     "taken by an older applier): run an audit again, and the counts an empty "
     "is checked against will come from that."
 )
@@ -168,7 +168,7 @@ def _marker_accounts(audit: dict[str, object], seen: set[str]) -> list[EmptyAcco
 
 
 def _rows(n: int) -> str:
-    return f"{n} row" if n == 1 else f"{n} rows"
+    return f"{n} transaction" if n == 1 else f"{n} transactions"
 
 
 def _accounts(n: int) -> str:
@@ -206,16 +206,16 @@ def _hand_sentence(plan: EmptyPlan) -> str:
         )
     if not parts:
         return (
-            "<p>The audit found no rows entered by hand, though the rows it "
-            "does not sort (an account obdi is not bound to) are deleted "
-            "whoever entered them.</p>"
+            "<p>The audit found no transactions entered by hand, though the "
+            "transactions it does not sort (an account obdi is not bound to) are "
+            "deleted whoever entered them.</p>"
             if plan.unbound
-            else "<p>The audit found no rows entered by hand in Actual.</p>"
+            else "<p>The audit found no transactions entered by hand in Actual.</p>"
         )
     return (
         "<p><strong>"
         + " ".join(parts)
-        + " Rows entered by hand are deleted too, and a push cannot re-create "
+        + " Transactions entered by hand are deleted too, and a push cannot re-create "
         "them: obdi never held them.</strong></p>"
     )
 
@@ -277,7 +277,7 @@ def empty_section(plan: EmptyPlan | None, why_not: str | None) -> str:
             "imports everything obdi holds.</p>"
             "<p>The applier re-counts the budget before it deletes anything and "
             "refuses, changing nothing, if Actual now holds more accounts or "
-            "more rows than are listed here.</p>" + _form(plan) + "</div>"
+            "more transactions than are listed here.</p>" + _form(plan) + "</div>"
         )
     parts.append("</details>")
     return "".join(parts)

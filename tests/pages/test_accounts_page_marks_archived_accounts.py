@@ -157,9 +157,9 @@ class TestArchivedAccountsAreMarked:
         rows = rows_of(rendered(known_of(store)))
 
         assert "not declared" in rows["loose-one"]
-        assert "2 rows" in rows["loose-one"]
+        assert "2 transactions" in rows["loose-one"]
         assert "not declared" not in rows[MAIN]
-        assert "3 rows" in rows[MAIN]
+        assert "3 transactions" in rows[MAIN]
 
 
 class TestTheListIsOrderedAndNested:

@@ -262,8 +262,8 @@ def _row_flags(row: Any) -> str:
     if row.cleared_by:
         flags += _flag(
             f"cleared by {_sources_html(row.cleared_by)}",
-            "An authoritative listing of the account lists this row: a statement, an export, "
-            "or the bank's own feed. The aggregator alone does not clear a row.",
+            "An authoritative listing of the account lists this transaction: a statement, an "
+            "export, or the bank's own feed. The aggregator alone does not clear a transaction.",
             "pill-ok",
             text_is_html=True,
         )
@@ -277,7 +277,7 @@ def _row_flags(row: Any) -> str:
         flags += _flag(
             "unitemised change",
             "Derived from the account's known balances: the difference between two "
-            "of them that no row explains. It is never stored, so restating a "
+            "of them that no transaction explains. It is never stored, so restating a "
             "balance changes it.",
         )
     if row.one_source and not _is_copy(row):
@@ -302,26 +302,26 @@ def _row_flags(row: Any) -> str:
     if row.review_open:
         flags += _flag(
             "review",
-            "An open review flag asks a person to decide about this row.",
+            "An open review flag asks a person to decide about this transaction.",
             "pill-bad",
         )
         flags += f'<span class="muted">{_esc(row.review_reason)}</span> '
     if row.withheld and not _is_copy(row):
         flags += _flag(
             f"withheld from Actual: {row.withheld}",
-            "Actual is not sent this row, for the reason given.",
+            "Actual is not sent this transaction, for the reason given.",
         )
     if row.unsendable:
         flags += _flag(
             "push would fail",
-            f"The push builder refuses this row, which fails the whole push: "
+            f"The push builder refuses this transaction, which fails the whole push: "
             f"{row.send_refusal}",
             "pill-bad",
         )
     if row.shares_identity:
         flags += _flag(
             "shares identity",
-            "Another row in this account has the same content key and occurrence, "
+            "Another transaction in this account has the same content key and occurrence, "
             "so Actual could not tell the two apart.",
             "pill-bad",
         )
@@ -330,7 +330,7 @@ def _row_flags(row: Any) -> str:
             f"absorbed {row.absorbed_ids} ids",
             f"One source reported this payment under {row.absorbed_ids} different "
             "provider ids outside a pending snapshot, so another payment may have "
-            "been folded into this row.",
+            "been folded into this transaction.",
             "pill-bad",
         )
     return flags
@@ -717,7 +717,7 @@ def _summary_html(summary: Any, *, bound: bool, span: str = "month") -> str:
         )
         + f"<p><strong>{_esc(verdict)}</strong></p>"
         + (
-            '<p class="warn">The rows are in more than one currency, so these sums '
+            '<p class="warn">The transactions are in more than one currency, so these sums '
             "add unlike units.</p>"
             if summary.mixed_currency
             else ""
@@ -1097,8 +1097,8 @@ def _changes_html(family: Any) -> str:
         body += (
             f"<p>{len(explained)} of those "
             f"{'changes coincides' if len(explained) == 1 else 'changes coincide'} with a "
-            f"transfer to a Space whose rows are not held ({_day_list(explained)}), which "
-            "needs that Space declared and not a row found.</p>"
+            f"transfer to a Space whose transactions are not held ({_day_list(explained)}), "
+            "which needs that Space declared and not a transaction found.</p>"
         )
     return body
 
@@ -1172,7 +1172,7 @@ def _row_note(note: Any) -> str:
             if note.arrival_near is not None
             else "",
             (
-                f"; not folded into a Space row: {_esc(note.fold_refusal)}"
+                f"; not folded into a Space transaction: {_esc(note.fold_refusal)}"
                 if note.fold_refusal
                 else ""
             ),
@@ -1181,7 +1181,7 @@ def _row_note(note: Any) -> str:
     )
     feed = f"; feed status {_esc(note.feed_status)}" if note.feed_status else ""
     return (
-        f"{_esc(note.direction)} row dated {dated}; seen by {seen}; "
+        f"{_esc(note.direction)} transaction dated {dated}; seen by {seen}; "
         f"{_esc(note.status)}{feed}{extras}"
     )
 
@@ -1196,7 +1196,9 @@ def _partner_of(note: Any) -> str:
     if not note.partner_day:
         return ""
     kind = "an internal leg" if note.partner_is_leg else "an ordinary payment"
-    return f" ({_esc(note.partner_direction)} row dated {_mono(note.partner_day)}, {kind})"
+    return (
+        f" ({_esc(note.partner_direction)} transaction dated {_mono(note.partner_day)}, {kind})"
+    )
 
 
 def _days_away(days: int) -> str:
@@ -1224,27 +1226,32 @@ def _lookalike(found: Any) -> str:
     lister = _esc(found.source) if found.source else "the export"
     if found.side == "export":
         if not found.found:
-            return f"; {lister} lists no row of the same size and direction within thirty days"
+            return (
+                f"; {lister} lists no transaction of the same size and direction within "
+                "thirty days"
+            )
         away = _days_away(found.days_away)
-        lead = f"; {lister} lists a row {_shape(found)}, {away}"
+        lead = f"; {lister} lists a transaction {_shape(found)}, {away}"
         if found.sighted_on == "nothing":
-            return f"{lead}, that no stored row carries"
+            return f"{lead}, that no stored transaction carries"
         if found.sighted_on == "this row":
-            return f"{lead}, reported on this row"
+            return f"{lead}, reported on this transaction"
         if found.sighted_on == "a row of another account":
-            return f"{lead}, reported on a row of another account"
+            return f"{lead}, reported on a transaction of another account"
         other = _row_note(found.other) if found.other is not None else ""
-        return f"{lead}, reported on another stored row ({other})"
+        return f"{lead}, reported on another stored transaction ({other})"
     if not found.found:
-        return "; the store counts no row of the same size and direction within thirty days"
+        return (
+            "; the store counts no transaction of the same size and direction within thirty days"
+        )
     listing = (
-        f"which {lister} lists as another row"
+        f"which {lister} lists as another transaction"
         if found.sighted_on == "listed"
         else f"which {lister} does not list"
     )
     other = _row_note(found.other) if found.other is not None else ""
     return (
-        f"; the store counts a row {_shape(found)}, "
+        f"; the store counts a transaction {_shape(found)}, "
         f"{_days_away(found.days_away)}, {listing} ({other})"
     )
 
@@ -1330,23 +1337,24 @@ def _hold_html(change: Any, hold: str) -> str:
         other = (
             f"{_esc(change.previous_source)} and {source} stating different balances"
             if change.previous_source
-            else f"{source} stating a balance that disagrees with the rows differently"
+            else f"{source} stating a balance that disagrees with the transactions differently"
         )
         return (
-            f"<p>{source}'s own difference from the rows has not moved since its previous "
-            f"balance, so this change is {other}, not a row.</p>"
+            f"<p>{source}'s own difference from the transactions has not moved since its "
+            f"previous balance, so this change is {other}, not a transaction.</p>"
         )
     if hold == "listed-not-counted":
         return (
             "<p>The change equals the sum of the "
-            f"{_plural(change.listed_not_counted.count, 'row')} {source} lists in the window "
+            f"{_plural(change.listed_not_counted.count, 'transaction')} {source} lists in the "
+            "window "
             "that the store does not count:</p>"
             + _row_list(change.listed_not_counted)
         )
     if hold == "counted-not-listed":
         return (
             "<p>The change equals minus the sum of the "
-            f"{_plural(change.counted_not_listed.count, 'row')} the store counts in the "
+            f"{_plural(change.counted_not_listed.count, 'transaction')} the store counts in the "
             f"window that {source} does not list:</p>" + _row_list(change.counted_not_listed)
         )
     if hold == "different-figure":
@@ -1358,8 +1366,9 @@ def _hold_html(change: Any, hold: str) -> str:
         )
     if hold == "combined":
         return (
-            "<p>No one set of rows equals the change, but together they do exactly: the "
-            f"rows {source} lists that the store does not count, less the rows the store "
+            "<p>No one set of transactions equals the change, but together they do exactly: "
+            f"the transactions {source} lists that the store does not count, less the "
+            "transactions the store "
             f"counts that {source} does not list, plus the differences in figure.</p>"
             + (
                 f"<p>Listed, not counted ({change.listed_not_counted.count}):</p>"
@@ -1381,27 +1390,28 @@ def _hold_html(change: Any, hold: str) -> str:
             )
         )
     if hold == "one-row":
-        shape = "the negative of a single counted row" if change.one_row_negated else (
-            "a single counted row"
+        shape = "the negative of a single counted transaction" if change.one_row_negated else (
+            "a single counted transaction"
         )
         return f"<p>The change equals {shape}:</p><ul>{_row_li(change.one_row)}</ul>"
     if hold == "feed-status-rows":
         return "".join(
             "<p>The change equals "
             f"{'minus ' if found.equals == 'equals minus' else ''}the sum of the "
-            f"{_plural(found.rows.count, 'row')} whose feed status is {_esc(found.status)} "
+            f"{_plural(found.rows.count, 'transaction')} whose feed status is "
+            f"{_esc(found.status)} "
             "in the window:</p>" + _row_list(found.rows)
             for found in change.feed_status_rows
             if found.equals
         )
     if hold == "feed-status-left-out":
         return "".join(
-            f"<p>Leave the {_plural(found.rows.count, 'row')} of feed status "
+            f"<p>Leave the {_plural(found.rows.count, 'transaction')} of feed status "
             f"{_esc(found.status)} out of the count and "
             + (
                 "nothing is left to explain.</p>"
                 if found.left == "nil"
-                else "the rest of the rows the store counts that "
+                else "the rest of the transactions the store counts that "
                 f"{source} does not list sum to what is left.</p>"
             )
             for found in change.feed_status_rows
@@ -1412,8 +1422,8 @@ def _hold_html(change: Any, hold: str) -> str:
         return (
             "<p>The change equals "
             f"{'minus ' if change.no_row_status_equals == 'equals minus' else ''}the sum of the "
-            f"{_plural(change.no_row_status_rows.count, 'row')} the store counts whose own feed "
-            "item is, in the newest landed feed, a status that makes no row "
+            f"{_plural(change.no_row_status_rows.count, 'transaction')} the store counts whose "
+            "own feed item is, in the newest landed feed, a status that makes no transaction "
             f"({_esc(', '.join(statuses))}). The store made each from an earlier fetch, and "
             "nothing has voided it since the bank changed the item:</p>"
             + _row_list(change.no_row_status_rows)
@@ -1421,20 +1431,21 @@ def _hold_html(change: Any, hold: str) -> str:
     if hold == "timing-pair":
         return (
             f"<p>The change equals {'minus ' if change.sides_negated else ''}the sum of the "
-            f"{_plural(change.sides.count, 'row')} that sit on different sides of the two "
+            f"{_plural(change.sides.count, 'transaction')} that sit on different sides of the two "
             "balances, dated inside one change's window by the source and inside the "
             "other's by the store:</p>" + _row_list(change.sides)
         )
     if hold == "straddling":
         return (
             "<p>The change equals the sum of the "
-            f"{_plural(change.straddling.count, 'row')} whose date from {source} and stored "
+            f"{_plural(change.straddling.count, 'transaction')} whose date from {source} and "
+            "stored "
             "date fall on different sides of this balance. That would mean the source's own "
             "dating is not being applied to them, which is a defect:</p>"
             + _row_list(change.straddling)
         )
     if hold == "unheld-space":
-        return "<p>It coincides with a transfer to a Space whose rows are not held.</p>"
+        return "<p>It coincides with a transfer to a Space whose transactions are not held.</p>"
     if hold == "row-counts":
         return (
             f"<p>The export lists {change.export_rows} "
@@ -1447,10 +1458,10 @@ def _hold_html(change: Any, hold: str) -> str:
     if hold == "export-opening":
         return (
             "<p>It equals the export's own opening balance: the export opens at a figure "
-            "other than nil, so rows before it are not held.</p>"
+            "other than nil, so transactions before it are not held.</p>"
         )
     return (
-        "<p>None of these accounts for it. Counted rows by the source's dating: "
+        "<p>None of these accounts for it. Counted transactions by the source's dating: "
         f"{change.rows_before} before the window, {change.rows_inside} inside it, "
         f"{change.rows_after} after it.</p>"
     )
@@ -1465,35 +1476,36 @@ def _parting_html(found: Any) -> str:
     if found is None:
         return ""
     row = (
-        f"row {found.position:,} of {found.total:,} in the export's own sequence, dated "
+        f"transaction {found.position:,} of {found.total:,} in the export's own sequence, dated "
         f"{_mono(found.day)}, a payment {_esc(found.direction)}"
     )
     surplus = (
-        f"{_plural(found.surplus_before, 'surplus row')} the export does not list"
+        f"{_plural(found.surplus_before, 'surplus transaction')} the export does not list"
         if found.surplus_before
         else ""
     )
     if found.after_last:
         return (
-            "<p>Walked row by row, the export's balance and the store's running sum do not "
-            f"part within the window's rows. The store holds {surplus}, which "
+            "<p>Walked one transaction at a time, the export's balance and the store's running "
+            f"sum do not part within the window's transactions. The store holds {surplus}, which "
             f"{'falls' if found.surplus_before == 1 else 'fall'} after the last of them "
             f"({row}).</p>"
         )
     place = {
-        "nothing": "holds no row in its place",
-        "another size": "holds a row of another size in its place",
-        "not counted": f"holds the row but does not count it ({_esc(found.why)})",
-        "another account": "holds the row under an account outside this family",
-        "held": "holds that row, as the export lists it",
+        "nothing": "holds no transaction in its place",
+        "another size": "holds a transaction of another size in its place",
+        "not counted": f"holds the transaction but does not count it ({_esc(found.why)})",
+        "another account": "holds the transaction under an account outside this family",
+        "held": "holds that transaction, as the export lists it",
     }[found.holds]
     extra = (
-        f", and {surplus} between the row before it and this one"
+        f", and {surplus} between the transaction before it and this one"
         if surplus
         else ""
     )
     return (
-        "<p>Walked row by row, the export's balance and the store's running sum first part "
+        "<p>Walked one transaction at a time, the export's balance and the store's running sum "
+        "first part "
         f"after {row}. There the store {place}{extra}.</p>"
     )
 
@@ -1523,7 +1535,7 @@ def _search_html(searched: Any) -> str:
             parts.append(f"{name} does not list {'it' if one else 'any of them'}{tail}")
         else:
             parts.append(f"{name} lists {found.listed} of {found.of}")
-    subject = "the row" if one else f"the {searched[0].of} rows"
+    subject = "the transaction" if one else f"the {searched[0].of} transactions"
     return (
         f"<p>Searching this window in each source for {subject} that account"
         f"{'s' if one else ''} for the change: {'; '.join(parts)}.</p>"
@@ -1552,7 +1564,7 @@ def _no_row_item(item: Any) -> str:
     text = f"{kind} at {_clock_html(item.at)}"
     if not item.compared:
         return text
-    row = f"the {_esc(item.row_direction)} row"
+    row = f"the {_esc(item.row_direction)} transaction"
     if item.seconds_after is not None and item.row_at is not None:
         stated = f"{row} at {_clock_html(item.row_at)}"
         if abs(item.seconds_after) < 60:
@@ -1573,9 +1585,12 @@ def _no_rows_html(found: Any) -> str:
     if not found.count:
         return ""
     lead = (
-        "The bank's feed also holds 1 item in this window that is not a row:"
+        "The bank's feed also holds 1 item in this window that is not a transaction:"
         if found.count == 1
-        else f"The bank's feed also holds {found.count:,} items in this window that are not rows:"
+        else (
+            f"The bank's feed also holds {found.count:,} items in this window that are not "
+            "transactions:"
+        )
     )
     items = "".join(f"<li>{_no_row_item(item)}</li>" for item in found.named)
     more = (
@@ -1593,14 +1608,14 @@ def _reversed_html(found: Any) -> str:
     what says whether the reading "a reversed row is not money" still holds.
     """
     sentence = (
-        f"{found.held} reversed row is held as history."
+        f"{found.held} reversed transaction is held as history."
         if found.held == 1
-        else f"{found.held} reversed rows are held as history."
+        else f"{found.held} reversed transactions are held as history."
     )
     if found.held:
         sentence += (
             f" The export lists {found.listed} of them, and {found.counter_item} "
-            f"{'has' if found.counter_item == 1 else 'have'} a counter-item, a row of the "
+            f"{'has' if found.counter_item == 1 else 'have'} a counter-item, a transaction of the "
             "opposite direction and equal size within three days."
         )
     return f'<p class="muted">{_esc(sentence)}</p>'
@@ -1616,7 +1631,9 @@ def _feed_statuses_html(found: Any, *, exports: bool) -> str:
     sentences = []
     for count in found.by_status:
         one = count.counted == 1
-        sentence = f"{count.counted} counted {'row carries' if one else 'rows carry'}"
+        sentence = (
+            f"{count.counted} counted {'transaction carries' if one else 'transactions carry'}"
+        )
         sentence += f" the feed status {count.status}"
         if exports and one:
             sentence += ", the export lists it" if count.listed else ", the export does not list it"
@@ -1632,14 +1649,19 @@ def _feed_statuses_html(found: Any, *, exports: bool) -> str:
         sentences.append(sentence)
     if found.by_status:
         sentences.append(
-            "A counter-item is a row of the opposite direction and equal size within three days."
+            "A counter-item is a transaction of the opposite direction and equal size within "
+            "three days."
         )
     if found.dropped:
         names = ", ".join(f"{name} ({count})" for name, count in found.dropped)
-        sentences.append(f"Feed items the map drops on purpose, which make no row: {names}.")
+        sentences.append(
+            f"Feed items the map drops on purpose, which make no transaction: {names}."
+        )
     if found.unmapped:
         names = ", ".join(f"{name} ({count})" for name, count in found.unmapped)
-        sentences.append(f"Feed items with a status the map does not list, so no row: {names}.")
+        sentences.append(
+            f"Feed items with a status the map does not list, so no transaction: {names}."
+        )
     elif found.by_status or found.dropped:
         sentences.append("No feed item carries a status the map does not list.")
     if not sentences:
@@ -1711,17 +1733,18 @@ def _round_ups_html(family: Any) -> str:
     )
     if not family.round_ups_carried and not family.round_up_legs:
         return (
-            '<p class="muted">No row of the feed carries a round-up, so no round-up leg to a '
-            "Space is held. If this account's card payments do round up into a Space, the "
+            '<p class="muted">No transaction in the feed carries a round-up, so no round-up '
+            "leg to a Space is held. If this account's card payments do round up into a Space, the "
             f"feed does not report it in the shape this page reads. {unreadable}</p>"
         )
     return (
-        f'<p class="muted">{_plural(family.round_ups_carried, "feed row")} '
+        f'<p class="muted">{_plural(family.round_ups_carried, "feed transaction")} '
         f"{'carries' if family.round_ups_carried == 1 else 'carry'} a "
         f"round-up. {_plural(family.round_up_legs, 'round-up leg')} to a Space "
         f"{'is' if family.round_up_legs == 1 else 'are'} held, "
         f"and {_esc(str(family.round_up_legs_paired))} of them "
-        f"{'is' if family.round_up_legs_paired == 1 else 'are'} paired with a row in that "
+        f"{'is' if family.round_up_legs_paired == 1 else 'are'} paired with a transaction in "
+        "that "
         f"Space. {unreadable}</p>" + _round_up_gaps_html(family.round_up_gaps)
     )
 
@@ -1755,20 +1778,21 @@ def _round_up_gaps_html(gaps: Any) -> str:
             _plural(gaps.no_leg_other, "is other", "are other"),
         ]
         body = (
-            f'<p class="muted">Of the '
-            f"{_plural(gaps.no_leg, 'feed row that carries', 'feed rows that carry')} a "
+            '<p class="muted">Of the '
+            + _plural(gaps.no_leg, "feed transaction that carries", "feed transactions that carry")
+            + " a "
             f"round-up and {'holds' if gaps.no_leg == 1 else 'hold'} no leg, "
             f"{', '.join(parts[:-1])}, and {parts[-1]}.</p>"
         )
     else:
-        body = '<p class="muted">Every feed row that carries a round-up holds a leg.</p>'
+        body = '<p class="muted">Every feed transaction that carries a round-up holds a leg.</p>'
     if gaps.unpaired_legs:
         body += (
             f'<p class="muted">Of the '
             f"{_plural(gaps.unpaired_legs, 'round-up leg that has', 'round-up legs that have')} "
             "no pair in a Space, "
             f"{_plural(gaps.unpaired_on_reversed, 'is', 'are')} on a reversed or dropped payment, "
-            f"{_plural(gaps.unpaired_to_unheld_space, 'goes', 'go')} to a Space whose rows "
+            f"{_plural(gaps.unpaired_to_unheld_space, 'goes', 'go')} to a Space whose transactions "
             f"are not held, and {_plural(gaps.unpaired_other, 'is', 'are')} other.</p>"
             + _days_html(gaps.unpaired_days, gaps.unpaired_legs)
         )
@@ -1783,7 +1807,7 @@ def _round_up_gaps_html(gaps: Any) -> str:
         body += (
             f'<p class="muted">{subject} '
             "no partner in the main account: round-ups the main feed did not report, or "
-            "transfers whose main row is missing.</p>"
+            "transfers whose transaction in the main account is missing.</p>"
             + _days_html(gaps.space_in_unpaired_days, gaps.space_in_unpaired)
         )
     else:
@@ -1809,11 +1833,11 @@ def _family_html(family: Any, ref: str = "") -> str:
         '<p class="muted">A whole-account known balance is one stated by a source that '
         "cannot see this account's Spaces (the certified statement, the export, the "
         "aggregator), so it is the balance of the main account and every Space together "
-        "and is checked against the rows of all of them, where a transfer between them "
-        "cancels.</p>"
+        "and is checked against the transactions of all of them, where a transfer between "
+        "them cancels.</p>"
         '<p class="muted">This account\'s own balance is taken as that known balance less what '
-        "each Space's rows sum to, which assumes every Space's rows start from nil: its "
-        "history is held from its first row.</p>"
+        "each Space's transactions sum to, which assumes every Space's transactions start "
+        "from nil: its history is held from its first transaction.</p>"
     )
     if family.withheld:
         return body + f'<p class="warn">Not walked: {_esc(family.withheld)}.</p>'
@@ -1836,19 +1860,20 @@ def _family_html(family: Any, ref: str = "") -> str:
     body += _opening_note(family)
     if family.before_opening:
         body += (
-            f'<p class="warn"><strong>{_plural(family.before_opening, "row")} '
+            f'<p class="warn"><strong>{_plural(family.before_opening, "transaction")} '
             f"{'is' if family.before_opening == 1 else 'are'} dated on "
             "or before the day the account opened.</strong> An account cannot move money "
-            "before it exists, so either the creation date or those rows' dates are wrong, "
+            "before it exists, so either the creation date or those transactions' dates are "
+            "wrong, "
             "and the opening cannot be trusted until that is settled.</p>"
         )
     if family.unheld_legs:
         body += (
             f'<p class="warn"><strong>{_plural(family.unheld_legs, "transfer leg")} '
             f"{'goes' if family.unheld_legs == 1 else 'go'} "
-            "to or from a Space whose own rows are not held, the first on "
+            "to or from a Space whose own transactions are not held, the first on "
             f'<span class="mono nowrap">{_esc(family.unheld_first)}</span>.</strong> The '
-            "whole account cannot balance until that Space's rows are held."
+            "whole account cannot balance until that Space's transactions are held."
         )
         if family.unheld_refused:
             body += (
@@ -1876,7 +1901,7 @@ def _family_html(family: Any, ref: str = "") -> str:
         body += (
             f'<p class="warn">{_plural(family.refused_figures, "printed end-of-day balance")} '
             f"disagreed with {'its' if family.refused_figures == 1 else 'their'} own "
-            f"statement's rows and {'was' if family.refused_figures == 1 else 'were'} "
+            f"statement's transactions and {'was' if family.refused_figures == 1 else 'were'} "
             "not used.</p>"
         )
     if not family.anchors:
@@ -1909,7 +1934,7 @@ def _family_html(family: Any, ref: str = "") -> str:
         body += (
             f'<li><p><span class="pill pill-bad">differs</span> at the end of '
             f'<span class="mono nowrap">{_esc(line.day)}</span>: the known balance is '
-            f'{side} than the rows predict by '
+            f'{side} than the transactions predict by '
             f'<span class="mono nowrap">{_esc(line.difference)}</span></p>'
             f'<p class="muted">{_sources_html(line.sources)}</p></li>'
         )
@@ -2042,11 +2067,11 @@ def _own_first_difference(anchors: tuple[Any, ...]) -> str:
                 "agrees": "the whole-account walk adds up at that balance from the same "
                 "source, "
                 "so the difference arises in the step from the whole account to this one's "
-                "own (the Spaces' rows taken off)",
+                "own (the Spaces' transactions taken off)",
                 "differs": "the whole-account walk differs at that same balance from the same "
                 "source, so the cause is the one explained there",
                 "": "the whole-account walk does not include that known balance, so it is "
-                "tested against this account's rows alone",
+                "tested against this account's transactions alone",
             }[line.walk]
             return (
                 '<p class="warn">The transactions first stop adding up to the account\'s own '
@@ -2087,9 +2112,9 @@ def _meaning_html(meanings: tuple[Any, ...]) -> str:
         )
         outcome = {
             "whole": "It is therefore read as the whole account's and tested against the "
-            "rows of the main account and its Spaces together.",
+            "transactions of the main account and its Spaces together.",
             "main": "It is therefore read as the main account's own and tested against the "
-            "main account's rows alone.",
+            "main account's transactions alone.",
             "both": "Both readings fit, so they cannot be told apart and its balances are "
             "used for nothing.",
             "neither": "Neither reading fits, so its balances are used for nothing.",
@@ -2534,7 +2559,7 @@ def _opening_html(
         body += (
             f'<p class="muted">{_plural(opening.unusable_statements, "held statement")} '
             "could not supply a balance - unreadable, or "
-            f"{agree(opening.unusable_statements, 'its')} rows do not carry "
+            f"{agree(opening.unusable_statements, 'its')} transactions do not carry "
             f"{agree(opening.unusable_statements, 'its')} "
             "opening balance to its closing one - and "
             f"{agree(opening.unusable_statements, 'is')} not used.</p>"
@@ -2586,9 +2611,9 @@ def _unitemised_html(view: Any) -> str:
         return ""
     body = (
         '<p class="muted">This account is tracked by its known balances. Between two '
-        "consecutive ones the balance moved by the difference, less any rows dated "
+        "consecutive ones the balance moved by the difference, less any transactions dated "
         "between them, typed or otherwise; what is left is shown here as one change "
-        "dated at the later balance. Where the rows explain the whole difference "
+        "dated at the later balance. Where the transactions explain the whole difference "
         "there is no change. They are worked out from the known balances each time "
         "and never stored, so removing or restating a balance changes them.</p>"
     )
@@ -2599,7 +2624,7 @@ def _unitemised_html(view: Any) -> str:
             body
             + "<p>None: "
             + (
-                "the rows between the known balances explain every difference."
+                "the transactions between the known balances explain every difference."
                 if stated >= 2
                 else "it takes two known balances for there to be a difference."
             )
@@ -2802,7 +2827,9 @@ def _month_links(view: Any, unmasked: bool) -> str:
     if view.next_month:
         steps.append(step(f"Next month, {view.next_month}", view.next_month))
     if view.month and view.newest_month and view.newest_month != view.month:
-        steps.append(step(f"Newest month with rows, {view.newest_month}", view.newest_month))
+        steps.append(
+            step(f"Newest month with transactions, {view.newest_month}", view.newest_month)
+        )
     return f'<div class="monthnav">{"".join(steps)}</div>' if steps else ""
 
 

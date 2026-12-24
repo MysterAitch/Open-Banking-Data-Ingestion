@@ -837,7 +837,7 @@ class _Evidence:
         if row.status is TransactionStatus.FOLDED:
             if row.entity_id in self.folds:
                 return "folded as a Space copy"
-            return "folded as the same money as another row"
+            return "folded as the same money as another transaction"
         return ""
 
 

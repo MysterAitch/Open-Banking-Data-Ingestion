@@ -142,3 +142,18 @@ RETIRED_ON_PAGES: tuple[str, ...] = (
     "derived rows",
     "frontier",
 )
+
+#: A transaction is a transaction on a page, never a "row": the owner's word for the thing he
+#: recognises, where "row" names how it is stored.
+#: The page walk refuses the word on every route but these, each a report still written in the
+#: store's terms.
+#: A route leaves this list when its report is reworded, and none is added.
+ROWS_STILL_SAID_ON: tuple[str, ...] = (
+    "/agreements",
+    "/attempts",
+    "/balance-reconciliation",
+    "/balance-walk",
+    "/date-lag",
+    "/fetch-timeline",
+    "/identity-health",
+)

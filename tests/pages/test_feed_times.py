@@ -160,7 +160,7 @@ class TestThePageShowsTheFeedsTime:
         page = plain(render(listed_morning(make)))
 
         assert (
-            "out row dated starling 2026-09-09 06:11, ledger 2026-09-09; seen by starling"
+            "out transaction dated starling 2026-09-09 06:11, ledger 2026-09-09; seen by starling"
         ) in page
 
     def test_Page_WhenFeedTimesAreShown_SaysWhichClockOnceAndWhatItDoesToADate(self, make):

@@ -128,7 +128,7 @@ class TestACopyOfAPaymentBesideATransferLegOfTheSameSize:
     def test_Page_WhenTheCopyFolds_NamesNoRefusal(self, stores, order):
         store = transfer_household(stores, order, SPACE_ORDERS["leg-first"]())
 
-        assert "not folded into a Space row" not in render(store)
+        assert "not folded into a Space transaction" not in render(store)
 
 
 class TestACopyBesideAnotherSpacesLegOfTheSameSize:
@@ -201,7 +201,7 @@ class TestACopyOfOneOfTwoIdenticalPayments:
         page = render(ambiguous_household(stores, order))
 
         assert (
-            "not folded into a Space row: 2 Space rows of its size lie near 1 copy, so "
+            "not folded into a Space transaction: 2 Space rows of its size lie near 1 copy, so "
             "which one it copies cannot be told"
         ) in page
 

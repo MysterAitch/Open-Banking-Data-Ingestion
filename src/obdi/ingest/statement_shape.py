@@ -226,7 +226,7 @@ class ShapeReport:
             f"{name}{plural(self.line_count, 'line')} across "
             f"{plural(self.page_count, 'page')}"
             + (
-                f", read as {plural(len(self.rows), 'row')} of "
+                f", read as {plural(len(self.rows), 'line')} of "
                 f"{plural(len(self.edges), 'column')}"
                 if self.rows
                 else ""

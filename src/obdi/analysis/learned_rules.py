@@ -223,14 +223,14 @@ def bound_sentence(tested: int) -> str:
     """What N other identified rows, none opening so, support - always with its caveat."""
     if tested <= 0:
         return (
-            "tested against no other identified rows, so nothing is known about whether "
+            "tested against no other identified transactions, so nothing is known about whether "
             "others open so"
         )
     share = max(1, tested // 3)
     return (
-        f"tested against {tested:,} other identified rows, none opened so - if the unidentified "
-        f"rows are like them, fewer than 1 in {share:,} would belong to someone else, though the "
-        "unidentified rows need not be like them"
+        f"tested against {tested:,} other identified transactions, none opened so - if the "
+        f"unidentified transactions are like them, fewer than 1 in {share:,} would belong to "
+        "someone else, though the unidentified transactions need not be like them"
     )
 
 
@@ -240,12 +240,13 @@ def method_sentence() -> str:
     identified rows that have a description, and its bound is only as good as the likeness of the
     rows it is applied to."""
     return (
-        "A rule is a guess made from rows a source identified. When every one of a party's "
-        "described rows begins its description the same way, and none of the other identified "
-        "rows that have a description does, a row with no identifier that begins so is taken to "
-        "be that party's. \"Tested against M\" counts those other rows. With none of M opening "
-        "so, fewer than 1 in M/3 of such rows would belong to someone else - if the rows with no "
-        "identifier are like the ones tested, which they need not be."
+        "A rule is a guess made from transactions a source identified. When every one of a "
+        "party's described transactions begins its description the same way, and none of the "
+        "other identified transactions that have a description does, a transaction with no "
+        "identifier that begins so is taken to be that party's. \"Tested against M\" counts "
+        "those other transactions. With none of M opening so, fewer than 1 in M/3 of such "
+        "transactions would belong to someone else - if the transactions with no identifier are "
+        "like the ones tested, which they need not be."
     )
 
 
@@ -253,13 +254,13 @@ def rule_sentence(rule: Rule, state: str) -> str:
     """The rule as the page says it: the opening, the two numbers, and the bound; an offered rule
     says it is unable to be confirmed from the rows held."""
     evidence = (
-        f"opens as every one of this party's {rule.taught:,} identified rows does and none of "
-        f"the other {rule.tested:,} identified rows does"
+        f"opens as every one of this party's {rule.taught:,} identified transactions does and "
+        f"none of the other {rule.tested:,} identified transactions does"
     )
     if state == OFFERED:
         return (
-            f"{evidence}; unable to confirm from the rows held: tested against only "
-            f"{rule.tested:,} other identified rows - {bound_sentence(rule.tested)}"
+            f"{evidence}; unable to confirm from the transactions held: tested against only "
+            f"{rule.tested:,} other identified transactions - {bound_sentence(rule.tested)}"
         )
     return f"{evidence}; {bound_sentence(rule.tested)}"
 
@@ -320,7 +321,7 @@ def record_origin(store: Store, rule_id: int, taught: int, day: str) -> None:
 
 
 def origin_sentence(taught: int, day: str) -> str:
-    return f"learned from {taught:,} identified rows, kept by you on {day}"
+    return f"learned from {taught:,} identified transactions, kept by you on {day}"
 
 
 def _whole(value: str | None, default: int) -> int:

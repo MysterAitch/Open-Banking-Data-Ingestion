@@ -77,7 +77,7 @@ class OrphanCount:
 EXPLAINED_CLASSES = {
     "history": "now history (reversed, void, or folded)",
     "elsewhere": "held under another account now",
-    "unknown": "not a row obdi holds",
+    "unknown": "not a transaction obdi holds",
 }
 
 
@@ -170,7 +170,7 @@ def ordinary_orphans(counts: list[OrphanCount]) -> list[OrphanCount]:
 
 
 def rows_text(n: int) -> str:
-    return f"{n} row" if n == 1 else f"{n} rows"
+    return f"{n} transaction" if n == 1 else f"{n} transactions"
 
 
 def high_reasons(count: OrphanCount) -> list[str]:
@@ -184,7 +184,7 @@ def high_reasons(count: OrphanCount) -> list[str]:
     if unexplained >= STATIC_ROWS:
         reasons.append(
             f"it would remove {counted} from {count.name}, and "
-            f"{STATIC_ROWS} rows or more from one account is more than a stale "
+            f"{STATIC_ROWS} transactions or more from one account is more than a stale "
             "binding usually leaves"
         )
     imported = count.present + count.orphaned
@@ -207,8 +207,8 @@ def total_reason(counts: list[OrphanCount]) -> str | None:
     if total >= TOTAL_ROWS:
         said = _cannot_explain(any(c.explained is not None for c in shown))
         return (
-            f"it would remove {rows_text(total)}{said} in all, and {TOTAL_ROWS} rows or "
-            "more at once is more than ordinary drift produces"
+            f"it would remove {rows_text(total)}{said} in all, and {TOTAL_ROWS} transactions "
+            "or more at once is more than ordinary drift produces"
         )
     return None
 

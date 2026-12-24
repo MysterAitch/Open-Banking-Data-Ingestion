@@ -218,10 +218,10 @@ def picker_options(
     for record in declared:
         ref = str(record.ref)
         declared_refs.add(ref)
-        mark = "declared, holds rows" if ref in held_refs else "declared"
+        mark = "declared, holds transactions" if ref in held_refs else "declared"
         texts[ref] = f"{names.of(ref).name} ({mark})"
     for ref in held_refs - declared_refs:
-        texts[ref] = f"{names.of(ref).name} (holds rows, not declared)"
+        texts[ref] = f"{names.of(ref).name} (holds transactions, not declared)"
     return texts
 
 
@@ -311,8 +311,8 @@ def _windows_section(record: AccountRecord | None, today: date) -> str:
     )
     add = (
         '<fieldset class="add-window"><legend>Add a window</legend>'
-        '<p class="muted">A rate or a limit that held over some days: leave the row empty to add '
-        "nothing. A window with no end date has no end.</p>"
+        '<p class="muted">A rate or a limit that held over some days: leave these fields empty to '
+        "add nothing. A window with no end date has no end.</p>"
         + _select_field(
             "window_term",
             "What it is",
@@ -597,7 +597,7 @@ def _known_row(
     detail.append(html.escape(account.kind) if account.kind else "no kind")
     if account.parent and show_parent:
         detail.append(f"under {code_html(account.parent)}")
-    detail.append(plural(account.rows, "row"))
+    detail.append(plural(account.rows, "transaction"))
     if spaces:
         detail.append(_spaces_phrase(spaces, today))
     chips = (
@@ -765,8 +765,9 @@ def _declare_known_section(known: KnownAccounts) -> str:
     one = len(waiting) == 1
     return (
         f"<h2>Held but not declared</h2><p>{plural(len(waiting), 'account')} obdi holds "
-        "rows for, or has bound in the account map, with no record in the registry. "
-        f"Declaring {'it' if one else 'them'} changes no row and no figure: each is declared "
+        "transactions for, or has bound in the account map, with no record in the registry. "
+        f"Declaring {'it' if one else 'them'} changes no transaction and no figure: each is "
+        "declared "
         "under its own name, with the label obdi already shows for it, and a kind only where "
         "the structure says so, with the reason beside it.</p>"
         f'<ul class="plain">{items}</ul>'
@@ -854,7 +855,7 @@ def accounts_page(
             "Accounts",
             _verification_summary(known.accounts, today, standings)
             + "<p>Every account obdi holds, declared or not. An account exists here by "
-            "holding rows or by being bound in the account map; it is declared when "
+            "holding transactions or by being bound in the account map; it is declared when "
             "it has a record in the registry, which is where its kind, parent, and "
             "dates are kept.</p>"
             + (f'<p class="warn">{html.escape(rebuilding)}</p>' if rebuilding else "")
@@ -959,7 +960,7 @@ def already_declared(ref: str) -> bytes:
     return refusal(
         "Already declared",
         f"an account is already declared as '{ref}'. The canonical name is "
-        "what every stored row resolves through, so two accounts cannot "
+        "what every stored transaction resolves through, so two accounts cannot "
         "share one.",
         f"<p>{edit_link(ref, f'Edit {ref} instead')}</p>",
     )
@@ -1158,9 +1159,10 @@ def unknown_account_page(
     # nothing connected it with.
     return render_page(
         "No such account",
-        f"<p>Nothing is declared as <strong>{escaped}</strong>, and no account holds rows under "
-        "that name. Creating an account is a separate, deliberate act: one typo would "
-        "otherwise put a second account beside the real one, with this filed into it.</p>"
+        f"<p>Nothing is declared as <strong>{escaped}</strong>, and no account holds "
+        "transactions under that name. Creating an account is a separate, deliberate act: "
+        "one typo would otherwise put a second account beside the real one, with this filed "
+        "into it.</p>"
         f"<p>To go on with <strong>{escaped}</strong>, declare it now. The button below does "
         f"this: {html.escape(proceed_label[:1].lower() + proceed_label[1:])}. The details - "
         "kind, parent, dates - can be filled in afterwards on its own page.</p>"
@@ -1328,8 +1330,10 @@ def archived_page(outcome: ArchiveOutcome, back: str = "") -> bytes:
     name = html.escape(record.label or str(record.ref))
     source = {
         "stated": "The date was the one given.",
-        "newest row": "No date was given, so the date of the newest row it holds was used.",
-        "today": "No date was given and it holds no rows, so today's date was used.",
+        "newest row": (
+            "No date was given, so the date of the newest transaction it holds was used."
+        ),
+        "today": "No date was given and it holds no transactions, so today's date was used.",
     }[outcome.dated_by]
     declared = (
         "<p>It was not in the registry, so it has been declared with only this "
@@ -1543,7 +1547,7 @@ class AccountPages(AnswerPages):
                 "Declare an account",
                 "<p>An account exists because you say it does. Only the "
                 "canonical reference is required - it is the name every "
-                "stored row resolves through, so keep it short and "
+                "stored transaction resolves through, so keep it short and "
                 "recognisable.</p>"
                 + account_form(None, self.declared_accounts())
                 + BACK_LINKS,

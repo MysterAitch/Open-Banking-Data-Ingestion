@@ -419,8 +419,8 @@ class TestTheReport:
             text = review_report(store, today=D(2026, 10, 4)).describe()
 
         assert (
-            "    balances-need-both: 5 - the rows reproduce the known balances before and "
-            "after with both counted"
+            "    balances-need-both: 5 - the transactions reproduce the known balances before "
+            "and after with both counted"
         ) in text
         assert "    open: 12" in text
         assert "    balances-need-both / triple: 2" in text

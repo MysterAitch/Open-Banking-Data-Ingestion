@@ -213,10 +213,10 @@ class TestWhatThePageSays:
 
         said = rule_sentence(rule, APPLIED)
 
-        assert "every one of this party's 2 identified rows" in said
-        assert "none of the other 30 identified rows" in said
+        assert "every one of this party's 2 identified transactions" in said
+        assert "none of the other 30 identified transactions" in said
         assert "fewer than 1 in 10 would belong to someone else" in said
-        assert said.endswith("though the unidentified rows need not be like them")
+        assert said.endswith("though the unidentified transactions need not be like them")
 
     def test_OfferedSentence_SaysItIsUnableToConfirmFromTheRowsHeld(self):
         rows = world(Fields(STATEMENT))
@@ -225,7 +225,7 @@ class TestWhatThePageSays:
 
         said = rule_sentence(rule, OFFERED)
 
-        assert "unable to confirm from the rows held: tested against only 30 other" in said
+        assert "unable to confirm from the transactions held: tested against only 30 other" in said
 
     @pytest.mark.parametrize("tested", [0, 1, 2, 3, 30, 2310, 10_000])
     def test_BoundSentence_NeverAppearsWithoutTheCaveat(self, tested):
@@ -285,7 +285,7 @@ class TestOnePopulation:
         learning, _states = learned_rules(self.rows(), policy(confidence=1))
         (rule,) = learning.rules
 
-        assert "tested against 1 other identified rows" in rule_sentence(rule, APPLIED)
+        assert "tested against 1 other identified transactions" in rule_sentence(rule, APPLIED)
 
 
 class TestCountedApart:

@@ -331,7 +331,8 @@ KIND_SENTENCES: dict[str, str] = {
     TRUNCATED_NAME: "description, a truncation of the bank's merchant name “{name}”",
     LEARNED_RULE: (
         "description, inferred (not stated): it opens as every one of this party's {taught} "
-        "identified rows does and none of the other {tested} identified rows does"
+        "identified transactions does and none of the other {tested} identified transactions "
+        "does"
     ),
     DESCRIPTION: "description",
     RULE: "rule",
@@ -1141,8 +1142,8 @@ LEARNED_SENTENCES: dict[str, str] = {
     MATCHED_NAME: "the description matches exactly",
     TRUNCATED_NAME: "a truncation",
     LEARNED_RULE: (
-        "inferred from an opening every one of this party's {taught} identified rows shares and "
-        "none of the other {tested} identified rows does"
+        "inferred from an opening every one of this party's {taught} identified transactions "
+        "shares and none of the other {tested} identified transactions does"
     ),
 }
 

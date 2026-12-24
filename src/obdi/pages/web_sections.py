@@ -562,7 +562,7 @@ anything is stored.</p>
 </form>
 <h2>Upload a statement (PDF)</h2>
 <p>A PDF statement is kept as evidence and its layout is shown with every value
-masked, so a parser can be taught the shape before any rows are read.</p>
+masked, so a parser can be taught the shape before any transactions are read.</p>
 <p><a class="button secondary" href="/statement-shape">Upload a statement</a></p>"""
     return render_page("Import", body)
 

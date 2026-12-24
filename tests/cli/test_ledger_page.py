@@ -428,7 +428,7 @@ class TestMonthLinksSitAtTheTop:
 
         assert "Previous month, 2026-03" in top
         assert "Next month, 2026-05" in top
-        assert "Newest month with rows, 2026-05" in top
+        assert "Newest month with transactions, 2026-05" in top
 
     def test_OldestMonth_HasNoPreviousLinkAndNewestHasNoNext(self, served):
         oldest = get(served, ref=CURRENT, month="2026-01").text
@@ -457,7 +457,7 @@ class TestMonthNavigation:
         assert "No transactions are dated in this month" in page
         assert 'href="/ledger?ref=current-account&amp;month=2026-03"' in page
         assert 'href="/ledger?ref=current-account&amp;month=2026-05"' in page
-        assert "Newest month with rows, 2026-05" in page
+        assert "Newest month with transactions, 2026-05" in page
         assert "Show values" in page
 
     def test_EmptyMonth_DoesNotLookLikeAHealthyEmptyResult(self, served):

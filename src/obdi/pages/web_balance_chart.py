@@ -187,7 +187,7 @@ KINDS: dict[str, tuple[str, str, str]] = {
     UNHELD: (
         "Unheld Space",
         "#E69F00",
-        "a permanent step beside a transfer to a Space whose rows are not held",
+        "a permanent step beside a transfer to a Space whose transactions are not held",
     ),
     EXPLAINED: (
         "Explained",
@@ -296,15 +296,16 @@ def _structure_html(structure: Any) -> str:
                 else f"all {_plural(balances, 'known balance')}"
             )
             + f": one level, and {_per_cent(1.0)} of the known "
-            f"{'balance moves' if balances == 1 else 'balances move'} from the one before as "
-            "the rows do.</p>"
+            f"{'balance moves' if balances == 1 else 'balances move'} from the one before by "
+            "exactly what the transactions between them sum to.</p>"
         )
     steps = len(structure.steps)
     body = (
         f"<p>{structure.agreeing} of the {_plural(balances, 'known balance')} "
         f"({_per_cent(structure.agreeing / balances)}) "
         f"{agree(structure.agreeing, 'moves')} from the one before by exactly "
-        f"what the rows move by; the other {steps} {'is' if steps == 1 else 'are'} the "
+        f"what the transactions between them sum to; the other {steps} "
+        f"{'is' if steps == 1 else 'are'} the "
         f"{_plural(steps, 'change')} in the difference.</p>" + _levels_html(structure)
     )
     if structure.pairs:
@@ -344,8 +345,8 @@ def _structure_html(structure: Any) -> str:
         held = [step for step in permanent if step.unheld]
         if held:
             body += (
-                f"<p>{len(held)} of them coincide with a transfer leg to a Space whose rows are "
-                f"not held ({_day_list([step.day for step in held])}).</p>"
+                f"<p>{len(held)} of them coincide with a transfer leg to a Space whose "
+                f"transactions are not held ({_day_list([step.day for step in held])}).</p>"
             )
         explained = [step for step in permanent if step.explained and not step.unheld]
         if explained:
@@ -847,7 +848,7 @@ def _fitted_strip(
     )
     desc = (
         f"From {plot.start} to {plot.end}: {_plural(len(changes), 'change')} of the "
-        f"difference in {_plural(len(rows), 'row')} by kind, and the levels between them."
+        f"difference in {_plural(len(rows), 'line')} by kind, and the levels between them."
         f"{began_earlier} "
         f"Each mark stands for the changes in one {unit}; a number beside it is how many. "
         "Marks are all one size; sizes are not drawn."
@@ -1324,11 +1325,11 @@ def _scope_note(chart: Any) -> str:
         spaces = ", ".join(_esc(space) for space in chart.spaces)
         return (
             "<p>The balances are stated by sources that cannot see the Spaces, so they are "
-            "checked against the rows of the main account and every Space"
+            "checked against the transactions of the main account and every Space"
             + (f" ({spaces})" if spaces else "")
             + ", where a transfer between them cancels.</p>"
         )
-    return "<p>Each balance is checked against this account's own rows.</p>"
+    return "<p>Each balance is checked against this account's own transactions.</p>"
 
 
 @dataclass(frozen=True)
@@ -1484,8 +1485,8 @@ def _mode(
     )
     return (
         '<p class="muted">This timeline draws no size: every mark is the same shape, and '
-        "the rows say what kind of change each is. Sizes are figures, so they appear only "
-        "on the values chart, which opens in a new tab on request.</p>"
+        "the line a mark sits on says what kind of change it is. Sizes are figures, so they "
+        "appear only on the values chart, which opens in a new tab on request.</p>"
         f'<form method="post" action="/balance-chart" target="_blank">{fields}'
         + buttons
         + "</form>"
@@ -1568,7 +1569,7 @@ def render_balance_chart(
         return render_page(
             "Balance differences",
             body + "<p>No balance is stated for this account, so there is nothing to compare "
-            "the rows with.</p>" + _links(view.ref),
+            "the transactions with.</p>" + _links(view.ref),
         )
     structure = chart.structure.whole if chart.structure is not None else None
     if structure is None:  # pragma: no cover - a drawn chart always has one

@@ -107,7 +107,7 @@ STEPS: dict[str, StepDeclaration] = {
     "pair-transfers": StepDeclaration(
         "Pairing confirms the transfers between your own accounts: when it fails, transfers were "
         "not paired this cycle, so one the bank did not mark may count as spending and income "
-        "until the next pairing, and no row is lost.",
+        "until the next pairing, and no transaction is lost.",
         SOON,
     ),
     "export-raw": StepDeclaration(

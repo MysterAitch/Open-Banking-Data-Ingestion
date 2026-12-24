@@ -98,7 +98,7 @@ def _card(
     if refusal:
         reads = f'<span class="warn">refused: {_esc(refusal)}</span>'
     elif isinstance(rows_read, int) and ref == UNASSIGNED_ACCOUNT:
-        noun = "row" if rows_read == 1 else "rows"
+        noun = "transaction" if rows_read == 1 else "transactions"
         reads = f"reads {rows_read} {noun} and its balances carry"
     if not shared_reader:
         facts.append(f"<dt>Read by</dt><dd>{_reader(item)}{'<br>' if reads else ''}{reads}</dd>")
@@ -190,7 +190,7 @@ def _section_card(
         held = str(part.get("account") or "")
         refusal = str(part.get("refusal") or "")
         suggested = str(part.get("suggested") or "")
-        noun = "row" if count == 1 else "rows"
+        noun = "transaction" if count == 1 else "transactions"
         form = ""
         if held:
             status = f'<span class="ok">assigned to {names.of(held).inline()}</span>'

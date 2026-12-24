@@ -148,7 +148,7 @@ class TestAnsweringAGroup:
 
         assert response.status_code == 200
         assert applied == [("DAP", "Home Bills: Water", "category")]
-        assert "Answered 242 rows" in response.text
+        assert "Answered 242 transactions" in response.text
 
     def test_AnEmptyAnswer_WritesNothing_AndSaysSo(self, server):
         base, applied = server

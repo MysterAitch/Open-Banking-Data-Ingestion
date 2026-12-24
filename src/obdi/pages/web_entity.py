@@ -255,7 +255,7 @@ def _orphans(orphaned: tuple[Identifier, ...], *, unmasked: bool) -> str:
     count where the page is masked."""
     if not orphaned:
         return ""
-    heading = f"Attached to a name no row has now: {len(orphaned):,}"
+    heading = f"Attached to a name no transaction carries now: {len(orphaned):,}"
     if not unmasked:
         return f'<p class="ent-why ent-orphans">{heading}.</p>'
     sections = "".join(

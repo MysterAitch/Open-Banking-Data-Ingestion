@@ -187,7 +187,7 @@ class TestThePageOffersOnePress:
             assert form.index(earlier) < form.index(later), (earlier, later)
         assert "re-links transfers whose partner changed" in form
         assert "stops at the first step that fails" in form
-        assert "I understand rows carrying obdi's imported ids" in form
+        assert "I understand transactions carrying obdi's imported ids" in form
 
     def test_Page_NamesHowManyRowsItWillRemoveAndHowManyItKeepsBack(self, serve):  # noqa: F811
         audited = audit(
@@ -198,8 +198,11 @@ class TestThePageOffersOnePress:
 
         form = align_form(page_of(base))
 
-        assert "55 rows" in form
-        assert "100 rows in Personal (starling) that obdi cannot explain are left alone" in form
+        assert "55 transactions" in form
+        assert (
+            "100 transactions in Personal (starling) that obdi cannot explain are left alone"
+            in form
+        )
         assert "extra tick" in form
 
     def test_Page_WhenAnAccountCannotBeJudged_SaysItIsLeftOut(self, serve):  # noqa: F811
@@ -570,7 +573,7 @@ class TestEachStepAppearsInTheHistoryAsItsOwnResult:
         page = page_of(base)
 
         assert "audit: differences" in page
-        assert "Personal (starling): 15 rows" in page
+        assert "Personal (starling): 15 transactions" in page
 
 
 def latest_results_of(result: dict) -> list[dict[str, object]]:

@@ -2197,7 +2197,7 @@ class Store:
             self.connection.rollback()
             raise DataError(
                 f"another account is already declared as '{stored.ref}' - the "
-                "canonical name is what every stored row resolves through, so "
+                "canonical name is what every stored transaction resolves through, so "
                 "two accounts cannot share one. Nothing was declared."
             ) from exc
         if previous is not None and str(previous["ref"]) != stored.ref:
@@ -3245,8 +3245,8 @@ class Store:
         if held is not None and str(held["account_ref"]) != account_ref:
             raise DataError(
                 f"this section is already assigned to {held['account_ref']}, and "
-                "its rows have been read into that account. Assigning cannot take "
-                "those rows back; move the section instead (`move_statement_section`) "
+                "its transactions have been read into that account. Assigning cannot take "
+                "those transactions back; move the section instead (`move_statement_section`) "
                 "- nothing was changed."
             )
         self.connection.execute(
@@ -3297,9 +3297,9 @@ class Store:
         if sharing is not None:
             self.connection.rollback()
             raise DataError(
-                f"another account of this statement is assigned to {old_ref} too, and the rows "
-                "they read in cannot be told apart, so moving one would move both - nothing "
-                "was changed."
+                f"another account of this statement is assigned to {old_ref} too, and the "
+                "transactions they read in cannot be told apart, so moving one would move both "
+                "- nothing was changed."
             )
         self._move_derived_rows(digest, old_ref, new_account_ref)
         self.connection.execute(

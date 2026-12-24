@@ -297,8 +297,9 @@ class TestWhatThePageSays:
         page = render(make(full_day(), export=export))
 
         assert (
-            "The bank's own balance, stated at the end of 2026-09-25, is the one the rows add "
-            "up to, so the 1 difference against starling-csv is starling-csv's" in page
+            "The bank's own balance, stated at the end of 2026-09-25, is the one the "
+            "transactions add up to, so the 1 difference against starling-csv is "
+            "starling-csv's" in page
         )
 
     def test_Page_WhenBankAndExportDifferByTheSame_SaysTheRowsHoldWhatNeitherCounts(self, make):
@@ -314,7 +315,7 @@ class TestWhatThePageSays:
 
         assert (
             "The bank's own balance, stated at the end of 2026-09-22, and starling-csv differ "
-            "from the rows by the same amount" in page
+            "from the transactions by the same amount" in page
         )
         assert "the store holds something that neither counts" in page
 
@@ -336,8 +337,8 @@ class TestWhatThePageSays:
         page = render(make(full_day(), export=EXPORT_ROWS))
 
         assert (
-            "In 3 of 3 balances the total less the cleared figure equals what the Spaces' rows "
-            "sum to" in page
+            "In 3 of 3 balances the total less the cleared figure equals what the Spaces' "
+            "transactions sum to" in page
         )
         assert "so the cleared figure is read as the main account's own" in page
 

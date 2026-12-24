@@ -132,7 +132,10 @@ class TestWhereTheRuleFolds:
         fold_same_money(store)
         after = page(store)
 
-        assert "last ran when no feed held rows for this account, and truelayer does now" in before
+        assert (
+            "last ran when no feed held transactions for this account, and truelayer does now"
+            in before
+        )
         assert "last ran when" not in after
         assert "Closing 2026-07-10:" in after
 

@@ -415,8 +415,8 @@ class TestTheHomepageShowsWhatIsHeld:
             )
         ]
         warning = (
-            "starling-personal: the starling feed last delivered a row dated "
-            "2026-08-05, but truelayer holds rows to 2026-08-09 - 4 days "
+            "starling-personal: the starling feed last delivered a transaction dated "
+            "2026-08-05, but truelayer holds transactions to 2026-08-09 - 4 days "
             "behind a live witness; the feed may be stuck"
         )
 
@@ -1690,9 +1690,11 @@ class TestActualRoster:
         assert "953" in rendered_with_stray
 
         assert "audit: differences" in rendered
-        assert "2 rows entered by hand in Actual are never compared or touched" in rendered
+        assert "2 transactions entered by hand in Actual are never compared or touched" in rendered
         assert "Exists in Actual but no" in rendered_with_stray
-        assert "3 rows in Actual carry an imported id this account does not expect" in rendered
+        assert (
+            "3 transactions in Actual carry an imported id this account does not expect" in rendered
+        )
         assert 'pill-bad">differs</span> halifax-instant-saver' in rendered
         assert "halifax-current-account: agrees" in rendered
 
@@ -2382,7 +2384,7 @@ class TestUploadingAFileFromThePage:
         assert previews == [(b"Date,Amount\n", "statement.csv", "halifax-current")]
         assert confirms == []  # nothing landed from a preview
         assert "StarlingCsvParser" in page
-        assert "42 rows" in page
+        assert "42 transactions" in page
         # The sample is masked until "Show values" is pressed (test_import_masking.py): it keeps
         # the row's date and the shape of its amount and description.
         assert "COFFEE" not in page

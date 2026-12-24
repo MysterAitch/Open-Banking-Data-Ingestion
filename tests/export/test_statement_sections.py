@@ -522,9 +522,9 @@ class TestThePage:
         assert page.count('name="section"') == 9
         for label in ("Regular Saver", "Christmas Club", "Rainy Day"):
             assert label in page
-        assert "reads 3 rows and its balances carry" in page
-        assert "reads 1 row and its balances carry" in page
-        assert "reads 0 rows and its balances carry" in page
+        assert "reads 3 transactions and its balances carry" in page
+        assert "reads 1 transaction and its balances carry" in page
+        assert "reads 0 transactions and its balances carry" in page
         assert page.count('name="account"') >= 9
 
     def test_ALoansLabel_IsShownWithItsRateMasked(self, nine, serve):

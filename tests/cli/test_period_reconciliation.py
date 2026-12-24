@@ -774,7 +774,10 @@ class TestThePageIsMaskedUnlessPostedFor:
         page = html.unescape(httpx.get(f"{lab}/period-reconciliation", timeout=60).text)
 
         assert "What the same-money rule did at each statement closing:" in page
-        assert "last ran when no feed held rows for this account, and truelayer does now" in page
+        assert (
+            "last ran when no feed held transactions for this account, and truelayer does now"
+            in page
+        )
 
     def test_Page_Fetched_ContainsNoFigurePayeeOrMoneyFigureAnywhereIncludingTheStylesheet(
         self, lab

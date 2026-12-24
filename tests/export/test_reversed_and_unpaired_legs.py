@@ -180,22 +180,25 @@ class TestAReversedPaymentTheExportOmits:
         page = render(make([parcel()], [orphan_in_space()]))
 
         assert (
-            "1 reversed row is held as history. The export lists 0 of them, and 0 have a "
-            "counter-item, a row of the opposite direction and equal size within three days."
+            "1 reversed transaction is held as history. The export lists 0 of them, and 0 have "
+            "a counter-item, a transaction of the opposite direction and equal size within "
+            "three days."
         ) in page
-        assert "counted row is reversed" not in page
+        assert "counted transaction is reversed" not in page
 
     def test_Page_WhenAReversedPaymentIsHeld_NamesNoChangeAsItsDoing(self, make):
         page = render(make([parcel()], [orphan_in_space()]))
 
         assert "Leave the" not in page
-        assert "reversed row the store counts" not in page
+        assert "reversed transaction the store counts" not in page
 
     def test_Page_WhenNoRowIsReversed_SaysNoneIsHeldAsHistory(self, make):
         page = render(make([], [orphan_in_space()]))
 
-        assert "0 reversed rows are held as history." in page
-        assert "reversed row" not in page.replace("0 reversed rows are held as history", "")
+        assert "0 reversed transactions are held as history." in page
+        assert "reversed transaction" not in page.replace(
+            "0 reversed transactions are held as history", ""
+        )
 
 
 class TestAReversedRowBesideAnotherCause:
@@ -227,7 +230,9 @@ class TestAReversedPaymentWithACounterItem:
     def test_Page_WhenARefundFollowsTheReversedPayment_CountsTheCounterItem(self, make):
         page = render(make([parcel(), refund()], [orphan_in_space()]))
 
-        assert "1 reversed row is held as history. The export lists 0 of them, and 1 has a " in page
+        assert (
+            "1 reversed transaction is held as history. The export lists 0 of them, and 1 has a "
+        ) in page
 
 
 class TestARoundUpOnAReversedPayment:
@@ -242,7 +247,7 @@ class TestARoundUpOnAReversedPayment:
         page = render(store)
         assert "No round-up leg is without a pair in a Space." in page
         assert (
-            "1 reversed row is held as history. The export lists 0 of them, and 0 have a "
+            "1 reversed transaction is held as history. The export lists 0 of them, and 0 have a "
             "counter-item"
         ) in page
 
@@ -255,7 +260,7 @@ class TestARoundUpOnAReversedPayment:
         assert differences(store) == {TENTH: -710, date(2026, 9, 12): -710}
         assert counted_pairs(store) == 7
         assert (
-            "1 reversed row is held as history. The export lists 0 of them, and 0 have a "
+            "1 reversed transaction is held as history. The export lists 0 of them, and 0 have a "
             "counter-item"
         ) in render(store)
 
@@ -287,7 +292,7 @@ class TestAnOrdinaryUnpairedTransferLeg:
 
         assert differences(store) == {TENTH: -710, date(2026, 9, 12): -710}
         page = render(store)
-        assert "in row dated" in page
+        assert "in transaction dated" in page
         assert "a transfer leg with no pair; in the Space starling-space-bills" in page
 
     def test_Leg_WhenTheSpaceSideIsMissing_StaysADifferenceAndIsNamedAsMainsOwn(self, make):
@@ -380,20 +385,20 @@ class TestRoundUpsThatNeverBecameALeg:
         page = render(self.corpus(make))
 
         assert (
-            "Of the 4 feed rows that carry a round-up and hold no leg, 1 is a round-up of "
+            "Of the 4 feed transactions that carry a round-up and hold no leg, 1 is a round-up of "
             "nothing, 1 is on an incoming item, 0 are on reversed or declined items, 1 could "
             "not be read, and 1 is other."
         ) in page
         assert (
             "Of the 2 round-up legs that have no pair in a Space, 1 is on a reversed or "
-            "dropped payment, 1 goes to a Space whose rows are not held, and 0 are other."
+            "dropped payment, 1 goes to a Space whose transactions are not held, and 0 are other."
         ) in page
         assert "2026-09-11" in page
 
     def test_Page_WhenEveryRoundUpIsALegAndPaired_SaysNoneIsMissing(self, make):
         page = render(make())
 
-        assert "Of the 1 feed row that carries a round-up and holds no leg" in page
+        assert "Of the 1 feed transaction that carries a round-up and holds no leg" in page
         assert "No round-up leg is without a pair in a Space." in page
 
     def test_MaskedPage_WhenRoundUpsFailedToPair_ShowsNoFigure(self, make):

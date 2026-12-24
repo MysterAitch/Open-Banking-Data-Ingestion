@@ -158,7 +158,9 @@ class TestTheReport:
         with Store(db) as store:
             text = review_report(store, today=D(2026, 10, 4)).describe()
 
-        assert "nil-amount: 1 - the rows are of nil amount, so no balance depends on" in text
+        assert (
+            "nil-amount: 1 - the transactions are of nil amount, so no balance depends on" in text
+        )
         assert f"nil-amount / {NIL_CARD}: 1" in text
 
     def test_Report_WithANilPairStanding_HoldsNoDescription(self, tmp_path, unsettled):

@@ -596,7 +596,7 @@ def listing_report(listings: Sequence[Listing]) -> ListingReport:
 #: have to guess.
 FINAL_MOVEMENTS_MEANING = (
     "A non-zero count means the parent account holds internal transfers dated "
-    "after this Space's newest held row whose other side is not held, which "
+    "after this Space's newest held transaction whose other side is not held, which "
     "may be the Space's last movements - never fetched, because it left the "
     "listing before its own feed was asked again - or transfers to some other "
     "account that is not held."
@@ -725,7 +725,9 @@ def archive_notes(
             if not parent:
                 unavailable = "no parent account is known for it"
             elif not rows:
-                unavailable = "it holds no rows, so there is no newest row to count after"
+                unavailable = (
+                    "it holds no transactions, so there is no newest transaction to count after"
+                )
             else:
                 if paired is None:
                     paired = store.confirmed_transfer_entities()

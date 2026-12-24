@@ -199,9 +199,9 @@ class TestThePartingOnThePage:
         page = self.page(store)
 
         assert (
-            "first part after row 6 of 33 in the export's own sequence, dated "
+            "first part after transaction 6 of 33 in the export's own sequence, dated "
             '<span class="mono nowrap">2026-09-06</span>, a payment out. '
-            "There the store holds no row in its place."
+            "There the store holds no transaction in its place."
         ) in page
 
     def test_Page_WhenTheStoreHoldsASurplusRow_SaysItFallsBetweenTwoRows(self, make):
@@ -209,8 +209,8 @@ class TestThePartingOnThePage:
         page = self.page(make(feed(surplus)))
 
         assert (
-            "There the store holds that row, as the export lists it, and 1 surplus row the "
-            "export does not list between the row before it and this one."
+            "There the store holds that transaction, as the export lists it, and 1 surplus "
+            "transaction the export does not list between the transaction before it and this one."
         ) in page
 
     def test_Page_NeverCarriesAFigureOrADescription(self, make):

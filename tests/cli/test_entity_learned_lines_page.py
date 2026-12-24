@@ -106,7 +106,7 @@ class TestTheLearnedLineIsShownAndSettled:
         assert "kept" in text and "learned: through" not in text
         assert "/entity-link-keep" not in response.text
         assert "9 transactions across 1 name" in text
-        assert "no row has now" not in text
+        assert "Attached to a name no" not in text
 
     def test_NotThis_StoresAnExclusionAndTheDescriptionIsANameOfItsOwnOnTheEntitiesPage(
         self, world

@@ -56,7 +56,8 @@ from round_up_corpus import (
 from test_feed_times import plain, render
 from test_space_attribution import MAIN, MAP
 
-ITEM = "The bank's feed also holds 1 item in this window that is not a row:"
+ITEM = "The bank's feed also holds 1 item in this window that is not a transaction:"
+DROPPED_DECLINED = "Feed items the map drops on purpose, which make no transaction: DECLINED (1)."
 
 
 @pytest.fixture
@@ -100,7 +101,7 @@ class TestADeclinedAttemptBesideTheSamePayment:
 
         assert ITEM in page
         assert (
-            "DECLINED out item at 05:57, 14 minutes before the out row at 06:11, "
+            "DECLINED out item at 05:57, 14 minutes before the out transaction at 06:11, "
             "of the same recipient and a different size"
         ) in page
 
@@ -109,8 +110,8 @@ class TestADeclinedAttemptBesideTheSamePayment:
             [declined_attempt(), top_up(), cafe_payment()], export_extra=(TOP_UP_LISTED,)
         )
 
-        assert "DECLINED out item at 05:57, 14 minutes before the out row at 06:11" in plain(
-            render(store)
+        assert "DECLINED out item at 05:57, 14 minutes before the out transaction at 06:11" in (
+            plain(render(store))
         )
 
     def test_Page_WhenTheDeclinedItemIsOfAnotherMerchant_SaysTheRecipientDiffers(self, make):
@@ -139,15 +140,15 @@ class TestADeclinedAttemptBesideTheSamePayment:
         )
         page = plain(render(make([cafe_payment(), top_up(), lone], export_extra=(TOP_UP_LISTED,))))
 
-        assert "that is not a row" not in page
-        assert "that are not rows" not in page
-        assert "Feed items the map drops on purpose, which make no row: DECLINED (1)." in page
+        assert "that is not a transaction" not in page
+        assert "that are not transactions" not in page
+        assert DROPPED_DECLINED in page
 
     def test_Page_WhenNothingIsDeclined_SaysNothingOfItemsThatAreNotRows(self, make):
         page = plain(render(make([cafe_payment(), top_up()], export_extra=(TOP_UP_LISTED,))))
 
-        assert "that is not a row" not in page
-        assert "that are not rows" not in page
+        assert "that is not a transaction" not in page
+        assert "that are not transactions" not in page
 
     def test_Page_ForTheWholeAccount_CountsDroppedItemsApartFromUnlistedStatuses(self, make):
         archived = card_payment(
@@ -155,8 +156,11 @@ class TestADeclinedAttemptBesideTheSamePayment:
         )
         page = plain(render(make([*morning(), archived], export_extra=(TOP_UP_LISTED,))))
 
-        assert "Feed items the map drops on purpose, which make no row: DECLINED (1)." in page
-        assert "Feed items with a status the map does not list, so no row: ARCHIVED (1)." in page
+        assert DROPPED_DECLINED in page
+        assert (
+            "Feed items with a status the map does not list, so no transaction: ARCHIVED (1)."
+            in page
+        )
 
     def test_Page_WhenAnItemIsOnlyEverListed_NoUnlistedSentenceClaimsAnUnlistedStatus(self, make):
         page = plain(render(listed(make)))
@@ -183,7 +187,9 @@ class TestTheCapOnTheListOfItems:
         ]
         page = plain(render(make([cafe_payment(), top_up(), *many], export_extra=(TOP_UP_LISTED,))))
 
-        assert "The bank's feed also holds 9 items in this window that are not rows:" in page
+        assert (
+            "The bank's feed also holds 9 items in this window that are not transactions:" in page
+        )
         assert "and 3 more (the page names at most 6)" in page
 
 
@@ -259,8 +265,9 @@ class TestTheExplanationOfARowLeftCounted:
         page = plain(render(self.settled_then_declined(make)))
 
         assert (
-            "The change equals minus the sum of the 1 row the store counts whose own feed item "
-            "is, in the newest landed feed, a status that makes no row (DECLINED)."
+            "The change equals minus the sum of the 1 transaction the store counts whose own "
+            "feed item is, in the newest landed feed, a status that makes no transaction "
+            "(DECLINED)."
         ) in page
         assert "Feed items the map drops on purpose" not in page
 

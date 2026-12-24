@@ -179,7 +179,8 @@ class TestTheRecordByKind:
         root = page_of(story(), total=37)
 
         legend = fold(root, "What the words in an audit's line mean")
-        assert root.text().count("Actual's balance for the account is not the sum of the rows") == 1
+        legend_line = "Actual's balance for the account is not the sum of the transactions"
+        assert root.text().count(legend_line) == 1
         assert "orphaned" in legend.text()
 
 

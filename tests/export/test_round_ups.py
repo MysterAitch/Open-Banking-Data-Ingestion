@@ -395,8 +395,8 @@ class TestTheRoundUpSentenceOnTheMaskedLedgerPage:
         page = render(rebuilt)
 
         assert (
-            "5 feed rows carry a round-up. 4 round-up legs to a Space are held, "
-            "and 4 of them are paired with a row in that Space. "
+            "5 feed transactions carry a round-up. 4 round-up legs to a Space are held, "
+            "and 4 of them are paired with a transaction in that Space. "
             "0 could not be read and hold no leg."
         ) in page
 
@@ -407,7 +407,10 @@ class TestTheRoundUpSentenceOnTheMaskedLedgerPage:
 
             page = render(store)
 
-            assert "No row of the feed carries a round-up, so no round-up leg to a Space" in page
+            assert (
+                "No transaction in the feed carries a round-up, so no round-up leg to a Space"
+                in page
+            )
             assert "the feed does not report it in the shape this page reads" in page
         finally:
             store.close()

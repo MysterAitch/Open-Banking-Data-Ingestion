@@ -173,8 +173,8 @@ class TestEachTransactionSaysWhatReadingItInWouldDo:
         lines = lines_of(row_of(upload(base)))
 
         assert [re.sub(r"^\S+ out \S+ \S+( \S)? - ", "", line) for line in lines] == [
-            "already held - matches a truelayer-booked row",
-            "already held - matches a truelayer-booked row",
+            "already held - matches a truelayer-booked transaction",
+            "already held - matches a truelayer-booked transaction",
             f"would need a decision: {SAME_SOURCE}",
             "new - could be one leg of a transfer with Dry pot",
             "new",
@@ -304,7 +304,7 @@ class TestShowValues:
         assert "5 listed: 2 already held, 1 new, 1 could be one leg of a transfer, " in said
         for planted in (*PAYEES, *AMOUNTS):
             assert planted in response.text, planted
-        assert "already held - matches a truelayer-booked row" in said
+        assert "already held - matches a truelayer-booked transaction" in said
         assert "Nothing was read in." in said
 
     def test_Press_ReadsNothingIn(self, served):
@@ -379,7 +379,7 @@ class TestTheFoldFollowsTheSitting:
         assert response.headers["cache-control"] == "no-store"
         for planted in (*PAYEES, *AMOUNTS):
             assert planted in said, planted
-        assert "already held - matches a truelayer-booked row" in said
+        assert "already held - matches a truelayer-booked transaction" in said
 
     def test_Fold_InASitting_LeavesOutItsOwnShowValuesButton(self, served):
         base, _ = served

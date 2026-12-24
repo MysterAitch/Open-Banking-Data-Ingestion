@@ -742,8 +742,8 @@ class StaleFeed:
 
     def describe(self) -> str:
         return (
-            f"{self.account_id}: the {self.source} feed last delivered a row "
-            f"dated {self.latest}, but {self.fresher_source} holds rows to "
+            f"{self.account_id}: the {self.source} feed last delivered a transaction "
+            f"dated {self.latest}, but {self.fresher_source} holds transactions to "
             f"{self.fresher_latest} - {plural(self.lag_days, 'day')} behind a live "
             "witness; the feed may be stuck"
         )
@@ -818,7 +818,8 @@ class SilentFeed:
         )
         return (
             f"{self.account_id}: the only feed is {self.source}, and {asked} "
-            f"(newest row {self.latest_row}) - {plural(self.silent_days, 'day')} without "
+            f"(newest transaction {self.latest_row}) - "
+            f"{plural(self.silent_days, 'day')} without "
             "a successful ask; the feed may be dead"
         )
 
@@ -952,8 +953,8 @@ class DestinationDoubt:
         )
         likely = self.by_sibling[0][0] if self.by_sibling else "another account"
         return (
-            f"{self.matched_elsewhere} of {self.file_rows} of this file's rows "
-            f"match rows {self.witness} filed under OTHER accounts: {siblings}. "
+            f"{self.matched_elsewhere} of {self.file_rows} of this file's transactions "
+            f"match transactions {self.witness} filed under OTHER accounts: {siblings}. "
             f"Is {likely} the intended destination?"
         )
 
@@ -1148,7 +1149,8 @@ def assignment_doubt(
     if matcher_agrees is not None and matcher_agrees():
         return None
     return (
-        f"only {worst.matched} of the statement's {plural(worst.file_rows, 'row')} between "
+        f"only {worst.matched} of the statement's {plural(worst.file_rows, 'transaction')} "
+        "between "
         f"{worst.overlap_from} and {worst.overlap_to} match what {worst.witness} "
         f"holds for {account}; this is probably another account's statement"
     )
@@ -1164,7 +1166,7 @@ def assignment_corroboration(
     "nothing was there to disagree" must not read alike.
     """
     clauses = [
-        f"{overlap.witness}: {overlap.matched} of {plural(overlap.file_rows, 'row')} "
+        f"{overlap.witness}: {overlap.matched} of {plural(overlap.file_rows, 'transaction')} "
         f"{'matches' if overlap.file_rows == 1 else 'match'} "
         f"over {overlap.overlap_from} to {overlap.overlap_to}"
         for overlap in _overlaps(found, source=source, account=account)

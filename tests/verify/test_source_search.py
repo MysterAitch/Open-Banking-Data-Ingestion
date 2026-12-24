@@ -73,7 +73,8 @@ class TestEverySourceIsAskedAboutTheRowAChangeEquals:
         page = render(ghosted)
 
         assert (
-            "Searching this window in each source for the row that accounts for the change: "
+            "Searching this window in each source for the transaction that accounts for the "
+            "change: "
             "starling lists it; starling-csv does not list it; truelayer lists it."
         ) in page
 

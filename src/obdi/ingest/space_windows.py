@@ -243,13 +243,13 @@ class HistoryProgress:
         if self.complete:
             head = (
                 f"history complete over {_plural(self.with_rows + self.empty, 'window')} "
-                f"({self.with_rows} with rows, {self.empty} empty)"
+                f"({self.with_rows} with transactions, {self.empty} empty)"
             )
         else:
             head = (
                 f"history incomplete: {self.with_rows + self.empty} of "
                 f"{_plural(self.windows, 'window')} landed "
-                f"({self.with_rows} with rows, {self.empty} empty)"
+                f"({self.with_rows} with transactions, {self.empty} empty)"
             )
         parts = [head]
         if self.refused:

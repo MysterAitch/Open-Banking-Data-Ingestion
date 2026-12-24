@@ -49,18 +49,21 @@ _TAGS = re.compile(r"<[^>]+>")
 
 #: What each word in an audit's line means, said here once.
 _LEGEND = (
-    ("not in Actual", "rows obdi expects that Actual does not hold; the next push adds them."),
+    (
+        "not in Actual",
+        "transactions obdi expects that Actual does not hold; the next push adds them.",
+    ),
     (
         "orphaned",
-        "rows in Actual with an imported id the account no longer expects, left by an earlier "
-        "binding or mapping.",
+        "transactions in Actual with an imported id the account no longer expects, left by an "
+        "earlier binding or mapping.",
     ),
-    ("differ", "rows in Actual whose date or value differs from what obdi expects."),
-    ("duplicated", "imported ids that appear on more than one row in Actual."),
+    ("differ", "transactions in Actual whose date or value differs from what obdi expects."),
+    ("duplicated", "imported ids that appear on more than one transaction in Actual."),
     (
         "balance differs",
-        "Actual's balance for the account is not the sum of the rows obdi expects; rows entered "
-        "by hand count in it.",
+        "Actual's balance for the account is not the sum of the transactions obdi expects; "
+        "transactions entered by hand count in it.",
     ),
     ("transfers unlinked", "transfer pairs whose two legs are not linked in Actual."),
     ("missing from Actual", "the account is not in Actual at all."),

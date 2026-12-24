@@ -128,7 +128,7 @@ CERTAINTY_WORDS = {
     "asked": "the window that was asked for",
     MEETS: "an opening balance equal to the previous statement's closing balance, which fits "
     "the two meeting but does not prove it, because a missing statement can net to nil",
-    OBSERVED: "the first or last row seen, so the source may reach further (at least)",
+    OBSERVED: "the first or last transaction seen, so the source may reach further (at least)",
     INFERRED: "inferred from how regularly statements arrive, or from the day one was received",
 }
 EDGE_CLASS = {
@@ -159,7 +159,7 @@ HOLE_FACTS = {
         "The statements either side do not meet: the later one does not open on the balance "
         "the earlier one closed on."
     ),
-    "unlisted-rows": "Rows are held for these days that no statement lists.",
+    "unlisted-rows": "Transactions are held for these days that no statement lists.",
     "balances-meet-net-nil": (
         "The balances meet, but the statements close two or more periods apart, so a missing "
         "statement whose movements net to nil is probable."
@@ -173,8 +173,8 @@ GAP_LABELS = {
     "hole-between": "No statement is held",
     "export-stops": "The export stops short",
     "export-months": "The export lacks months",
-    "no-balance": "No known balance tests these rows",
-    "automatic-only": "No known balance tests these rows",
+    "no-balance": "No known balance tests these transactions",
+    "automatic-only": "No known balance tests these transactions",
     "one-balance": "Only one known balance is held",
     "nothing-before": "Transactions before the first known balance are untested",
     "flag-settle": "A review flag is waiting for a known balance",
@@ -504,7 +504,7 @@ def _gap_sentence(view: AccountTimeline, gap: Gap) -> str:
         # What the held statements prove is told apart from what is guessed about the hole.
         why = f" {HOLE_FACTS[gap.reason]}"
         basis = ends.strip() if gap.reason != "unlisted-rows" else (
-            f"{plural(gap.unlisted_rows, 'row')} other sources hold in these days "
+            f"{plural(gap.unlisted_rows, 'transaction')} other sources hold in these days "
             f"{'is' if gap.unlisted_rows == 1 else 'are'} listed by no statement.{ends}"
         )
     probably = ""
@@ -553,8 +553,8 @@ def _marker_sentence(view: AccountTimeline, marker: Marker) -> str:
         return f"The transactions stop adding up to the known balances at {day}."
     who = _lane_name(view, marker.source).lower()
     return (
-        f"{plural(marker.count, 'row')} on {day} {'is' if marker.count == 1 else 'are'} listed by "
-        f"another source that covers the day and not by the {who}."
+        f"{plural(marker.count, 'transaction')} on {day} {'is' if marker.count == 1 else 'are'} "
+        f"listed by another source that covers the day and not by the {who}."
     )
 
 
@@ -1502,7 +1502,7 @@ def account_notes(view: AccountTimeline) -> str:
     if view.is_space:
         notes.append(
             "This is a Space: exports and statements cannot see Spaces, so only the bank's own "
-            "feed lists its rows."
+            "feed lists its transactions."
         )
     if view.made_by_obdi and not view.lanes:
         notes.append(MADE_BY_OBDI_WORDS)
@@ -1515,7 +1515,7 @@ def account_notes(view: AccountTimeline) -> str:
 
 #: What an account says whose rows no source lists.
 MADE_BY_OBDI_WORDS = (
-    "No source lists the rows of this account: obdi makes them from another account's "
+    "No source lists the transactions of this account: obdi makes them from another account's "
     "withdrawals, and its balances are stated by hand."
 )
 
@@ -1553,7 +1553,7 @@ def render_household(views: Sequence[AccountTimeline]) -> bytes:
     if not views:
         return render_page(
             "Coverage timeline",
-            "<p>No account holds rows yet, so there is no coverage to draw.</p>",
+            "<p>No account holds transactions yet, so there is no coverage to draw.</p>",
             heading="Coverage timeline",
         )
     items = []

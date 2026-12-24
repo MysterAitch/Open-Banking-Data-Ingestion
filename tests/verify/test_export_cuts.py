@@ -506,7 +506,7 @@ class TestEachFaultIsNamedByItsOwnArithmetic:
         ("status", "why"),
         [
             (TransactionStatus.VOID, "void"),
-            (TransactionStatus.FOLDED, "folded as the same money as another row"),
+            (TransactionStatus.FOLDED, "folded as the same money as another transaction"),
         ],
     )
     def test_Change_WhenAListedRowIsNotCounted_NamesItAndWhyNot(self, make, status, why):
@@ -671,9 +671,9 @@ class TestTheExplanationsOnThePage:
 
         assert "The change at the end of" in page
         assert "the store counts in the window that starling-csv does not list" in page
-        assert "out row dated" in page
+        assert "out transaction dated" in page
         assert "seen by <code>starling</code>; booked" in page
-        assert "the negative of a single counted row" in page
+        assert "the negative of a single counted transaction" in page
 
     def test_Page_WhenARowIsVoid_SaysItIsListedButNotCountedAndWhy(self, make):
         store = make(HEALTHY)
@@ -986,8 +986,9 @@ class TestWhatTheOtherSideHoldsThatIsLikeAMissingRow:
         page = render(store)
 
         assert (
-            "the export lists a row of the same size and direction (whose recipient could "
-            "not be compared), 10 days away, reported on another stored row (out row dated"
+            "the export lists a transaction of the same size and direction (whose recipient "
+            "could not be compared), 10 days away, reported on another stored transaction "
+            "(out transaction dated"
         ) in page
         assert "1234" not in page
         assert "12.34" not in page
@@ -997,7 +998,10 @@ class TestWhatTheOtherSideHoldsThatIsLikeAMissingRow:
 
         page = render(store)
 
-        assert "the export lists no row of the same size and direction within thirty days" in page
+        assert (
+            "the export lists no transaction of the same size and direction within thirty days"
+            in page
+        )
 
     def test_Page_WhenTheExportRowIsNotHeld_SaysNoStoredRowCarriesIt(self, make):
         store = make(HEALTHY)
@@ -1012,10 +1016,11 @@ class TestWhatTheOtherSideHoldsThatIsLikeAMissingRow:
 
         page = render(store)
 
-        assert "3 days away, that no stored row carries" in page
+        assert "3 days away, that no stored transaction carries" in page
         assert (
-            "the store counts a row of the same size and direction (whose recipient could not "
-            "be compared), 3 days away, which the export does not list (out row dated"
+            "the store counts a transaction of the same size and direction (whose recipient "
+            "could not be compared), 3 days away, which the export does not list "
+            "(out transaction dated"
         ) in page
 
     def test_Lookalike_WhenTheNearestRowIsThirtyOneDaysAway_IsNotOffered(self):
@@ -1065,7 +1070,7 @@ class TestWhatATransferLegsPartnerIs:
         page = render(store)
 
         assert (
-            "confirmed paired with the Space starling-space-bills (out row dated "
+            "confirmed paired with the Space starling-space-bills (out transaction dated "
             '<span class="mono nowrap">2026-09-06</span>, an ordinary payment)'
         ) in page
 
@@ -1076,6 +1081,6 @@ class TestWhatATransferLegsPartnerIs:
         page = render(store)
 
         assert (
-            "confirmed paired with the Space starling-space-bills (out row dated "
+            "confirmed paired with the Space starling-space-bills (out transaction dated "
             '<span class="mono nowrap">2026-09-06</span>, an internal leg)'
         ) in page

@@ -573,7 +573,7 @@ def _already_html(results: UploadResults, names: AccountsShown) -> str:
     elif waiting:
         lines.append(
             f'<p class="bi-already">{len(waiting)} files were already kept, waiting for an '
-            "account; they are the rows below.</p>"
+            "account; they are listed below.</p>"
         )
     return "".join(lines)
 

@@ -128,16 +128,16 @@ class TestTheRecipientOnThePage:
         page = render(store)
 
         assert (
-            "the export lists a row of the same size, direction, and recipient, 20 days away, "
-            "reported on another stored row"
+            "the export lists a transaction of the same size, direction, and recipient, 20 days "
+            "away, reported on another stored transaction"
         ) in page
 
     def test_Page_WhenTheRecipientDiffers_SaysToADifferentRecipient(self, make):
         page = render(make([*HEALTHY, twin("Bob", 16)], feed_only=[ghost("Alice")]))
 
         assert (
-            "the export lists a row of the same size and direction, to a different recipient, "
-            "10 days away, reported on another stored row"
+            "the export lists a transaction of the same size and direction, to a different "
+            "recipient, 10 days away, reported on another stored transaction"
         ) in page
 
     def test_Page_WhenTheRecipientCouldNotBeCompared_SaysSo(self, make):

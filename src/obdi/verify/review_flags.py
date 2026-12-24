@@ -621,7 +621,7 @@ def answer_one_payment(
     account, neighbours = _checked_card(store, flag_id, fingerprint)
     if not neighbour_id or neighbour_id not in neighbours:
         raise FlagRefused(
-            "Nothing was changed: that row is not one this flag was weighed against."
+            "Nothing was changed: that transaction is not one this flag was weighed against."
         )
     refusal = join_refusal(store, flag_id, neighbour_id)
     if refusal:
@@ -738,8 +738,8 @@ def undo(store: Store, answer: str, flag_id: str, other_id: str) -> Outcome:
             "SELECT account_id FROM transactions WHERE entity_id = ?", (flag_id,)
         ).fetchone()
         return Outcome(
-            "Answer withdrawn. The two rows stay joined until the next rebuild, which keeps "
-            "them as two again and asks the question again.",
+            "Answer withdrawn. The two transactions stay joined until the next rebuild, which "
+            "keeps them as two again and asks the question again.",
             "" if account is None else str(account["account_id"]),
             "",
             flag_id,

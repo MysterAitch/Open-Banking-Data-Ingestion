@@ -244,7 +244,7 @@ class TestArchivingAnAccount:
         assert record.closed == date(2026, 5, 20)
         assert record.date_basis == ""
         assert record.label == "Bills (starling space)"
-        assert "newest row" in response.text
+        assert "newest transaction" in response.text
         assert "2026-05-20" in response.text
 
     def test_Archive_WhenDeclared_KeepsEveryOtherField(self, lab):
@@ -286,7 +286,7 @@ class TestArchivingAnAccount:
         after = datetime.now(UTC).date()
         record = lab.declared_ref("passbook")
         assert record is not None and record.closed in {before, after}
-        assert "holds no rows" in response.text and "today" in response.text
+        assert "holds no transactions" in response.text and "today" in response.text
 
     def test_Archive_WithAMalformedDate_IsRefusedWithAPageThatSaysWhy(self, lab):
         response = lab.archive(BILLS, closed="31/06/2026")

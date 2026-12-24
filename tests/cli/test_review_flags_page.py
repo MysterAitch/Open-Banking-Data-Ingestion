@@ -186,7 +186,10 @@ class TestTheQueuePage:
         for page in (queue(base), httpx.post(f"{base}/review-flags", timeout=30).text):
             assert page.count("These are two payments") == OPEN_QUESTIONS
             assert "These are one payment" in page
-            assert "One payment with row A" in page, "a card with two neighbours names its rows"
+            assert "One payment with transaction A" in page, (
+                "a card with two neighbours names its transactions"
+            )
+            assert not re.search(r"\b[Rr]ow [A-Z]\b|This row", page)
 
     def test_Queue_Card_SaysWhatTheEvidenceSaysEitherWay(self, world):
         base, _ = world
@@ -311,7 +314,7 @@ class TestAnswersThatMustNotLand:
     def test_Answer_OnAStalePage_IsRefusedAndChangesNothing(self, world):
         base, db = world
         page = queue(base)
-        joined_form = form(page, "/review-flags-one", "One payment with row A", nth=0)
+        joined_form = form(page, "/review-flags-one", "One payment with transaction A", nth=0)
         joined = httpx.post(f"{base}/review-flags-one", data=joined_form, timeout=30)
         assert joined.status_code == 200
         pending = open_flags(db)

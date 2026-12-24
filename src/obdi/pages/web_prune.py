@@ -33,8 +33,8 @@ STAY_REASONS = {
     "partner_not_ours": "the other leg of its transfer is not an obdi import",
     "reconciled": "a leg of its transfer is reconciled",
     "split": "a leg of its transfer is split",
-    "partner_linked_elsewhere": "the other leg is linked to a different row",
-    "changed_during_removal": "the rows changed while the removal ran",
+    "partner_linked_elsewhere": "the other leg is linked to a different transaction",
+    "changed_during_removal": "the transactions changed while the removal ran",
     "foreign": "it carries an id from another importer",
 }
 
@@ -126,12 +126,12 @@ def _clear_form(count: OrphanCount) -> str:
         'class="box">'
         f"<p><strong>{label}</strong> <small><code>{ident}</code></small></p>"
         '<p class="muted">Nothing is sent for this account now. This deletes '
-        "obdi's own imported rows from it in Actual. A row that is one leg of a "
-        "linked transfer is unlinked first and only that row is deleted, so the "
-        "other leg stays as an ordinary row; where that cannot be done safely "
-        "the row is left, as are rows from another importer. Rows entered by "
-        "hand are never touched. It cannot be "
-        "undone from here, and binding the account again would re-send its rows "
+        "obdi's own imported transactions from it in Actual. A transaction that is one "
+        "leg of a linked transfer is unlinked first and only that transaction is "
+        "deleted, so the other leg stays as an ordinary transaction; where that cannot "
+        "be done safely the transaction is left, as are transactions from another "
+        "importer. Transactions entered by hand are never touched. It cannot be "
+        "undone from here, and binding the account again would re-send its transactions "
         "on the next push. The audit counted "
         f"{_rows(count.orphaned)} carrying an imported id{_outcome_clause(count)}"
         + (f" {explained_sentence(count, 'Of')}.</p>" if count.explained is not None else "</p>")
@@ -157,7 +157,7 @@ def _outcome_clause(count: OrphanCount) -> str:
 
 
 def _imported(n: int) -> str:
-    return f"{n} imported row" if n == 1 else f"{n} imported rows"
+    return f"{n} imported transaction" if n == 1 else f"{n} imported transactions"
 
 
 def _general_form(counts: list[OrphanCount] | None) -> str:
@@ -183,22 +183,22 @@ def _general_form(counts: list[OrphanCount] | None) -> str:
                 )
             else:
                 summary = (
-                    f"Total: {_rows(total)}. Rows from another importer, and "
+                    f"Total: {_rows(total)}. Transactions from another importer, and "
                     "linked transfer legs that cannot be unlinked safely, are "
                     "counted but not removed, so fewer may go."
                 )
             listing = (
                 "<p>The newest audit counted these orphaned imports in accounts "
-                "that still expect rows. A row that is one leg of a linked "
-                "transfer is unlinked first and only that row is deleted; the "
-                "other leg stays, as an ordinary row:</p>"
+                "that still expect transactions. A transaction that is one leg of a "
+                "linked transfer is unlinked first and only that transaction is "
+                "deleted; the other leg stays, as an ordinary transaction:</p>"
                 f"<ul>{items}</ul><p>{summary}</p>"
             )
             if any(c.explained is not None for c in shown):
                 listing += (
-                    '<p class="muted">Rows obdi can explain (now history, or held '
+                    '<p class="muted">Transactions obdi can explain (now history, or held '
                     "under another account) are not counted by the large-removal "
-                    "check; only rows it cannot explain are.</p>"
+                    "check; only those it cannot explain are.</p>"
                 )
             hidden = "".join(
                 f'<input type="hidden" name="confirmed" value="{c.orphaned}:'
@@ -209,7 +209,7 @@ def _general_form(counts: list[OrphanCount] | None) -> str:
         else:
             listing = (
                 '<p class="muted">The newest audit found no orphaned imports in an '
-                "account that still expects rows.</p>"
+                "account that still expects transactions.</p>"
             )
     return (
         '<form method="post" action="/prune-actual">'
@@ -218,7 +218,7 @@ def _general_form(counts: list[OrphanCount] | None) -> str:
         + warning
         + '<label class="tick">'
         '<input type="checkbox" name="confirm" value="yes" required> '
-        "I understand rows carrying obdi's imported ids that are no longer "
+        "I understand transactions carrying obdi's imported ids that are no longer "
         "expected will be deleted from Actual</label>"
         + _BUTTON.format(label="Remove orphaned imports")
         + "</form>"
@@ -253,9 +253,10 @@ def align_section(counts: list[OrphanCount], *, primary: bool = False) -> str:
     if plan.uncovered:
         named = ", ".join(html.escape(name) for name in sorted(plan.uncovered))
         notes += (
-            f'<p class="muted">{named}: the audit gave no breakdown of why its orphaned rows '
-            "are no longer expected, and there are too many to remove unchecked, so this "
-            "press leaves that account out. Run the audit again with the current applier.</p>"
+            f'<p class="muted">{named}: the audit gave no breakdown of why its orphaned '
+            "transactions are no longer expected, and there are too many to remove unchecked, "
+            "so this press leaves that account out. "
+            "Run the audit again with the current applier.</p>"
         )
     button = (_PRIMARY_BUTTON if primary else _NEUTRAL_BUTTON).format(
         label="Bring Actual into line"
@@ -272,7 +273,7 @@ def align_section(counts: list[OrphanCount], *, primary: bool = False) -> str:
         + notes
         + '<label class="tick">'
         '<input type="checkbox" name="confirm" value="yes" required> '
-        "I understand rows carrying obdi's imported ids that are no longer expected, and "
+        "I understand transactions carrying obdi's imported ids that are no longer expected, and "
         "that obdi can explain, will be deleted from Actual</label>" + button + "</form>"
     )
 
@@ -336,7 +337,7 @@ def check_prune_post(
     if form.get("confirm") != ["yes"]:
         raise PruneRefused(
             "Not confirmed",
-            "<p>Pruning deletes rows from Actual (only ones carrying "
+            "<p>Pruning deletes transactions from Actual (only ones carrying "
             "obdi's imported ids). Tick the confirmation box.</p>",
         )
     checked = form.get("checked") == ["yes"]
@@ -373,7 +374,7 @@ def _check_clear(
     if target.expected != 0:
         raise PruneRefused(
             "Account still in use",
-            "<p>obdi still sends rows for this account, so it cannot be cleared; "
+            "<p>obdi still sends transactions for this account, so it cannot be cleared; "
             "only the ordinary removal applies to it. Nothing was queued.</p>",
         )
     if posted != target.orphaned:

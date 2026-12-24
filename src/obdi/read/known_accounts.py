@@ -224,7 +224,7 @@ def _infer_kind(
         return SPACE_KIND, f"Starling's own feed files it under {spaces[ref]} as a Space"
     if sources and set(sources) <= CARD_SOURCES:
         return CARD_KIND, (
-            f"its rows come only from {', '.join(sorted(sources))}, which report cards"
+            f"its transactions come only from {', '.join(sorted(sources))}, which report cards"
         )
     return "", ""
 

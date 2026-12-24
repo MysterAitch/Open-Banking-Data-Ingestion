@@ -337,14 +337,14 @@ def lifecycle_breach(dates: list[date], record: AccountRecord | None) -> str | N
         early = sum(1 for value in dates if value < record.opened)
         if early:
             return (
-                f"{early} of {total} rows fall before the account opened "
+                f"{early} of {total} transactions fall before the account opened "
                 f"({record.opened.isoformat()}) - is this the right account?"
             )
     if record.closed is not None:
         late = sum(1 for value in dates if value > record.closed)
         if late:
             return (
-                f"{late} of {total} rows fall after the account closed "
+                f"{late} of {total} transactions fall after the account closed "
                 f"({record.closed.isoformat()}) - is this the right account?"
             )
     return None
@@ -419,7 +419,7 @@ def archive_account(
     rows = store.transactions_for_account(ref)
     if existing is None and not rows:
         raise UnknownAccountError(
-            f"nothing is declared as '{ref}' and no rows are held for it, so there "
+            f"nothing is declared as '{ref}' and no transactions are held for it, so there "
             "is no such account to archive. Declare it first if it is real."
         )
     if closed is not None:

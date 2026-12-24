@@ -692,10 +692,10 @@ def _rule_settings_form(view: EntitiesView) -> str:
     return (
         f'<form method="post" action="{RULE_SETTINGS_ROUTE}" class="ent-rule-form">'
         '<label>A rule is learned once <input name="support" inputmode="numeric" '
-        f'value="{settings.support}"> of a party\'s rows share an opening</label>'
+        f'value="{settings.support}"> of a party\'s transactions share an opening</label>'
         '<label>A rule is applied by default once it has been tested against '
         f'<input name="confidence" inputmode="numeric" value="{settings.confidence}"> other '
-        "identified rows</label>"
+        "identified transactions</label>"
         '<button class="tap secondary" type="submit">Set</button></form>'
     )
 
@@ -712,16 +712,17 @@ def _rule_item(item: RuleView, view: EntitiesView, *, unmasked: bool) -> str:
         verdict = "applied because you ticked it" if item.ticked else "applied by default"
     elif item.state == WITHDRAWN:
         verdict = (
-            f"withdrawn: {plural(item.disagreed, 'later-identified row')} named another party"
+            f"withdrawn: {plural(item.disagreed, 'later-identified transaction')} named another "
+            "party"
             if item.disagreed
             else "withdrawn by you"
         )
     else:
         verdict = (
-            "offered, unticked: unable to confirm from the rows held, tested against only "
-            f"{item.rule.tested:,} other identified rows"
+            "offered, unticked: unable to confirm from the transactions held, tested against "
+            f"only {item.rule.tested:,} other identified transactions"
         )
-    measured = f"confirmed by {plural(item.confirmed, 'later-identified row')}"
+    measured = f"confirmed by {plural(item.confirmed, 'later-identified transaction')}"
     tick = ""
     if item.state == OFFERED and unmasked:
         tick = (
@@ -771,7 +772,7 @@ def _learned_rules(view: EntitiesView, *, unmasked: bool) -> str:
         )
         fold = (
             '<details class="ent-more ent-zero-rules"><summary>'
-            f"{plural(len(silent), 'rule')} learned that reach no row</summary>"
+            f"{plural(len(silent), 'rule')} learned that reach no transaction</summary>"
             f'<ul class="ent-names">{lines}</ul></details>'
         )
     return (
