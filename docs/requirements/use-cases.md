@@ -30,8 +30,8 @@ cycle).
 
 ## UC-BRINGIN-01 Bring in statements, several at once
 
-**Status:** DONE - `tests/test_bring_in_assign.py`, `tests/test_bring_in_preview.py`,
-`tests/test_bring_in_dry_run.py`.
+**Status:** DONE - `tests/cli/test_bring_in_assign.py`, `tests/ingest/test_bring_in_preview.py`,
+`tests/pages/test_bring_in_dry_run.py`.
 
 **Preconditions.** The owner has PDF statements or CSV/QIF exports on the device.
 
@@ -53,7 +53,7 @@ on one row never stops the others. A row already held is reported and never move
 
 ## UC-BRINGIN-02 A document covering several accounts
 
-**Status:** DONE - `tests/test_credit_union_sections.py`, `tests/test_statement_section_move.py`.
+**Status:** DONE - `tests/ingest/test_credit_union_sections.py`, `tests/verify/test_statement_section_move.py`.
 
 **Main path.** The reader divides the document into sections at each page where the numbering
 restarts, beginning at the page's first row (so each section keeps its own printed period).
@@ -66,7 +66,7 @@ reason. A section assigned to the wrong account can be moved from the Statements
 
 ## UC-BRINGIN-03 A file no reader reads
 
-**Status:** DONE - `tests/test_bring_in_not_read_in.py`.
+**Status:** DONE - `tests/ingest/test_bring_in_not_read_in.py`.
 
 **Main path.** The row says "Cannot be read in yet - no reader for this layout", prints the
 names found and a link to the masked shape (what a reader is written from), and offers no
@@ -75,7 +75,7 @@ written later reads it on the next rebuild without a re-upload.
 
 ## UC-BRINGIN-04 Identical bytes uploaded again
 
-**Status:** DONE - `tests/test_bring_in_same_bytes.py`.
+**Status:** DONE - `tests/cli/test_bring_in_same_bytes.py`.
 
 **Main path.** The upload lands nothing and the answer leads with "Already held - read in to
 <account> on <day> as <file>" or "Already kept, waiting for an account, as <file>"; a batch of
@@ -83,7 +83,7 @@ waiting twins is said once. A new file name for held bytes is still recorded aga
 
 ## UC-BRINGIN-05 A same-period twin with different bytes
 
-**Status:** DONE - `tests/test_bring_in_same_bytes.py`.
+**Status:** DONE - `tests/cli/test_bring_in_same_bytes.py`.
 
 **Main path.** Both files are kept as evidence. The row says a statement for the account
 covering the same days is already held, names it, and that reading this one in adds a second
@@ -91,7 +91,7 @@ witness and its own balances, nothing new.
 
 ## UC-BRINGIN-06 A mis-assigned statement is moved
 
-**Status:** DONE - `tests/test_statements_move.py`, `tests/test_artefact_page_after_a_move.py`.
+**Status:** DONE - `tests/pages/test_statements_move.py`, `tests/cli/test_artefact_page_after_a_move.py`.
 
 **Main path.** On the Statements page, the "Move it" fold beside "assigned to X" takes the right
 account and a tick; the rows follow; the answer says to rebuild from raw.
@@ -101,8 +101,8 @@ were decoded as JSON) - fixed and tested.
 
 ## UC-TRUST-01 Verify an account
 
-**Status:** DONE - `tests/test_agreement.py`, the `test_statement_listing_rule*.py` files,
-`tests/test_trust.py`.
+**Status:** DONE - `tests/pages/test_agreement.py`, the `test_statement_listing_rule*.py` files,
+`tests/verify/test_trust.py`.
 
 **Preconditions.** The account holds transactions and at least one known balance - a
 statement's closing balance, or a balance the owner stated.
@@ -123,7 +123,7 @@ transactions of that day is not a conflict.
 
 ## UC-TRUST-02 State a balance
 
-**Status:** DONE - `tests/test_account_page_known_balances.py` (believed name - verify).
+**Status:** DONE - `tests/verify/test_account_page_known_balances.py` (believed name - verify).
 
 **Main path.** The owner states a balance for a day on the account page (values shown); it
 becomes a known balance tested like a statement's. A stated balance is a point, never a
@@ -131,7 +131,7 @@ plateau.
 
 ## UC-TRUST-03 Lock in
 
-**Status:** DONE - `tests/test_protection.py`, `tests/test_protection_page.py`.
+**Status:** DONE - `tests/cli/test_protection.py`, `tests/cli/test_protection_page.py`.
 
 **Main path.** Only on the account page, with the transactions visible, and only over days
 shown to add up: the owner locks in to a date. A later change to the locked stretch is
@@ -139,8 +139,8 @@ reported loudly and never applied quietly.
 
 ## UC-LEDGER-01 Read an account
 
-**Status:** DONE - `tests/test_ledger_window.py`, `tests/test_ledger_running_balance.py`,
-`tests/test_ledger_row_folds.py`.
+**Status:** DONE - `tests/pages/test_ledger_window.py`, `tests/pages/test_ledger_running_balance.py`,
+`tests/read/test_ledger_row_folds.py`.
 
 **Main path.** The account page opens on a relative window (the last 30 days or 50
 transactions, whichever is wider; configurable, 60 as a variant) or a month. Each row shows
@@ -154,7 +154,7 @@ archived account's page draws its bars over its own life and says its close.
 
 ## UC-TODAY-01 See what is wanted and why
 
-**Status:** DONE - `tests/test_fetch_gaps.py`, `tests/test_today_page.py`.
+**Status:** DONE - `tests/read/test_fetch_gaps.py`, `tests/pages/test_today_page.py`.
 
 **Main path.** Today lists things to do with a control each; Bring in lists, account by
 account, the statements and exports wanted with the dates to ask for and why; the account
@@ -165,7 +165,7 @@ and no longer asked for.
 
 ## UC-VALUES-01 Show values
 
-**Status:** DONE - `tests/test_values_sitting.py`, `tests/test_get_routes_hold_no_stored_values.py`.
+**Status:** DONE - `tests/cli/test_values_sitting.py`, `tests/cli/test_get_routes_hold_no_stored_values.py`.
 
 **Main path.** Every GET is masked. A page's own "Show values" press renders it unmasked once,
 with no address of its own and marked not to be kept. "Show values on every page" starts a
@@ -175,7 +175,7 @@ unmasked rendering renders unmasked, served `no-store`, with a banner on every p
 
 ## UC-ACCOUNT-01 Declare, rename, archive, and state terms
 
-**Status:** DONE - `tests/test_archive_account.py`, `tests/test_account_about_edit.py`.
+**Status:** DONE - `tests/cli/test_archive_account.py`, `tests/pages/test_account_about_edit.py`.
 
 **Main path.** The owner declares an account (kind, label, parent, opened, closed) and its
 terms as dated windows (limits, rates), edits or removes them, and archives an account with a
@@ -185,7 +185,7 @@ that differs.
 
 ## UC-REBUILD-01 Rebuild from raw, and deploy
 
-**Status:** DONE - `tests/test_rebuild.py`, `tests/test_large_store_rebuild.py`; deploy is the
+**Status:** DONE - `tests/cli/test_rebuild.py`, `tests/ingest/test_large_store_rebuild.py`; deploy is the
 owner's (`docs/DEPLOY.md`).
 
 **Main path.** The derived layer is wiped and every raw artefact is replayed through the current
@@ -199,8 +199,8 @@ one.
 
 ## UC-ACTUAL-01 Push to Actual and audit
 
-**Status:** DONE (believed current - verify against `tests/test_actual_push.py`,
-`tests/test_actual_verdict.py`).
+**Status:** DONE (believed current - verify against `tests/cli/test_actual_push.py`,
+`tests/export/test_actual_verdict.py`).
 
 **Main path.** On a timetable the scheduler pushes obdi's rows to Actual; an audit afterwards
 compares and reports; "align" removes what Actual holds that obdi does not. Rows obdi
@@ -225,9 +225,11 @@ categories, and outliers; every proposal is a suggestion with its basis until co
 
 ## UC-RECUR-02 A purchase that is also a reclaimable expense
 
-**Status:** NOT YET - `docs/design/2026-10-commitments/plan.md`, worked example E; FR-RECUR-12.
+**Status:** PARTIAL - the main path is built (`tests/cli/test_receivables_pages.py`); one
+transfer closing several receivables that sum to it is NOT YET (a transfer closes one
+receivable, the older first: `tests/analysis/test_receivables.py`). FR-RECUR-12.
 
-**Intended path.** The owner buys a coffee while volunteering. On the ledger row he presses
+**Main path.** The owner buys a coffee while volunteering. On the ledger row he presses
 "reclaimable from …", names the organisation (the last one used is offered), and the row gains
 the label and a receivable for its amount in one press; its category stays "Dining out". The
 receivable is "owed to you" on Today once past the day he expects it. When the organisation's

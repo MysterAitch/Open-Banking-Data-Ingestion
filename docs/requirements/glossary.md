@@ -3,7 +3,7 @@
 The words the pages use, with what each means as the page uses it, and the words retired and
 why. The rule behind the list: a status word that needs explaining is jargon; a page verdict
 names what is compared, against what, in a plain sentence. Where a word is one of the owner's,
-that is said. The words live once in `src/obdi/standing_data.py` and `src/obdi/page_words.py`;
+that is said. The words live once in `src/obdi/verify/standing_data.py` and `src/obdi/core/page_words.py`;
 this list describes them and does not restate the code.
 
 ## Verdicts

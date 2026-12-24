@@ -96,6 +96,46 @@ and twenty forms) and the upload pages' entry points.
    accounts whose balance rests on nothing checked; the per-account list uses the trust bar.
    Twelve phone screens today.
 
+## Where the slices and loose ends stand (read against the code at 0.4.393, 2026-12-24)
+
+Read from the source and the tests, not from the live pages; nothing below was re-run. The
+sections above and the list below are left as written, and this says where each stands.
+
+Slices 2, 3, and 4 are built (0.4.339 to 0.4.343), with this residue:
+
+- Slice 2, point 1 and slice 3, point 2: the bank's name is not shown, because no institution is
+  recorded for an account. Presentation, once a source's stated name is carried.
+- Slice 2, point 7: the account page has more than five folds (About this account, Expected, and
+  Add by hand beside the five), and no test holds the count. Either the five is restated or the
+  folds are merged; the owner's to say.
+- Slice 3, point 5: `fetch_gaps` reads the listing rule for an account's own standing
+  (`tests/read/test_fetch_gaps_listing_rule.py`). A main account with Spaces is read by its
+  whole-account standing, which is built without the statement checks, so it can still ask for a
+  file the listing rule made unnecessary. A rule change, measured first.
+
+Of the loose ends below:
+
+- Done: the three stale things to do for an account read by its own standing (0.4.338, 0.4.342);
+  the age of "Confirm the balance for D" (`read/todo.py`, from the day named); the balance-only
+  account on Today ("Its balance is stated by hand."); the rebuild's pause said once above the
+  list; the two marked done in place.
+- Open, each a rule change to be measured first: a statement-only account never becomes "due"
+  (`statement_awaited` still needs a transaction after the last known balance); an aggregator
+  transaction whose id names a different feed payment is kept apart.
+- Open, waiting on the read-model trigger: the account page's first load reads every feed
+  artefact's payload (`tests/read/test_ledger_speed.py`, the faithful class).
+- Open, presentation: "rows" in the reports named by `page_words.ROWS_STILL_SAID_ON`; every
+  other page is held to "transaction" by the page walk.
+- Open, the owner's: "artefact" as a page word; whether to state a balance for the cash account
+  and the credit union loan.
+
+Of the roadmap at the end: "Everything known about an account" is built as the About this
+account fold and the edit page's list (0.4.353, 0.4.355), except what is not a rate, a limit, a
+date, or the parent - the issuer's name, the statement's period, and a provider's product name,
+currency, and identifiers are not shown (FR-READER-07). The Halifax to Lloyds capabilities are
+not built and wait for the first real document; by hand, the bind box (0.4.393) joins a new
+reference to a named account and a connection can be retired (0.4.392).
+
 ## Loose ends recorded so they are not lost
 
 Seen on the real store the first time the rebuilt Today was read there (0.4.337, 2026-10-06):
