@@ -21,15 +21,15 @@ import httpx
 import pytest
 
 from obdi.ingest.connections import ConnectionStore
-from obdi.pages.web import AuthorisationSession, ConnectionHandler, WebConfig
+from obdi.pages.web import AuthorisationSession, ConnectionHandler, Report, WebConfig
+from obdi.verify.statement_listing_measure import StatementListingReport
 from page_dom import Node, elements, parse
 from test_phone_layout import sync_api
 
 SCREEN = 800
-#: Measured 1.13 screens with the three text reports folded, and 6.60 with the same reports as
-#: one run of text (2026-12-24).
-#: The fourth report, statements by what they list, is drawn as a summary of its own and is not
-#: wired here; its own tests hold it.
+#: Measured 1.21 screens with all four folds closed (2026-12-24); the same three text reports as
+#: one run of text, with no fourth report, were 6.60 screens.
+#: A closed fold is one line whatever it holds, so the figure does not grow with the store.
 IDENTITY_HEALTH_SCREENS = 1.5
 LINES = 60
 #: The page's own heading asks whether a payment is counted twice; the first fold is what answers.
@@ -64,6 +64,7 @@ def every_report(tmp_path) -> str:
         tmp_path,
         identity_health_text=lambda: report("identity"),
         movement_completeness_text=lambda: report("movement"),
+        statement_listing_report=StatementListingReport,
         exact_rules_text=lambda: report("exact"),
     )
 
@@ -98,7 +99,15 @@ class TestEachReportIsAFold:
 
         named = [summary.text() for summary in elements(page, "summary")]
 
-        assert named == [COUNTS, "Movements", "Exact rules"]
+        assert named == [COUNTS, "Movements", "Statements by what they list", "Exact rules"]
+
+    def test_Page_WithEveryReportWired_ServesEveryFoldClosed(self, tmp_path):
+        page = parse(every_report(tmp_path))
+
+        folds = list(elements(page, "details"))
+
+        assert len(folds) == 4
+        assert not any("open" in fold.attrs for fold in folds)
 
     def test_Page_WithEveryReportWired_StillCarriesEveryLineOfEveryReport(self, tmp_path):
         page = every_report(tmp_path)
@@ -119,6 +128,44 @@ class TestEachReportIsAFold:
 
         assert "the store could not be read" in page.text()
         assert list(elements(page, "details")) == []
+
+
+class TestAFaultIsNeverBehindAClosedFold:
+    """Today sends the reader here when a report names a fault, so the fold that holds it is
+    open on arrival and its name says how many; a report with nothing to look at stays closed."""
+
+    def faulty(self, tmp_path, movement_faults: int | None) -> Node:
+        return parse(
+            served(
+                tmp_path,
+                identity_health_text=lambda: Report(report("identity"), 0),
+                movement_completeness_text=lambda: Report(report("movement"), movement_faults),
+                exact_rules_text=lambda: report("exact"),
+            )
+        )
+
+    def test_Fold_WhenItsReportNamesTwoFaults_IsOpenAndSaysTwoToLookAt(self, tmp_path):
+        folds = list(elements(self.faulty(tmp_path, 2), "details"))
+
+        assert [("open" in fold.attrs) for fold in folds] == [False, True, False]
+        assert [s.text() for s in elements(folds[1], "summary")] == ["Movements - 2 to look at"]
+
+    def test_Fold_WhenItsReportNamesOneFault_SaysOneToLookAt(self, tmp_path):
+        folds = list(elements(self.faulty(tmp_path, 1), "details"))
+
+        assert [s.text() for s in elements(folds[1], "summary")] == ["Movements - 1 to look at"]
+
+    def test_Fold_WhenItsReportNamesNoFault_IsClosedAndItsNameIsBare(self, tmp_path):
+        folds = list(elements(self.faulty(tmp_path, 0), "details"))
+
+        assert not any("open" in fold.attrs for fold in folds)
+        assert [s.text() for s in elements(folds[1], "summary")] == ["Movements"]
+
+    def test_Fold_WhenItsReportCannotCountFaults_IsClosedAndClaimsNothing(self, tmp_path):
+        folds = list(elements(self.faulty(tmp_path, None), "details"))
+
+        assert not any("open" in fold.attrs for fold in folds)
+        assert [s.text() for s in elements(folds[1], "summary")] == ["Movements"]
 
 
 class TestFitsAPhone:

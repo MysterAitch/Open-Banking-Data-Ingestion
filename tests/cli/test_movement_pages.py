@@ -182,7 +182,7 @@ class TestThePage:
         assert config.movement_completeness_text is not None
         assert (
             "Every transaction a source lists is held once"
-            in config.movement_completeness_text()
+            in config.movement_completeness_text().text
         )
 
     def test_Report_WhenMoreThanTwentyChainDaysDisagree_NamesTwentyAndCountsTheRest(self):

@@ -112,7 +112,7 @@ from .ingest.space_binding import UNBOUND, SpacesPress, space_states
 from .ingest.spaces import ArchiveNote
 from .ingest.store import Store, StoreIsNewer, request_meta_and_provenance
 from .ingest.valuations import Asset, AssetKind, record_observation
-from .pages.web import ExtendableAccount, WebConfig
+from .pages.web import ExtendableAccount, Report, WebConfig
 from .pages.web import serve as serve_web
 from .read.account_about import AccountAbout, facts_from_readings, read_about
 from .read.account_names import AccountsShown, accounts_shown
@@ -3047,19 +3047,26 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         with Store(db_path) as store:
             return undo(store, answer, flag, other)
 
-    def identity_health_text() -> str:
+    def identity_health_text() -> str | Report:
         from .ingest.identity_health import identity_health
 
         if (paused := paused_text()) is not None:
             return paused
         with Store(db_path) as store:
-            return identity_health(store).describe()
+            health = identity_health(store)
+            # The two faults the page is for: an identity two payments share,
+            # and a payment held by more transactions than the source reported.
+            # A payment with no transaction of its own is not counted: the report itself says
+            # that is proof of nothing either way.
+            faults = sum(shared.identities for shared in health.shared) + health.surplus
+            return Report(health.describe(), faults)
 
-    def movement_completeness_text() -> str:
+    def movement_completeness_text() -> str | Report:
         if (paused := paused_text()) is not None:
             return paused
         with Store(db_path) as store:
-            return movement_report(store).describe()
+            movements = movement_report(store)
+            return Report(movements.describe(), movements.faults)
 
     def exact_rules_text() -> str:
         from .verify.exact_rule_measure import exact_rule_report

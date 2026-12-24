@@ -504,4 +504,4 @@ class TestIdentityHealthCommand:
 
         assert config is not None, "the builder refused a store it should have accepted"
         assert config.identity_health_text is not None
-        assert config.identity_health_text() == expected
+        assert config.identity_health_text().text == expected

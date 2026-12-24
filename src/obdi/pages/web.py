@@ -529,6 +529,18 @@ def _asked(fields: Mapping[str, str], names: tuple[str, ...]) -> dict[str, str]:
     return {name: fields[name] for name in names if name in fields}
 
 
+@dataclass(frozen=True)
+class Report:
+    """A report as text, and how many faults it names.
+
+    The page that shows several reports folds each closed, and opens the one a fault is in.
+    `faults` is None for a report that measures and judges nothing, or that cannot say.
+    """
+
+    text: str
+    faults: int | None = None
+
+
 @dataclass
 class WebConfig:
     client_id: str
@@ -797,14 +809,14 @@ class WebConfig:
     balance_walk_text: Callable[[bool], str] | None = None
     #: Rows sharing an identity, and payments with no row of their own.
     #: Counts and account names only, by design of the report itself.
-    identity_health_text: Callable[[], str] | None = None
+    identity_health_text: Callable[[], str | Report] | None = None
     #: Whether every listed row is held once, every transfer leg has its partner,
     #: and the two sides of a chain agree. Shown on the identity health page.
-    movement_completeness_text: Callable[[], str] | None = None
+    movement_completeness_text: Callable[[], str | Report] | None = None
     #: How often each exact rule (the aggregator's own id, the settlement day) holds,
     #: counted from the landed artefacts; counts and account names only.
     #: Shown on the identity health page beside the movement checks.
-    exact_rules_text: Callable[[], str] | None = None
+    exact_rules_text: Callable[[], str | Report] | None = None
     #: Each statement tested by what it lists, set beside the account's standing
     #: (`statement_listing_measure`). Shown on the identity health page above the exact rules.
     statement_listing_report: Callable[[], StatementListingReport] | None = None
@@ -6024,13 +6036,24 @@ class ConnectionHandler(
                 500, error_page("Report failed", f"<p>{html.escape(str(exc))}</p>")
             )
             return
-        def fold(name: str, why: str, report: str) -> str:
+        def fold(name: str, why: str, report: str | Report) -> str:
             # A report is many lines of counts, so each is closed under the name of what it
             # counts: the page as served is the list of reports, and one is read by opening it.
+            # Today sends the reader here when a report names a fault,
+            # so that report's fold is open on arrival and its name says how many.
+            shown = report if isinstance(report, Report) else Report(report)
+            look = f" - {shown.faults} to look at" if shown.faults else ""
+            return folded(
+                f"{name}{look}",
+                f'{why}<pre class="scroll" style="white-space:pre-wrap">'
+                f"{self._named(shown.text)}</pre>",
+                opened=bool(shown.faults),
+            )
+
+        def folded(name: str, inside: str, *, opened: bool = False) -> str:
             return (
-                f'<div class="diag-detail"><details><summary>{name}</summary>{why}'
-                f'<pre class="scroll" style="white-space:pre-wrap">{self._named(report)}</pre>'
-                "</details></div>"
+                f'<div class="diag-detail"><details{" open" if opened else ""}>'
+                f"<summary>{name}</summary>{inside}</details></div>"
             )
 
         movement_section = (
@@ -6047,8 +6070,12 @@ class ConnectionHandler(
         listing_section = (
             ""
             if listing is None
-            else "<h3>Statements by what they list</h3>"
-            + statement_listing_html(listing, self._account_names())
+            # A measurement that changes no conclusion, and the one report that grows with
+            # every account, so it is closed like the others and counts nothing to look at.
+            else folded(
+                "Statements by what they list",
+                statement_listing_html(listing, self._account_names()),
+            )
         )
         exact_section = (
             ""
