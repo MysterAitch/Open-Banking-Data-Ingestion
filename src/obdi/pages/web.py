@@ -6024,16 +6024,24 @@ class ConnectionHandler(
                 500, error_page("Report failed", f"<p>{html.escape(str(exc))}</p>")
             )
             return
+        def fold(name: str, why: str, report: str) -> str:
+            # A report is many lines of counts, so each is closed under the name of what it
+            # counts: the page as served is the list of reports, and one is read by opening it.
+            return (
+                f'<div class="diag-detail"><details><summary>{name}</summary>{why}'
+                f'<pre class="scroll" style="white-space:pre-wrap">{self._named(report)}</pre>'
+                "</details></div>"
+            )
+
         movement_section = (
             ""
             if movement_hook is None
-            else (
-                "<h3>Movements</h3>"
+            else fold(
+                "Movements",
                 "<p>Balances cannot see a fault that nets to nil: two movements held as "
                 "one, a pair missing altogether, or a leg paired with the wrong partner. "
-                "These checks count the movements themselves on every day.</p>"
-                f'<pre class="scroll" style="white-space:pre-wrap">'
-                f"{self._named(movement)}</pre>"
+                "These checks count the movements themselves on every day.</p>",
+                movement,
             )
         )
         listing_section = (
@@ -6045,14 +6053,13 @@ class ConnectionHandler(
         exact_section = (
             ""
             if exact_hook is None
-            else (
-                "<h3>Exact rules</h3>"
+            else fold(
+                "Exact rules",
                 "<p>Two facts could replace guesswork in matching: an aggregator item's own "
                 "id is a feed item's own id, and the export lists a card payment on the day the "
                 "feed says it settled. These count how often each holds, read from the "
-                "landed artefacts and not from the stored rows.</p>"
-                f'<pre class="scroll" style="white-space:pre-wrap">'
-                f"{self._named(exact)}</pre>"
+                "landed artefacts and not from the stored rows.</p>",
+                exact,
             )
         )
         body = (
@@ -6063,8 +6070,7 @@ class ConnectionHandler(
             '<p class="muted">Counts and account names only - no amount, '
             "payee or description appears here, so this page can be shown "
             "to somebody who should not see the money.</p>"
-            f'<pre class="scroll" style="white-space:pre-wrap">'
-            f"{self._named(text)}</pre>"
+            + fold("Each source's count against the transactions held", "", text)
             + movement_section
             + listing_section
             + exact_section
