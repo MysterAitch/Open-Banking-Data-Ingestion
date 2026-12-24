@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 import threading
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from http.server import HTTPServer
 
 import httpx
@@ -63,6 +63,18 @@ def connection(name: str, *, expires_in: timedelta) -> Connection:
         refresh_token="r",
         consent_expires_at=(datetime.now(UTC) + expires_in).isoformat(),
     )
+
+
+def until_midday(days: int) -> timedelta:
+    """From now to midday on the day `days` calendar days ahead.
+
+    The page counts whole calendar days to the expiry's date.
+    A span of so many days and an hour lands on the following date for the last hour of every
+    day, and two tests that said "in 30 days" failed from 23:00 to midnight (met 2026-12-24).
+    """
+    now = datetime.now(UTC)
+    midday = datetime.combine(now.date() + timedelta(days=days), time(12), tzinfo=UTC)
+    return midday - now
 
 
 @pytest.fixture
@@ -377,7 +389,7 @@ class TestTheHomePageIsTheOverviewAndNothingElse:
 
 class TestConsentRowsSayWhenAndWeighReconnectByUrgency:
     def test_Row_WithAMonthLeft_ShowsTheExpiryDateAndOffersReconnectAsSecondary(self, serve):
-        span = timedelta(days=30, hours=1)
+        span = until_midday(30)
         expires = datetime.now(UTC) + span
         page = fetch(serve((connection("halifax", expires_in=span),)), "/connections")
 
@@ -386,7 +398,7 @@ class TestConsentRowsSayWhenAndWeighReconnectByUrgency:
         assert "Reconnect halifax" not in page
 
     def test_Row_AtTheFirstAlertRung_OffersReconnectAsPrimary(self, serve):
-        span = timedelta(days=FIRST_RUNG_DAYS, hours=1)
+        span = until_midday(FIRST_RUNG_DAYS)
         expires = datetime.now(UTC) + span
         page = fetch(serve((connection("halifax", expires_in=span),)), "/connections")
 
