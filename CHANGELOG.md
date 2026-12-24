@@ -26,6 +26,27 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.394] - 2026-12-24
+
+### Changed
+- **A transaction is called a transaction on every page but seven reports.** Pages said "rows",
+  the store's word, in sentences across 49 source files, the account page and Accounts among them.
+  The page walk now refuses the word anywhere but a named list of seven store-term reports,
+  which can only shrink. Text written down before this keeps the old word where it is shown: a
+  kept statement's masked shape and a lock's record of what changed.
+- **Identity health opens as a list of its four reports.** It was the longest page, 9.7 phone
+  screens over three invented accounts, and is 1.2 with each report closed under the name of
+  what it counts. A report that names a fault is served open and says how many, so a fault
+  Today points at is never behind a closed fold. Not yet read on the real store.
+
+### Maintenance
+- **Requirements: every file cited as evidence exists, and a guard keeps it so.** 138 of the 176
+  paths cited had stopped existing when the source was split into layers. Six rows marked not
+  yet built are corrected to done or partial, each with its test.
+- **Tests: three that failed by the clock.** Two consent tests failed in the last hour of every
+  day, and one masking test failed on days when a month sat at 60.00% along the axis; the
+  second would have failed this version's build.
+
 ## [0.4.393] - 2026-12-20
 
 ### Changed
