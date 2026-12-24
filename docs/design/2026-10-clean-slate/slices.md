@@ -124,8 +124,11 @@ Of the loose ends below:
   transaction whose id names a different feed payment is kept apart.
 - Open, waiting on the read-model trigger: the account page's first load reads every feed
   artefact's payload (`tests/read/test_ledger_speed.py`, the faithful class).
-- Open, presentation: "rows" in the reports named by `page_words.ROWS_STILL_SAID_ON`; every
-  other page is held to "transaction" by the page walk.
+- Open, presentation: "rows" in the seven reports named by `page_words.ROWS_STILL_SAID_ON`.
+  Every other page is held to "transaction" by the page walk, in the states its invented store
+  reaches. Text written down before the change keeps the old word wherever it is shown: a kept
+  statement's masked shape, a lock's record of what changed ("1 row gone"), a rebuild's summary,
+  and the reasons a Space fold or the matcher gives.
 - Open, the owner's: "artefact" as a page word; whether to state a balance for the cash account
   and the credit union loan.
 

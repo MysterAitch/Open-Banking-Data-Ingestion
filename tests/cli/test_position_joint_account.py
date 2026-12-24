@@ -14,6 +14,7 @@ The co-owner's name and the shares' money never reach a masked page.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -105,6 +106,9 @@ class TestAJointAccountInPosition:
     ):
         with served_shared(tmp_path, monkeypatch, 50) as (base, _):
             page = masked(base)
+        # A month's place on the shared axis is a percentage of its width and moves with the day:
+        # on 2026-12-24 August stood at `left:60.00%`, and that is not a figure of the account's.
+        page = re.sub(r"\d+\.\d+%", "", page)
 
         assert PARTNER not in page
         assert "500.00" not in page
