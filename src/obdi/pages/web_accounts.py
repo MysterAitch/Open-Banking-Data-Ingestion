@@ -502,13 +502,9 @@ def _account_row(record: AccountRecord, today: date) -> str:
 
 
 _FEEDLESS_NOTE = (
-    "<p>For an account obdi has no feed for, declare it, then open its ledger "
-    "to state its balance and type its transactions. Choose the kind "
-    f"<strong>{BALANCE_ONLY_KIND}</strong> if you would rather state its balance "
-    "now and then than itemise it: the change between two known balances is "
-    "then counted as it happened, instead of being reported as a failed check. "
-    "A mortgage or any loan is owed, so its balance is stated as a minus "
-    "figure.</p>"
+    "<p>For an account obdi has no feed for, such as a mortgage, a loan, or cash in a tin: "
+    "declare it, then open its ledger to state its balance and type its transactions. "
+    "The form says what each kind does.</p>"
 )
 
 
@@ -771,12 +767,15 @@ def _declare_known_section(known: KnownAccounts) -> str:
     one = len(waiting) == 1
     return (
         f"<h2>Held but not declared</h2><p>{plural(len(waiting), 'account')} obdi holds "
-        "transactions for, or has bound in the account map, with no record in the registry. "
-        f"Declaring {'it' if one else 'them'} changes no transaction and no figure: each is "
-        "declared "
-        "under its own name, with the label obdi already shows for it, and a kind only where "
-        "the structure says so, with the reason beside it.</p>"
-        f'<ul class="plain">{items}</ul>'
+        "transactions for, or has bound in the account map, with no record in the registry, "
+        "which is where a kind, a parent, and dates are kept. "
+        f"Declaring {'it' if one else 'them'} changes no transaction and no figure.</p>"
+        # The accounts are already listed above, each marked "not declared", so the second
+        # listing is folded: it is opened for the label and kind each would be given.
+        f"<details><summary>What each will be declared as ({len(waiting)})</summary>"
+        '<p class="muted">Each under its own name, with the label obdi already shows for it, '
+        "and a kind only where the structure says so.</p>"
+        f'<ul class="plain">{items}</ul></details>'
         '<form method="post" action="/declare-known">'
         + hidden
         + submit_button(
@@ -860,10 +859,7 @@ def accounts_page(
         return render_page(
             "Accounts",
             _verification_summary(known.accounts, today, standings)
-            + "<p>Every account obdi holds, declared or not. An account exists here by "
-            "holding transactions or by being bound in the account map; it is declared when "
-            "it has a record in the registry, which is where its kind, parent, and "
-            "dates are kept.</p>"
+            + "<p>Every account obdi holds, declared or not.</p>"
             + (f'<p class="warn">{html.escape(rebuilding)}</p>' if rebuilding else "")
             + (
                 _listing(known.accounts, today, standings)

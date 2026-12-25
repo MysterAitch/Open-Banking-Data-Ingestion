@@ -150,10 +150,22 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
 - The evidence paths the requirements cite are held to exist, and the six tests named to be
   defined. That a cited test asserts its requirement's own sentence was read for three rows
   only (FR-RECUR-01, EC-LEDGER-06, EC-LEDGER-09).
-- Sizes at 390 px over the invented corpus, not yet worked on: Position 4.2 screens and
-  Accounts 3.2. Declare an account was 3.5 and is 1.8 with its glossary of kinds and its
-  "add a window" fields folded (after 0.4.395, held by
-  `tests/pages/test_declare_account_scale.py`).
+- Sizes at 390 px over the invented corpus. Declare an account was 3.5 screens and is 1.8
+  with its glossary of kinds and its "add a window" fields folded (0.4.396, held by
+  `tests/pages/test_declare_account_scale.py`). Accounts was 3.2 and is 2.7 with its second
+  listing of undeclared accounts folded and two explanations said once (0.4.397, held less
+  the account cards by `tests/pages/test_accounts_page_scale.py`). Position was 4.2 and is
+  4.0 with what a left-out account means said once (0.4.397,
+  `tests/pages/test_position_page_scale.py`).
+- Position's remaining length is its content and, on the masked page, about three quarters of
+  a screen of chart controls (window buttons, what the chart is drawn from, and a second
+  "show values" button) for a chart the masked page does not draw. Folding them was
+  considered and not done: a window button is one press to a chart today and would become
+  two, which is the owner's trade to make. The paragraph on the provisional total was left
+  as it is, since its wording is held word for word by `tests/cli/test_position_page.py`.
+- An account card on Accounts says its verification in up to three sentences
+  (`standing_lines`, shared with other pages), and the cards are what grows with a household;
+  not looked at.
 
 Of the roadmap at the end: "Everything known about an account" is built as the About this
 account fold and the edit page's list (0.4.353, 0.4.355), except what is not a rate, a limit, a

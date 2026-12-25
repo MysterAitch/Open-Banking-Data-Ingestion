@@ -295,7 +295,8 @@ class TestWhatIsNotCounted:
         assert 'in credit <span class="mono nowrap">£269,359.87</span>' in headline
         assert "£270,248.75" not in headline.split("Provisional")[0]
         assert page.count("£269,359.87") >= 1
-        accounts = page.split("<h2>Counted accounts</h2>")[1].split("<h2>Left out")[0]
+        counted = page.split("<h2>Counted accounts</h2>")[1]
+        accounts = counted.split("Left out: no opening balance</h2>")[0]
         assert "£888.88" not in accounts and "£270,248.75" not in accounts
 
     def test_StatingABalanceForIt_MovesItIntoTheTotalAndRemovesTheHeading(self, lab):
@@ -518,13 +519,13 @@ def every_account_counted(store: Store) -> None:
 class TestWhatAnUncountedAccountHasMoved:
     def test_Post_ShowsTheMovementWordedSoItCannotBeReadAsABalance(self, lab):
         page = lab.show_values().text
-        card = page.split("<h2>Left out: no opening balance</h2>")[1].split("<h2>")[0]
+        card = page.split("Left out: no opening balance</h2>")[1].split("<h2>")[0]
 
         assert 'moved in <span class="mono nowrap">£888.88</span> since 2026-03-01' in card
         assert "in credit" not in card and "Balance" not in card
 
     def test_Get_MasksTheMovementToTheFixedTokenAndKeepsTheDate(self, lab):
-        card = lab.get().text.split("<h2>Left out: no opening balance</h2>")[1].split("<h2>")[0]
+        card = lab.get().text.split("Left out: no opening balance</h2>")[1].split("<h2>")[0]
 
         assert f'moved in <span class="mono nowrap">{MASKED_TOTAL}</span> since 2026-03-01' in card
 

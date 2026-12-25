@@ -26,6 +26,27 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.397] - 2026-12-25
+
+### Changed
+- **The Accounts page says each thing once.** The accounts waiting to be declared were listed
+  a second time above the button that declares them, although each is already carded above
+  with a "not declared" mark; that second list is now a closed fold that says what each will
+  be declared as. The page no longer explains the balance-only kind, which the declare form's
+  own glossary does, and it defines "declared" once. Less its account cards, the page with six
+  accounts waiting went from 2.7 phone screens to 1.8, and with all declared from 1.7 to 1.5.
+- **Position says what a left-out account means once.** The warning under the net worth is
+  one line that links to the section listing the account, which is where "in no balance,
+  subtotal, or net worth" is said. The note that values are masked is two sentences. On the
+  test household the page went from 4.5 screens to 4.4: the rest of its length is its content
+  and the chart's controls, which were not touched.
+
+### Fixed
+- **A total nothing can be counted for no longer counts nought of nought.** Position's "Owed"
+  read "cannot be made for any account, counting 0 of 0 accounts" for a household with no
+  card. It now says it applies to no account held, and a total that fails for every account
+  gives its reason once.
+
 ## [0.4.396] - 2026-12-25
 
 ### Changed

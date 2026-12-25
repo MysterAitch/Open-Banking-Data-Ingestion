@@ -193,6 +193,19 @@ class TestAnAccountWithNoKnownBalance:
         assert "Owed £250.00, counting 1 of 1 account." in totals
         assert "Free £880.00, counting 1 of 3 accounts. 2 left out" in totals
 
+    def test_Totals_WhenNoAccountCanBeCounted_SayTheReasonOnceAndNoCountOfNought(
+        self, tmp_path, monkeypatch
+    ):
+        with served(tmp_path, monkeypatch, confirm_salary=False) as (base, _):
+            totals = text_of(section(shown(base)).split("<details>")[0])
+
+        assert re.search(
+            r"Committed before the next income cannot be made for any of \d+ accounts: "
+            r"there is no next income to count to\.",
+            totals,
+        ), totals
+        assert "counting 0 of" not in totals
+
 
 class TestMasked:
     def test_Get_ShowsLabelsBasesCountsAndDatesAndNoAmount(self, confirmed):

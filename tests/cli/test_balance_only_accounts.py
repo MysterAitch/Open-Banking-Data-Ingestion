@@ -495,8 +495,9 @@ class TestThePages:
         edit = lab.get(f"/edit-account?ref={MORTGAGE}").text
 
         assert "For an account obdi has no feed for" in page
-        assert f"<strong>{BALANCE_ONLY_KIND}</strong>" in page
-        # Kind is a choice now, each kind said in a line; the mortgage already has this one.
+        assert "The form says what each kind does" in page
+        # The kind is explained once, on the form: a choice, each kind said in a line.
+        # The mortgage already has this one.
         assert f'<option value="{BALANCE_ONLY_KIND}" selected>' in edit
         assert "Tracked by the balances you state alone" in edit
 

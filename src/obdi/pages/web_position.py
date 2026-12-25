@@ -243,6 +243,11 @@ def _entitlement_card(view: Any) -> str:
     )
 
 
+#: The section that lists the accounts left out, and says what being left out means.
+#: The warning under the net worth links here and says neither.
+_LEFT_OUT_ID = "left-out"
+
+
 def _headline(view: Any, trust_lines: str = "") -> str:
     counted = (
         f"Counts {_plural(int(view.accounts_counted), 'account')} of "
@@ -284,10 +289,9 @@ def _headline(view: Any, trust_lines: str = "") -> str:
             "is not.</p>"
             '<p class="warn"><strong>'
             f"{_plural(uncounted, 'account')} {'is' if one else 'are'} not "
-            "counted</strong> because no opening balance is known for "
-            f"{'it' if one else 'them'}. {'It is' if one else 'They are'} "
-            "left out of the net worth, every balance, and every subtotal, and listed "
-            "below with where to state a balance.</p>"
+            "counted</strong>: no opening balance is known for "
+            f"{'it' if one else 'them'}. "
+            f'<a href="#{_LEFT_OUT_ID}">Where to state one</a>.</p>'
         )
     if int(view.foreign_observations):
         body += (
@@ -303,9 +307,16 @@ def _free_total(label: str, total: Any, what: str, *, word: str = "") -> str:
     """One total, the accounts it counts, and how many it leaves out. `word` names the figure
     ("owed", "free"); without one the total is said by the way it sits."""
     counted, of = int(total.counted), int(total.of)
+    if not of:
+        # Owed is counted over cards and held over the rest, so a household can have none.
+        return f"<li><strong>{_esc(label)}</strong> applies to no account held.</li>"
     if not counted:
-        figure = "cannot be made for any account"
-    elif word:
+        # Nothing is counted, so the reason is the whole of the line.
+        return (
+            f"<li><strong>{_esc(label)}</strong> cannot be made for any of "
+            f"{_plural(of, 'account')}: {_esc(what)}.</li>"
+        )
+    if word:
         # The label already names the figure; only a shortfall needs a word of its own.
         figure = _figure("short by" if total.direction == "out" else "", total.amount)
     else:
@@ -440,10 +451,8 @@ def _mode(unmasked: bool) -> str:
             '<p><a class="button" href="/position">Hide values</a></p>'
         )
     return (
-        '<p class="muted">Values are masked. Every figure here is a balance or a '
-        f"total, so each shows as {MASKED_TOTAL} whatever its size: the number of "
-        "digits in a total would say how much there is. Counts, dates, sources, "
-        "directions, and flags are real.</p>"
+        f'<p class="muted">Values are masked: every figure shows as {MASKED_TOTAL} whatever '
+        "its size. Counts, dates, sources, directions, and flags are real.</p>"
         '<form method="post" action="/position">'
         + submit_button("Show values")
         + "</form>"
@@ -1429,7 +1438,7 @@ def render_position(
         )
     if view.uncounted:
         body += (
-            "<h2>Left out: no opening balance</h2>"
+            f'<h2 id="{_LEFT_OUT_ID}">Left out: no opening balance</h2>'
             "<p>Their balances are unknown, which is not the same as nothing. They are in "
             "no balance, subtotal, or net worth. Open one to state a balance for a date; "
             "importing older statements later does not make it wrong.</p>"
