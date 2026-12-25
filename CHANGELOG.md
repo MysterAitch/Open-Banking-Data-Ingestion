@@ -26,6 +26,34 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.398] - 2026-12-25
+
+One change to a page; the rest is the suite and the build.
+
+### Fixed
+- **Today's month names no longer overprint between 353 and 359 px wide.** 0.4.397 left out
+  every other name below 352 px and was tested at 320 and 390 only; at 353 px two days of the
+  year still overlapped. The rule now applies below 360 px and is held on both sides of that
+  width and at four others.
+- **The weekly run of the suite at other dates runs again.** Its first step named the probe
+  at `tests/test_clock_travel_probe.py`, which moved to `tests/pages/` with the other tests
+  on 2026-10-07, so every leg stopped on a missing file and the suite was not run at another
+  date in the build from then until now (the workflow had already failed every week since
+  2026-08-17). A guard now refuses a workflow or script that names a test file that does not
+  exist.
+- **Three test files no longer depend on the day they run.** Run at other dates on the build
+  host, the whole suite failed in four files. The Recurring page's fixture holds a payment
+  dated 2026-07-03, and from July 2027 its summary would have gained "1 of them over a year
+  ago" and failed the build with no change; the account terms tests measured "ends within the
+  month" from the day they were loaded. Each now holds the clock to the day its answers were
+  written for.
+- **A test is told of a roomy disk, whatever the machine has.** Today reports a nearly full
+  data volume, and the volume a test's store sits on is the machine's: a laptop at 96% full
+  failed three page files that pass in the build, and the fourth file above failed only
+  because the build host's temporary volume had filled. The suite now fixes the reading, as
+  it already clears the machine's configuration; a server started as a separate process is
+  not reached.
+
 ## [0.4.397] - 2026-12-25
 
 ### Changed

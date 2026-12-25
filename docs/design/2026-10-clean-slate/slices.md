@@ -140,13 +140,26 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   resolves, since the announcement's text is kept with its key.
 - The month names above the bars: from 0.4.395 the first, partial month is named only when
   28 of its days are in the window, so on most days the left edge carries no name. At 320 px
-  Today's twelve names were wider than the axis; from 0.4.397 every other one is left out
-  below 22rem (`tests/pages/test_month_axis_fits.py`). The strips on the account and Bring in
+  Today's twelve names were wider than the axis; every other one is left out below 360 px
+  (0.4.397 set that at 352 px, where two days of the year still overlapped at 353; 0.4.398
+  moved it, held by `tests/pages/test_month_axis_fits.py` at eight widths). The strips on the account and Bring in
   pages, which name every other month at every width, were not measured at 320 px.
-- Tests that depend on the day: the run with the clock a day ahead covered read, pages, cli,
-  analysis, export, and verify. Not covered: core and ingest; a day at a month's or a year's
-  end; and `tests/cli/test_phone_layout.py`, whose 42 tests could not start their server in
-  that run.
+- Tests that depend on the day: the whole suite was run on the build host (2026-12-25) a day
+  ahead, at 2026-12-31, 2027-01-01, 2027-02-28, and 2027-03-01, and on the weekly workflow's
+  legs of a month, a quarter, a year, ten years, and the leap day of 2028. Four files failed
+  and are held from 0.4.398. Not run: the workflow's legs for the last hour of a year, the two
+  clock changes, and a month's end before a short month, which were stopped when the host's
+  temporary volume filled; and the repaired files were re-run at those dates on the laptop
+  only, not as a whole suite. The weekly workflow itself has not been seen to pass since
+  2026-08-12: its next scheduled run is the first that can.
+- Two budgets in `tests/ingest/test_bring_in_scale.py` fail on the laptop and on the build host
+  (3.31 screens against 3.15, 3.92 against 3.8) and pass in the build. It is not the disk;
+  font metrics are suspected and not shown.
+- On the build host five scale tests fail for that machine's default font
+  (`tests/pages/test_account_page_scale.py`, `test_connections_position_scale.py`).
+- A test server started as a separate process (`tests/cli/test_phone_layout.py`'s corpus)
+  outlives its run on Linux: each whole-suite run on the build host left two or three alive.
+  Not looked into.
 - A timing printed to two decimal places on a diagnostic page varies by run and has the shape
   of a figure, so it could meet a test that a figure is absent.
 - The evidence paths the requirements cite are held to exist, and the six tests named to be

@@ -32,13 +32,15 @@ figure (19.9, 27.4, 22.9, 4321.00) must be absent from a page served masked.
 
 from __future__ import annotations
 
-from contextlib import AbstractContextManager
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 
 import httpx
 import pytest
 
+from held_day import held_to
 from obdi.core.models import RawArtefact, SourceTier, Transaction, TransactionStatus
 from obdi.ingest.accounts import AccountRecord, AccountRef, LimitWindow, RateWindow
 from obdi.ingest.identity import artefact_digest, content_key
@@ -205,10 +207,19 @@ def build(store: Store) -> None:
     )
 
 
-def serve(root: Path) -> AbstractContextManager[str]:
+@contextmanager
+def serve(root: Path) -> Iterator[str]:
     """The household, served: each test module holds one server for all its tests, and sets the
-    environment the application reads on every request (`environment_for`)."""
-    return served_store(root, build, bound=[MAIN])
+    environment the application reads on every request (`environment_for`).
+
+    The clock is held to `TODAY` for as long as the household is served.
+    Every window here is so many days from the day this module was loaded, and the application
+    reads the clock on each request, so a run that crosses midnight, or one made at another date
+    (`conftest_timetravel`), would otherwise be asked about a day the answers were not written
+    for: under a month's travel "ends within the month" had already ended.
+    """
+    with held_to(TODAY), served_store(root, build, bound=[MAIN]) as address:
+        yield address
 
 
 def set_environment(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:

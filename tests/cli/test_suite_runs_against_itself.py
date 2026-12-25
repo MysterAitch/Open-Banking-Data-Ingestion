@@ -98,5 +98,36 @@ class TestTheEnvironmentATestSees:
         )
 
 
+class TestTheDiskATestSees:
+    """How full the machine's disk is, which a page reports as something to look at.
+
+    A laptop at 96% full made five page tests fail that pass in the build, and a build host
+    whose temporary volume filled during a morning of runs turned Today's verdict to a warning
+    in a test of a household with nothing wrong (2026-12-25).
+    """
+
+    def test_ATest_IsToldOfARoomyVolume_HoweverFullTheMachineIs(self, tmp_path):
+        import shutil
+
+        from obdi.read.alerts import DISK_RUNGS, disk_finding
+
+        usage = shutil.disk_usage(tmp_path)
+
+        assert usage.used / usage.total * 100 < min(DISK_RUNGS)
+        assert disk_finding(tmp_path) is None
+
+    def test_ATestThatSetsItsOwnReading_GetsThatReading(self, tmp_path, monkeypatch):
+        import shutil
+
+        from obdi.read.alerts import disk_finding
+
+        full = type("Usage", (), {"total": 100, "used": 96, "free": 4})()
+        monkeypatch.setattr(shutil, "disk_usage", lambda path: full)
+
+        finding = disk_finding(tmp_path)
+
+        assert finding is not None and "96%" in finding.message
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

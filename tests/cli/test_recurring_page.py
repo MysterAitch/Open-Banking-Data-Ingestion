@@ -16,6 +16,7 @@ from datetime import UTC, date, datetime, timedelta
 import httpx
 import pytest
 
+from held_day import held_to
 from landing import import_file
 from obdi.analysis.recurring import (
     DATED_MADE,
@@ -58,14 +59,17 @@ def served(tmp_path, monkeypatch):
         ],
     )
     db = tmp_path / "store.sqlite3"
-    with Store(db) as store:
-        import_file(store, csv, account_id=ACCOUNT)
-    environment(monkeypatch, tmp_path)
-    config = build_web_config(db)
-    assert config is not None
-    base, stop = serve_config(config)
-    yield base
-    stop()
+    # The payments are dated, and the page counts a series that stopped over a year ago apart:
+    # from 2027-07-04 the summary would gain "1 of them over a year ago" with no change here.
+    with held_to(TODAY):
+        with Store(db) as store:
+            import_file(store, csv, account_id=ACCOUNT)
+        environment(monkeypatch, tmp_path)
+        config = build_web_config(db)
+        assert config is not None
+        base, stop = serve_config(config)
+        yield base
+        stop()
 
 
 @pytest.fixture

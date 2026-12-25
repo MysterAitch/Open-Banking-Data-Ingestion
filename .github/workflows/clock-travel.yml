@@ -86,7 +86,7 @@ jobs:
         env:
           OBDI_TRAVEL_DAYS: ${{ matrix.days }}
           OBDI_TRAVEL_TO: ${{ matrix.to }}
-        run: python -m pytest -q -p conftest_timetravel tests/test_clock_travel_probe.py
+        run: python -m pytest -q -p conftest_timetravel tests/pages/test_clock_travel_probe.py
 
       - name: Run the suite at ${{ matrix.label }}
         env:

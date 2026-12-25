@@ -36,6 +36,11 @@ DAYS = [
     for month in range(1, 13)
     for day in (1, 15, calendar.monthrange(2026, month)[1])
 ]
+#: Either side of the width at which the stylesheet changes what is shown (359 and 360), and
+#: other widths between 320 and 390.
+#: The rule first changed at 352 px and was held at 320 and 390 only: at 353 px two days of
+#: the year still overlapped (2026-05-01 and 2026-11-01), which these widths found.
+BETWEEN = (340, 353, 359, 360, 375, 384)
 SHOWN = """() => [...document.querySelectorAll('.axis > span')]
   .filter(s => s.getClientRects().length > 0)
   .map(s => { const r = s.getBoundingClientRect(); return [s.textContent, r.left, r.right]; })"""
@@ -67,6 +72,12 @@ class TestOnEveryDayOfAYear:
 
         assert overlapping(labels) == []
         assert [name for name, _, _ in labels] == [name for name, _ in month_marks(day)]
+
+    @pytest.mark.parametrize("width", BETWEEN)
+    def test_Axis_AtTheWidthsBetween_ShowsNoNamesThatOverlap(
+        self, browser: Any, day: date, width: int  # noqa: F811
+    ):
+        assert overlapping(shown_at(browser, day, width)) == []
 
 
 def test_Axis_At320Pixels_ANameNotShownTakesNoRoom(browser: Any):  # noqa: F811

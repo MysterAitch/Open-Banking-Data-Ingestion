@@ -68,7 +68,7 @@ GUARDS: frozenset[str] = frozenset(
         "migrations_are_reachable", "schema_version_gate",
         "times_on_the_owners_clock", "handler_faults", "requirements_cite_real_files",
         "release_gate_finds_tests", "positions_are_not_money_shaped",
-        "masked_money_is_nines",
+        "masked_money_is_nines", "workflows_name_real_tests",
     }
 )
 
@@ -303,6 +303,29 @@ def _test_servers_stop_promptly() -> Iterator[None]:
         yield
     finally:
         BaseServer.serve_forever = real  # type: ignore[method-assign]
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _a_roomy_disk_whatever_the_machine_has() -> Iterator[None]:
+    """Tell every test that the volume it sits on is half full.
+
+    A page reports a nearly full data volume as something to look at (`alerts.disk_finding`),
+    and the volume a test's store sits on is the machine's. A laptop at 96% full made five page
+    tests fail that pass in the build, and a build host whose temporary volume filled during a
+    morning of runs turned Today's verdict to a warning in a test of a household with nothing
+    wrong (2026-12-25).
+    Set for the session, so a server a module starts before its first test is told the same.
+    A test about the reading sets its own, which replaces this one for that test.
+    A server started as a separate process is not reached and still reads the machine.
+    """
+    import shutil
+    from collections import namedtuple
+
+    usage = namedtuple("usage", "total used free")
+    roomy = usage(total=2**40, used=2**39, free=2**39)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(shutil, "disk_usage", lambda path: roomy)
+        yield
 
 
 @pytest.fixture(autouse=True)
