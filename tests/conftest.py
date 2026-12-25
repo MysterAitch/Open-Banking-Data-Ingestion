@@ -67,6 +67,7 @@ GUARDS: frozenset[str] = frozenset(
         "every_page_is_reachable", "deep_links", "page_structure", "namespaces",
         "migrations_are_reachable", "schema_version_gate",
         "times_on_the_owners_clock", "handler_faults", "requirements_cite_real_files",
+        "release_gate_finds_tests",
     }
 )
 

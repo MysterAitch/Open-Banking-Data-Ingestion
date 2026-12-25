@@ -88,7 +88,12 @@ if [ "${OBDI_RELEASE_SUITE:-changed}" = "full" ] || [ -z "$LAST_TAG" ]; then
   run_gate "$PY" -m pytest -q -n "${OBDI_TEST_WORKERS:-6}"
   run_gate bash -c 'cd applier && node --test'
 else
-  mapfile -t CHANGED_TESTS < <(git diff --name-only --diff-filter=d "$LAST_TAG" HEAD -- 'tests/test_*.py')
+  # The pattern reaches every layer directory under tests.
+  # It read 'tests/test_*.py' after the tests had moved into layer directories, matched
+  # nothing, and for two months this gate ran no test and said so as if nothing had changed
+  # (measured 2026-12-24: 0 files where this pattern finds 71).
+  # `tests/core/test_release_gate_finds_tests.py` holds the pattern to the tree.
+  mapfile -t CHANGED_TESTS < <(git diff --name-only --diff-filter=d "$LAST_TAG" HEAD -- ':(glob)tests/**/test_*.py')
   if [ "${#CHANGED_TESTS[@]}" -gt 0 ]; then
     say "${#CHANGED_TESTS[@]} test file(s) changed since $LAST_TAG"
     run_gate "$PY" -m pytest -q -n "${OBDI_TEST_WORKERS:-6}" "${CHANGED_TESTS[@]}"
