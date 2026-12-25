@@ -69,6 +69,7 @@ GUARDS: frozenset[str] = frozenset(
         "times_on_the_owners_clock", "handler_faults", "requirements_cite_real_files",
         "release_gate_finds_tests", "positions_are_not_money_shaped",
         "masked_money_is_nines", "workflows_name_real_tests", "scheduled_runs_gate",
+        "release_waits_through_a_failed_poll",
     }
 )
 

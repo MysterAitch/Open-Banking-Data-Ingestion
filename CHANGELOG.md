@@ -26,6 +26,24 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.402] - 2026-12-25
+
+One change to a page; the rest is the release script.
+
+### Fixed
+- **Today's month names fit phones up to 384 px wide whatever the typeface.** 0.4.398 left
+  out every other name below 360 px, measured in the laptop's typeface alone. The first run
+  of the suite with a browser on a Linux runner, whose default typeface is wider, found all
+  twelve overprinting at 360 px on every day of the year and at 375 px on two. Every other
+  name is now left out up to 384 px; from 385 px all twelve show, as before. Measured again
+  on the laptop only: the runner's verdict on this version is its next run.
+- **The release script's wait for a build survives a question GitHub does not answer.**
+  Releasing 0.4.401, one status poll met a network timeout and the script ended there, with
+  the tag already pushed; the build went on to succeed and the release was finished by
+  hand. A poll that cannot be answered says nothing about the build, so it is now waited
+  through like a build still running, inside the same fifteen-minute limit. A build that
+  concludes in failure still stops the script on that poll.
+
 ## [0.4.401] - 2026-12-25
 
 No change to what the application does: this release is the release script and the suite.

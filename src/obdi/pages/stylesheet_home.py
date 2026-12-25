@@ -74,7 +74,7 @@ HOME_STYLES = """
  .axis { position: relative; display: block; height: 1.25rem; font: var(--text-xs)/1 var(--sans); color: var(--ink-2); }
  .axis > span { position: absolute; top: 0; bottom: 0; display: flex; align-items: center;
          padding-left: 3px; border-left: var(--rule-weight) solid var(--rule); }
- @media (max-width: 22.45rem) { .axis > .alt { display: none; } }
+ @media (max-width: 24rem) { .axis > .alt { display: none; } }
  .bar { position: relative; display: block; height: .75rem; }
  .bar::before { content: ""; position: absolute; left: 0; right: 0; top: 50%;
          border-top: var(--rule-weight) solid var(--edge); }

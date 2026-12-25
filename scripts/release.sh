@@ -118,10 +118,18 @@ git push origin main
 await_run() { # $1 = branch/ref name shown by gh
   local ref="$1" state="" i=0
   while [ $i -lt $POLL_LIMIT ]; do
-    state=$(gh run list --branch "$ref" --limit 5 \
+    # A poll that cannot be answered says nothing about the build, so it is waited through
+    # like a build still running, inside the same limit. On 2026-12-25 one TLS timeout eight
+    # polls in ended this script with the tag already pushed; the build then succeeded and
+    # the release was finished by hand.
+    if ! state=$(gh run list --branch "$ref" --limit 5 \
       --json headSha,status,conclusion \
       --jq ".[] | select(.headSha == \"$SHA\") | \"\(.status) \(.conclusion // \"-\")\"" \
-      | head -1)
+      | head -1); then
+      say "  $ref build could not be asked ($((i * POLL_SECONDS))s); asking again"
+      i=$((i + 1)); sleep $POLL_SECONDS
+      continue
+    fi
     if [ "${state%% *}" = "completed" ]; then
       [ "${state##* }" = "success" ] || fail "$ref build for ${SHA:0:9} concluded: ${state##* }"
       say "$ref build: success"

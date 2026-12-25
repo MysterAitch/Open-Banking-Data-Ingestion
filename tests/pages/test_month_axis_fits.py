@@ -36,11 +36,14 @@ DAYS = [
     for month in range(1, 13)
     for day in (1, 15, calendar.monthrange(2026, month)[1])
 ]
-#: Either side of the width at which the stylesheet changes what is shown (359 and 360), and
+#: Either side of the width at which the stylesheet changes what is shown (384 and 385), and
 #: other widths between 320 and 390.
 #: The rule first changed at 352 px and was held at 320 and 390 only: at 353 px two days of
-#: the year still overlapped (2026-05-01 and 2026-11-01), which these widths found.
-BETWEEN = (340, 353, 359, 360, 375, 384)
+#: the year still overlapped (2026-05-01 and 2026-11-01), which these widths found. It then
+#: changed at 360 px, which fitted this project's Windows typeface and not a wider one: on a
+#: Linux runner's default all twelve names overlapped at 360 px on every day and at 375 px
+#: on two (2026-12-25), and fitted from 384 px.
+BETWEEN = (340, 353, 360, 375, 384, 385)
 SHOWN = """() => [...document.querySelectorAll('.axis > span')]
   .filter(s => s.getClientRects().length > 0)
   .map(s => { const r = s.getBoundingClientRect(); return [s.textContent, r.left, r.right]; })"""

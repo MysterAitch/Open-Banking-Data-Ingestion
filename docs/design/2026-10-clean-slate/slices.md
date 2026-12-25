@@ -140,9 +140,10 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   resolves, since the announcement's text is kept with its key.
 - The month names above the bars: from 0.4.395 the first, partial month is named only when
   28 of its days are in the window, so on most days the left edge carries no name. At 320 px
-  Today's twelve names were wider than the axis; every other one is left out below 360 px
+  Today's twelve names were wider than the axis; every other one is left out up to 384 px
   (0.4.397 set that at 352 px, where two days of the year still overlapped at 353; 0.4.398
-  moved it, held by `tests/pages/test_month_axis_fits.py` at eight widths). The strips on the account and Bring in
+  moved it to 360, which a wider typeface on a Linux runner still overflowed at 360 and 375;
+  0.4.402 moved it to 384, held by `tests/pages/test_month_axis_fits.py` at eight widths). The strips on the account and Bring in
   pages, which name every other month at every width, were not measured at 320 px.
 - Tests that depend on the day: the whole suite was run on the build host (2026-12-25) a day
   ahead, at 2026-12-31, 2027-01-01, 2027-02-28, and 2027-03-01, and on the weekly workflow's
@@ -164,7 +165,12 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   none of those and the build host five, so the runner's fonts move the page heights the
   budgets were measured with; gating on it now would refuse every release. What would make
   it a gate: one typeface the tests install and the pages are measured in, on every machine.
-  Not done. From 0.4.401 the job names each failure, where the first run showed four.
+  Not done. From 0.4.401 the job names each failure, where the first run showed four. Its
+  second run (51783049147, on 0.4.401), 67 failed again, by file: 38 month-axis (all at 360
+  and 375 px; the switch moved to 384 px in 0.4.402 for it), 7 Actual page layout, 6 account
+  page scale, 4 Recurring phone layout, 3 Bring in scale, 2 each This month, Entities, and
+  the phone-layout sweep, 1 each accessibility, Coverage phone, and Connections/Position
+  scale. Only the month-axis ones were looked at.
 - The two budgets in `tests/ingest/test_bring_in_scale.py` that were red wherever they ran
   were the calendar: the page lists one statement wanted for each month since an account's
   last, so over the same household it grew past its budget in early November 2026 with no
