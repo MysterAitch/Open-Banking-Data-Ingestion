@@ -170,7 +170,9 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   and 375 px; the switch moved to 384 px in 0.4.402 for it), 7 Actual page layout, 6 account
   page scale, 4 Recurring phone layout, 3 Bring in scale, 2 each This month, Entities, and
   the phone-layout sweep, 1 each accessibility, Coverage phone, and Connections/Position
-  scale. Only the month-axis ones were looked at.
+  scale. Only the month-axis ones were looked at. Its third run (51788080737, on 0.4.402):
+  29 failed, 12,402 passed; the month-axis file passes there at every width, and the other
+  29 are the same ten files.
 - The two budgets in `tests/ingest/test_bring_in_scale.py` that were red wherever they ran
   were the calendar: the page lists one statement wanted for each month since an account's
   last, so over the same household it grew past its budget in early November 2026 with no
