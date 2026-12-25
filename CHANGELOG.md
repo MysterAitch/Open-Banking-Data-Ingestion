@@ -26,6 +26,20 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.396] - 2026-12-25
+
+### Changed
+- **The form that declares or edits an account is half the length.** It was 3.5 phone screens,
+  most of it a line of explanation for each of eleven kinds and five fields to add a rate or a
+  limit that most accounts never have. Each is now a closed fold named for what it holds, and
+  the form is 1.8 screens; nothing is removed and what an account has declared stays in sight.
+
+### Maintenance
+- **Masking: an amount on a page served masked is held to be a placeholder.** A masked digit
+  is always written 9, so a guard walks every page and refuses an amount with any other digit;
+  the walk that compares against stored values could not catch a total a page computes.
+- **Requirements: a test named as evidence must exist**, as a cited file already had to.
+
 ## [0.4.395] - 2026-12-25
 
 ### Fixed
