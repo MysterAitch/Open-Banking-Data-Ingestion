@@ -26,6 +26,28 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.395] - 2026-12-25
+
+### Fixed
+- **The first two month names above the bars no longer print over each other.** On Today "Dec"
+  sat under "Jan" at the left edge for most days of every month, because the first month was
+  named with only six days of room. It is now named only where its name clears the next one
+  (28 days, measured from a 26.7 px name on a phone's 358 px axis). At 320 px the twelve names
+  still crowd each other.
+
+### Maintenance
+- **A bar's place is written to one decimal place.** Written to two, it had the shape of a
+  money figure and moved with the date, so tests that search a masked page for a figure failed
+  on the days the two coincided: one on the 24th, three more due on the 26th. A guard refuses
+  a two-decimal number in any style attribute.
+- **Tests: four files hold the clock to their own day.** The 0.4.394 build straddled midnight
+  and failed five tests that passed an hour before and on the re-run.
+- **Release: the changed-tests gate runs tests again.** Its pattern still named the flat test
+  folder from before the split into layers, so it had matched no file since; a guard now holds
+  the pattern to the tree.
+- **Requirements: the "other account" mark on Recurring is held by a page test**, found
+  missing when auditing the rows marked done in 0.4.394.
+
 ## [0.4.394] - 2026-12-24
 
 ### Changed
