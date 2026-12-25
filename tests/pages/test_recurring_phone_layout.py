@@ -146,7 +146,10 @@ def _series(index: int) -> Series:
 
 @pytest.fixture(scope="module")
 def served() -> Iterator[str]:
-    findings = RecurringFindings([_series(i) for i in range(30)], TODAY)
+    yield from _serving(RecurringFindings([_series(i) for i in range(30)], TODAY))
+
+
+def _serving(findings: RecurringFindings) -> Iterator[str]:
     config = WebConfig(
         client_id="c",
         client_secret="tlcs_live_abcdefghij1234567890",
@@ -196,6 +199,33 @@ def _measure(
         page.screenshot(path=str(Path(shots) / f"recurring-{label}.png"), full_page=True)
     context.close()
     return int(height), int(overflow)
+
+
+#: An account's reference as long as a real one: a bank, a product, and whose it is.
+LONG_REF = "nationwide-flexdirect-joint-account"
+
+
+@pytest.fixture(scope="module")
+def served_transfer() -> Iterator[str]:
+    series = replace(_series(0), is_transfer=True, other_account=LONG_REF)
+    yield from _serving(RecurringFindings([series], TODAY))
+
+
+class TestAMarkLongerThanTheRow:
+    def test_RecurringPage_At320WithTextAtTwoHundredPercent_WrapsATransferMarkNamingALongAccount(
+        self, browser, served_transfer
+    ):
+        """A mark that could not break was as wide as its words: "transfer to" and a reference
+        of this length came to 379 px in a 320 px page with the text enlarged."""
+        page = browser.new_page(viewport={"width": 320, "height": PHONE_HEIGHT})
+        try:
+            page.goto(f"{served_transfer}/recurring")
+            page.add_style_tag(content="html { font-size: 200%; }")
+            assert LONG_REF in page.locator(".recur-how .pill").first.inner_text()
+            overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
+            assert overflow <= 0, overflow
+        finally:
+            page.close()
 
 
 class TestThirtySeriesOnAPhone:

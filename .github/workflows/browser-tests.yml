@@ -30,8 +30,14 @@ jobs:
 
       # A page's height and a label's width depend on the typeface, and the pages name a
       # system one. Which this machine gives is printed, so a failure can be read against it.
+      # One question per name: a second name on the line is read as a property to print, and
+      # the step then printed an empty answer for both.
       - name: Say which typeface this machine measures in
-        run: fc-match --format '%{family} (%{file})\n' system-ui sans-serif
+        run: |
+          for name in system-ui sans-serif serif; do
+            printf '%s: ' "$name"
+            fc-match --format '%{family} (%{file})\n' "$name"
+          done
 
       # The suite's result is kept and not acted on until the skips have been read: a run in
       # which the browser failed to start skips every test this job exists for and is green.

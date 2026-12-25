@@ -219,13 +219,16 @@ SHARED_STYLES = """
  }
  /* A link that is not a button but is still a thumb-sized target. The hit
     area is a pseudo-element, so the link adds nothing to its line's height
-    and a paragraph ending in one is no taller than the lines above it. */
+    and a paragraph ending in one is no taller than the lines above it.
+    The floor is stated because the inset alone reaches a tap's height only
+    above and below a tall enough line, and a line's height is the typeface's:
+    45px over the 21px line of one system face, 42px over the 18px of another. */
  .linklist { list-style: none; margin: 0; padding: 0; }
  a.tap { position: relative; font-family: var(--sans); font-size: var(--text-md); font-weight: 600; }
- a.tap::after { content: ""; position: absolute; inset: -.75rem -.5rem; }
+ a.tap::after { content: ""; position: absolute; inset: -.75rem -.5rem; min-height: var(--hit); }
  /* Every other link in the page gets the same reach, for the same reason. */
  main a:not(.button):not(.tap) { position: relative; }
- main a:not(.button):not(.tap)::after { content: ""; position: absolute; inset: -.75rem -.5rem; }
+ main a:not(.button):not(.tap)::after { content: ""; position: absolute; inset: -.75rem -.5rem; min-height: var(--hit); }
  a.tap.nowrap { white-space: normal; }
  .overview h2 { margin: var(--s5) 0 var(--s2); }
  /* The Overview: what needs a person is the heaviest thing on the page, and a

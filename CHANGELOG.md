@@ -26,6 +26,39 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.404] - 2026-12-25
+
+Three things on a page that depended on the typeface or could not wrap, found by reading
+the 29 browser tests that fail on the hosted runner and pass on the laptop.
+
+### Fixed
+- A window chip (the buttons that choose a chart's or a list's window) could be no narrower
+  than its longest word, so with text enlarged on a 320 px phone an account page was wider
+  than the screen: 331 px on a machine with a wider system typeface, where the laptop's
+  just fitted. A chip now has a stated minimum width, takes a row of its own when two no
+  longer fit, and breaks a word only when the word alone is wider than the row. Pages at
+  ordinary text size are laid out as they were at 320, 353, 390, and 430 px. Two simpler
+  rules kept the page's width and were worse to read; they are named beside the rule and
+  the test fails on both.
+- A link's hit area was its line of text plus a fixed reach above and below, which is 45 px
+  over one typeface's line and 42 px over another's. The area now has a floor of 44 px
+  whatever the line. The test that checks it had worked the height out from the same
+  assumption and now measures the area.
+- A transfer mark on Recurring was set never to wrap, so a mark naming an account with a
+  long reference made the page 379 px wide at 320 px with text at 200%. It wraps when it
+  is wider than its row and not otherwise.
+
+### Corrected
+- 0.4.403 said the browser workflow "prints which typeface its machine measures pages in".
+  In its one run it printed an empty answer: two names in one call are read as a name and a
+  property. It asks one name at a time.
+
+### Not done
+- Of the 29, eight are fixed here and none is proven on the runner until the workflow is
+  run again. Thirteen are page-height budgets measured in one typeface, one is a wrapped
+  link on Position, and seven on the Actual page are not understood; the record in
+  `docs/design/2026-10-clean-slate/slices.md` lists them.
+
 ## [0.4.403] - 2026-12-25
 
 No change to what the application does: this release is the build's records.

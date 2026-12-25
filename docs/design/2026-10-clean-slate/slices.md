@@ -177,6 +177,31 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   of the 29 are a page scrolling sideways and name a month and the window chips, which may
   be the same family. From 0.4.403 the job prints the typeface it measures in. Next: read
   the 29 by assertion against that, before calling any of them the machine.
+  Read (0.4.404). The typeface step printed an empty answer in its one run (51791755149: two
+  names in one `fc-match` call), so the runner's face is still not known; it asks one name
+  at a time now. The 29 were instead run on the laptop with every page set in a wider face
+  (Verdana, by a scratch pytest plugin that is not in the tree): 21 of the 29 fail there
+  too. By kind:
+  - 4, an account page 331 px wide at 320 px with text at 200%: a window chip no narrower
+    than its longest word. Fixed; held on any machine by the same page at 235%.
+  - 4, the "Owed" link's reach 42 px: the hit area was the line plus an inset and a line's
+    height is the typeface's. Fixed with a stated floor; the test measures the area.
+  - 1, a link on Position that wraps onto two lines in a wider face and whose reach above
+    and below its middle is then not a link. Reproduced in Verdana. Not fixed.
+  - 13, page-height budgets (Recurring 4, Bring in 3, This month 2, Entities 2, Coverage 1,
+    Connections 1): measured in the laptop's face and set a little above the measurement,
+    so any wider face is over. All but Connections reproduce in Verdana. Whether a budget
+    should hold across faces, and with how much room, is the owner's; nothing changed.
+  - 7, the Actual page 323 to 329 px wide at 320 px with text enlarged. Did not reproduce
+    in Verdana. Not understood.
+  Also seen only in Verdana, which is wider than the runner's face: a date set not to wrap
+  in the account page's verdict line (325 px), and `/checks` at 333 px with nothing
+  reaching past the edge. Not fixed. None of the fixes is proven on the runner until the
+  workflow is run again.
+- A transfer mark on Recurring was set not to wrap, so one naming an account with a long
+  reference made the page 379 px wide at 320 px with text at 200%, in the laptop's own face.
+  Found by measuring every destination at that size on the invented corpus; the sweep in
+  `tests/cli/test_phone_layout.py` did not hold a mark that long. Fixed in 0.4.404.
 - The two budgets in `tests/ingest/test_bring_in_scale.py` that were red wherever they ran
   were the calendar: the page lists one statement wanted for each month since an account's
   last, so over the same household it grew past its budget in early November 2026 with no

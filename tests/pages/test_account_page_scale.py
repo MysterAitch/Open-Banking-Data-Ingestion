@@ -343,14 +343,46 @@ class TestNoSidewaysScroll:
         finally:
             page.close()
 
+    #: A WIDER TYPEFACE THAN THIS MACHINE'S. The 200% test above passed here and failed on a
+    #: machine whose system face is wider (331 px in 320, the hosted runner, 0.4.403): the
+    #: longest word of a window chip was wider than the chip's share of the row and a button's
+    #: word does not break unless told to. 235% in a narrower face comes to the same widths
+    #: (329 px here before the chips were let break), so this holds the fault whatever the
+    #: machine measures in.
+    @pytest.mark.parametrize("ref", [HELD, AGREEING])
+    def test_Page_At320WithTextWiderThanTwoHundredPercent_DoesNotScrollSideways(
+        self, browser, base, ref
+    ):
+        page = opened(browser, base, ref, width=REFLOW)
+        try:
+            page.add_style_tag(content="html { font-size: 235%; }")
+            page.evaluate("() => document.querySelectorAll('details').forEach(d => d.open = true)")
+            _assert_fits(_measure(page))
+            # The page's width alone was kept by two rules that were worse to read (they are
+            # named beside the chip's rule): a chip one letter wide, and words past its border.
+            chips = page.evaluate(
+                """() => [...document.querySelectorAll('.window-chip')].map(c => [
+                    c.textContent.trim().slice(0, 20),
+                    c.getBoundingClientRect().width / c.parentElement.clientWidth,
+                    c.scrollWidth - c.clientWidth])"""
+            )
+            assert chips
+            assert [c for c in chips if c[1] < 0.9] == [], "a chip shares its row at this size"
+            assert [c for c in chips if c[2] > 0] == [], "a chip's words run past its border"
+        finally:
+            page.close()
 
+
+#: A link's reach is its hit area, which is the pseudo-element's own box where the link has one
+#: (`a.tap::after` in the stylesheet): measured, not worked out from the link's line, because a
+#: line's height is the typeface's and differs between machines.
 _CONTROLS = """() => {
   const visible = e => e.getClientRects().length > 0;
   const reach = e => {
     const r = e.getBoundingClientRect();
     const after = getComputedStyle(e, '::after');
     const extended = e.tagName === 'A' && after.content !== 'none' && after.position === 'absolute';
-    return [r.width, r.height + (extended ? 24 : 0)];
+    return [r.width, extended ? parseFloat(after.height) : r.height];
   };
   return [...document.querySelectorAll(
       'main button, main summary, main a, main select, main input:not([type=hidden])')]

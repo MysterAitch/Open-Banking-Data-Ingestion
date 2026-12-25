@@ -287,10 +287,19 @@ class TestNavigationLinksAreThumbSizedButNotButtons:
         assert link and "min-height" not in link.group(0)
         area = re.search(r"a\.tap::after \{[^}]*\}", css)
         assert area and "position: absolute" in area.group(0)
-        inset = re.search(r"inset: -([\d.]+rem) -([\d.]+rem)", area.group(0))
-        assert inset, area.group(0)
-        # Above and below the link's own line, on top of a line of at least 20px.
-        assert 20 + 2 * length_px(css, inset.group(1)) >= 44
+        assert re.search(r"inset: -([\d.]+rem) -([\d.]+rem)", area.group(0)), area.group(0)
+        # The floor is stated, not left to the line: above and below a line of 21px the inset
+        # reaches 45px, and above and below the 18px line of a narrower-set face it reached 42.
+        floor = re.search(r"min-height: var\(--(\w+)\)", area.group(0))
+        assert floor, area.group(0)
+        token = re.search(rf"--{floor.group(1)}: ([\d.]+(?:px|rem))", css)
+        assert token and length_px(css, token.group(1)) >= 44
+
+    def test_Stylesheet_GivesEveryOtherLinkInThePageTheSameFloor(self):
+        css = stylesheet()
+
+        area = re.search(r"main a:not\(\.button\):not\(\.tap\)::after \{[^}]*\}", css)
+        assert area and "min-height: var(--hit)" in area.group(0), area
 
 
 class TestAPageOfCardsUsesAWideScreen:
