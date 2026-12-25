@@ -65,8 +65,23 @@ def ends_html(span: tuple[date, date], css: str) -> str:
     )
 
 
+def percent(value: float) -> str:
+    """A place along an axis as a style writes it: one decimal place, never two.
+
+    A figure is written with two decimal places, and a test that a figure is absent searches the
+    whole response, attributes included.
+    A place written `60.00%` moves with the date, so it met such a test on the day the two
+    coincided: one masking test failed on 2026-12-24, and three more were due on 2026-12-26.
+    `tests/pages/test_positions_are_not_money_shaped.py` holds every style attribute to this.
+    """
+    return f"{value:.1f}%"
+
+
 def _cell(css: str, left: float, width: float) -> str:
-    return f'<i class="{css}" style="left:{left:.2f}%;width:{width:.2f}%"></i>'
+    # The width is the distance between the two rounded edges, so a cell that begins where
+    # another ends still meets it once both are written to one decimal place.
+    start, end = round(left, 1), round(left + width, 1)
+    return f'<i class="{css}" style="left:{percent(start)};width:{percent(end - start)}"></i>'
 
 
 def bar_html(trust: Trust, today: date, span: tuple[date, date] | None = None) -> str:
@@ -130,7 +145,7 @@ def party_lane_html(
 def axis_html(today: date) -> str:
     """The month names, printed once above a list of bars."""
     names = "".join(
-        f'<span style="left:{left:.2f}%">{html.escape(name)}</span>'
+        f'<span style="left:{percent(left)}">{html.escape(name)}</span>'
         for name, left in month_marks(today)
     )
     return f'<div class="axis-row"><span class="axis" aria-hidden="true">{names}</span></div>'

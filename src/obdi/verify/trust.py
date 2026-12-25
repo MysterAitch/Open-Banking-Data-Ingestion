@@ -53,8 +53,12 @@ WINDOW_DAYS = 365
 
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-#: A month name this close to the window's left edge would print over the next one's.
-_CROWDED_DAYS = 6
+#: The first month is named at the left edge only when this many of its days are in the window;
+#: with fewer, its name and the next month's are printed over each other.
+#: Measured 2026-12-25 on Today: a name is 26.7 px wide and the axis 358 px at a 390 px
+#: phone, which is 27.2 days of the 365. At six, the value before, "Dec" sat under "Jan" at
+#: every width for most days of every month.
+_CROWDED_DAYS = 28
 
 #: A month name starting further right than this percent would run off the bar's right edge.
 _RIGHT_LIMIT = 94.0

@@ -38,10 +38,9 @@ WINDOW_START = TODAY - timedelta(days=364)
 
 def where(first: date, last: date) -> tuple[str, str]:
     """Where days `first` to `last` are drawn on the shared scale, as the page writes them."""
-    return (
-        f"{(first - WINDOW_START).days / 365 * 100:.2f}%",
-        f"{((last - first).days + 1) / 365 * 100:.2f}%",
-    )
+    start = round((first - WINDOW_START).days / 365 * 100, 1)
+    end = round(((last - WINDOW_START).days + 1) / 365 * 100, 1)
+    return f"{start:.1f}%", f"{end - start:.1f}%"
 
 
 class _Fixed(datetime):

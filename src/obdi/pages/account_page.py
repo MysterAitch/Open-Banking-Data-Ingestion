@@ -47,7 +47,14 @@ from ..verify.standing_data import (
     verification_of,
 )
 from ..verify.trust import Trust, month_marks, trust_of
-from .trust_bar import bar_html, ends_html, own_life, party_lane_html, source_lane_html
+from .trust_bar import (
+    bar_html,
+    ends_html,
+    own_life,
+    party_lane_html,
+    percent,
+    source_lane_html,
+)
 from .web_accounts import submit_button
 from .web_overview import OPEN_TODO_LIMIT, _whole_dates, todo_row_html
 
@@ -317,7 +324,7 @@ def strip_html(
     span = None if closed is None else _own_life(reading, closed, today, opened)
     if span is None:
         axis = "".join(
-            f'<span style="left:{left:.2f}%">{_esc(name)}</span>'
+            f'<span style="left:{percent(left)}">{_esc(name)}</span>'
             for name, left in month_marks(today)[::2]
         )
         axis_row = f'<span></span><span class="axis" aria-hidden="true">{axis}</span>'

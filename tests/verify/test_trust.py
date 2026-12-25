@@ -353,10 +353,11 @@ class TestTheSharedScale:
         assert placed.left == 0.0
         assert placed.width == pytest.approx(100.0)
 
-    def test_Scale_MonthNames_AreTwelvePrintedOnceFromTheWindowsStart(self) -> None:
+    def test_Scale_MonthNames_ArePrintedOnceFromTheFirstMonthThatBeginsInTheWindow(self) -> None:
+        # The window starts 2025-10-06 with 26 days of October left: too few for its name to
+        # clear November's, so the first name is November, 26 days in.
         marks = month_marks(TODAY)
         assert [name for name, _ in marks] == [
-            "Oct",
             "Nov",
             "Dec",
             "Jan",
@@ -369,9 +370,29 @@ class TestTheSharedScale:
             "Aug",
             "Sep",
         ]
-        assert marks[0][1] == 0.0
-        assert marks[1][1] == pytest.approx(26 / 365 * 100)
+        assert marks[0][1] == pytest.approx(26 / 365 * 100)
         assert marks[-1][1] == pytest.approx(330 / 365 * 100)
+
+    def test_Scale_WindowStartingSixDaysBeforeAMonthsEnd_NamesOnlyTheNextMonthThere(self) -> None:
+        # Met 2026-12-25: the window started 2025-12-26, and "Dec" at the edge was printed
+        # under "Jan" six days in, on Today at every width.
+        marks = month_marks(d("2026-12-25"))
+        assert marks[0][0] == "Jan"
+        assert marks[0][1] == pytest.approx(6 / 365 * 100)
+
+    def test_Scale_WindowStartingFourWeeksBeforeAMonthsEnd_NamesTheFirstMonthAtTheEdge(
+        self,
+    ) -> None:
+        # Starts 2025-12-04, 28 days before January: room for both names.
+        marks = month_marks(d("2026-12-03"))
+        assert marks[:2] == (("Dec", 0.0), ("Jan", pytest.approx(28 / 365 * 100)))
+
+    def test_Scale_WindowStartingADayLessThanFourWeeksBefore_DoesNotNameTheFirstMonth(
+        self,
+    ) -> None:
+        # Starts 2025-12-05, 27 days before January: one day too few.
+        marks = month_marks(d("2026-12-04"))
+        assert marks[0][0] == "Jan"
 
     def test_Scale_WindowStartingJustBeforeAMonthsEnd_DoesNotPrintTwoNamesOnTopOfEachOther(
         self,

@@ -54,7 +54,7 @@ class TestAnAccountClosedBeforeTheSharedMonths:
         cells = [n for n in elements(root, "i") if n.attrs.get("style", "").startswith("left:")]
 
         assert cells
-        assert cells[0].attrs["style"].startswith("left:0.00%;width:100.00%")
+        assert cells[0].attrs["style"].startswith("left:0.0%;width:100.0%")
 
     def test_Strip_StillLinksToTheAccountsFullTimeline(self) -> None:
         root = strip(D(2022, 1, 10), D(2024, 10, 5), D(2024, 10, 5))

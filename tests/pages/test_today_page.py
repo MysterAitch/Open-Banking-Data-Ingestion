@@ -382,11 +382,13 @@ class TestAnOrdinaryDay:
         drawn = cells(bar)
 
         # Locked 2025-10-06 (the window's first day) to 2026-04-10 is 187 of 365 days.
-        assert drawn["b-lock"] == "left:0.00%;width:51.23%"
+        # Each edge is written to one decimal place and a width is the distance between two
+        # edges, so the three cells meet: 0.0, 51.2 (187 of 365), 76.2 (278 of 365), 100.0.
+        assert drawn["b-lock"] == "left:0.0%;width:51.2%"
         # Adds up 2026-04-11 to 2026-07-10: 91 days, from day 187.
-        assert drawn["b-adds"] == "left:51.23%;width:24.93%"
+        assert drawn["b-adds"] == "left:51.2%;width:25.0%"
         # Waiting 2026-07-11 to today: 87 days, from day 278.
-        assert drawn["b-held"] == "left:76.16%;width:23.84%"
+        assert drawn["b-held"] == "left:76.2%;width:23.8%"
         assert [i for i in elements(bar, "i") if "b-edge" in i.classes], (
             "history before the twelve months is held"
         )
@@ -429,7 +431,8 @@ class TestAnOrdinaryDay:
         axes = [a for a in by_class(root, "span", "axis") if not inside(a, "details")]
         assert len(axes) == 1
         assert len([a for a in by_class(root, "span", "axis") if inside(a, "details")]) == 1
-        assert [s.text() for s in elements(axes[0], "span")][:3] == ["Oct", "Nov", "Dec"]
+        # The window opens with 26 days of October, too few for its name to clear November's.
+        assert [s.text() for s in elements(axes[0], "span")][:3] == ["Nov", "Dec", "Jan"]
 
     def test_LockLine_AnAccountWithDaysThatAddUpAndAreNotLocked_SaysSoWithoutALockButton(
         self,
@@ -644,14 +647,15 @@ class TestArchivedAccountsDrawTheirBars:
         archived = self.archived_row(self.root(), "ancient")
 
         first = next(i for i in elements(archived, "i") if "style" in i.attrs)
-        assert first.attrs["style"].startswith("left:0.00%;width:100.00%")
+        assert first.attrs["style"].startswith("left:0.0%;width:100.0%")
         ends = by_class(archived, "span", "a-ends")
         assert [e.text() for e in ends] == ["2022-01-10 2024-10-05"]
 
     def test_AccountClosedInsideTheTwelveMonths_KeepsTheSharedScaleAndPrintsNoEnds(self) -> None:
         archived = self.archived_row(self.root(), "recent")
 
-        assert cells(archived)["b-held"] == "left:7.12%;width:33.15%"
+        # Edges at 7.12 and 40.27 of the scale, each written to one decimal place: 7.1 and 40.3.
+        assert cells(archived)["b-held"] == "left:7.1%;width:33.2%"
         assert not by_class(archived, "span", "a-ends")
 
     def test_TheSharedMonthsAxis_IsPrintedOnceAboveTheFoldedList(self) -> None:

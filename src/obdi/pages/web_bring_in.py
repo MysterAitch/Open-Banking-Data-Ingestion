@@ -73,7 +73,7 @@ from .bring_in_dry_run import (
 )
 from .bring_in_preview import preview_html, second_witness_html, unreadable_html
 from .callback import render_page
-from .trust_bar import bar_html, source_lane_html
+from .trust_bar import bar_html, percent, source_lane_html
 from .web_marks import (
     MARKS_STYLE_TAG,
     contradicted_html,
@@ -351,7 +351,7 @@ def _strip_html(
 
 def _axis_html(today: date) -> str:
     names = "".join(
-        f'<span style="left:{left:.2f}%">{_esc(name)}</span>'
+        f'<span style="left:{percent(left)}">{_esc(name)}</span>'
         for name, left in month_marks(today)[::2]
     )
     return (
