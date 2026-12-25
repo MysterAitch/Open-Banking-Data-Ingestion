@@ -159,10 +159,27 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   own file changed. Earlier notes here and in the changelog said some of them "pass in the
   build"; they were never run there. From 0.4.400 a hand-run workflow
   (`.github/workflows/browser-tests.yml`) runs the suite with a browser and refuses a run in
-  which those tests skipped. It does not gate a release; whether it should is undecided.
-- Two budgets in `tests/ingest/test_bring_in_scale.py` are red wherever they run: the laptop
-  and the build host (3.31 screens against 3.15, 3.92 against 3.8). The build skips them. It
-  is not the disk. When they last passed, and what moved the page, is not known.
+  which those tests skipped. It does not gate a release. Its first run (51778673543, on
+  0.4.400): 12,347 passed, 67 failed, none skipped for want of a browser. The laptop fails
+  none of those and the build host five, so the runner's fonts move the page heights the
+  budgets were measured with; gating on it now would refuse every release. What would make
+  it a gate: one typeface the tests install and the pages are measured in, on every machine.
+  Not done. From 0.4.401 the job names each failure, where the first run showed four.
+- The two budgets in `tests/ingest/test_bring_in_scale.py` that were red wherever they ran
+  were the calendar: the page lists one statement wanted for each month since an account's
+  last, so over the same household it grew past its budget in early November 2026 with no
+  change to the page (the test fails at the commit that wrote it, and passes at 2026-10-06
+  on today's code). From 0.4.401 the file holds its clock to the day it was measured for.
+- **Bring in grows by a line a month for every account whose statements stop arriving.**
+  Measured over the invented household: 19 files wanted on 2026-10-06, 22 on 2026-12-25, 28
+  by June 2027, 41 by June 2029, each its own line with its own "Set aside". An account
+  nine months behind is nine lines saying one thing. A one-rule version to consider: past
+  some run of consecutive statements for one account, show the oldest and fold the rest
+  under a count and the span they cover. Not built: how he uses the list is his to say.
+- A scheduled workflow that fails reaches nobody: clock-travel was red for eighteen weeks.
+  From 0.4.401 the release script refuses to release while a scheduled workflow's latest
+  completed run is anything but a success (`scripts/scheduled_runs.py`). That is loud only
+  when somebody releases; a quiet month would still hide a red run for a month.
 - On the build host five scale tests fail for that machine's default font
   (`tests/pages/test_account_page_scale.py`, `test_connections_position_scale.py`).
 - A test server started as a separate process (`tests/cli/test_phone_layout.py`'s corpus)

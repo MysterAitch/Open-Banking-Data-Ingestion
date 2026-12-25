@@ -26,6 +26,32 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.401] - 2026-12-25
+
+No change to what the application does: this release is the release script and the suite.
+
+### Added
+- **A release is refused while a scheduled workflow's latest run is red.** The weekly
+  clock-travel run failed for eighteen weeks and nobody saw it, because a scheduled run
+  reports to nobody who is watching; a release is the one moment somebody always is. The
+  release script now asks, before it pushes, whether the latest completed run of each
+  scheduled workflow succeeded, and names the run when it did not. A run by hand after a
+  repair clears it, and `OBDI_RELEASE_DESPITE_SCHEDULED=1` releases anyway while still
+  saying so. When GitHub cannot be asked the release stops as well, since it could not
+  finish without it. It starts as a refusal on purpose and can be relaxed to a warning if
+  it turns out to stop releases for reasons that are not theirs.
+
+### Fixed
+- **Two Bring in page budgets no longer fail because months have passed.** The page lists a
+  statement wanted for each month since an account's last, so over the same invented
+  household it grew a line a month and passed its budget in early November with no change
+  to the page. The build has no browser and skips these tests, so they were red only on
+  machines that could run them and were taken for a quirk of those machines. The file now
+  holds its clock to the day its budgets were measured for. That the page itself grows this
+  way is recorded as an open question, not changed.
+- The hand-run browser workflow names every failure. Its first run failed 67 tests of
+  12,414 on the build runner and printed the tracebacks of four.
+
 ## [0.4.400] - 2026-12-25
 
 No change to what the application does: this release is the build, and a correction.

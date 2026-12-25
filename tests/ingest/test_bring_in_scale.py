@@ -19,17 +19,25 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from fetch_gaps_world import build_household
+from held_day import held_to
 from obdi.ingest.accounts import AccountRecord, AccountRef
 from obdi.ingest.store import Store
 from served_store import environment_for, served_store
 from test_phone_layout import sync_api
 
 WIDTH, SCREEN = 390, 800
+#: The day the budgets were measured, and the day every test here sees. The page lists one
+#: statement wanted for each month that has passed since an account's last, so over the same
+#: household it grows with the calendar: 19 files wanted on this day, 22 by 2026-12-25, 41 by
+#: mid-2029. Read at the real date, both budgets failed from early November 2026 with no
+#: change to the page, on every machine with a browser, and the build has none to notice.
+MEASURED_ON = date(2026, 10, 6)
 WANTED_SCREENS = 3.15
 # Measured 3.65 screens (2918 px) once an answer led with what a statement covered and folded the
 # importer's counts beneath it (2026-10-06); it was under 3.6 before.
@@ -53,7 +61,7 @@ def base(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
     build_household(root)
     with Store(root / "store.sqlite3") as store:
         store.declare_account(AccountRecord(ref=AccountRef("up-card"), label="Up card"))
-    with served_store(root, lambda store: None, bound=[]) as address:
+    with held_to(MEASURED_ON), served_store(root, lambda store: None, bound=[]) as address:
         yield address
 
 

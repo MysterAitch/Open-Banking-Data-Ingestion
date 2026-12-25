@@ -52,6 +52,14 @@ fi
 
 say "releasing $TAG at ${SHA:0:9}"
 
+PY=./.venv/Scripts/python.exe
+[ -x "$PY" ] || PY=python
+
+# --- scheduled workflows: asked here because nobody watches them run --------
+# What it refuses, and why, is in the script. Its output goes straight through:
+# a refusal names the run to open.
+"$PY" scripts/scheduled_runs.py || fail "a scheduled workflow's latest run did not succeed, or could not be read"
+
 # --- gates, judged by exit code only ---------------------------------------
 # The verdict is the exit code, never the output - but the output is KEPT, and
 # shown when a gate fails. Discarding it made a failure say only "re-run to see
@@ -67,8 +75,6 @@ run_gate() {
     fail "gate failed: $*"
   fi
 }
-PY=./.venv/Scripts/python.exe
-[ -x "$PY" ] || PY=python
 run_gate "$PY" -m ruff check .
 run_gate "$PY" -m mypy
 # The whole suite is the BUILD's gate, not this script's. Here only what

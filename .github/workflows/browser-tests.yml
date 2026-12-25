@@ -33,8 +33,11 @@ jobs:
       - name: Run the suite with a browser
         run: |
           status=0
-          python -m pytest -q -n auto -rs > suite.log 2>&1 || status=$?
-          tail -n 120 suite.log
+          python -m pytest -q -n auto -rfs --tb=line > suite.log 2>&1 || status=$?
+          # Every failure and skip by name, then the totals. The first run printed the last
+          # 120 lines, which were the tracebacks of four of its 67 failures.
+          grep -E "^(FAILED|ERROR|SKIPPED) " suite.log || true
+          tail -n 3 suite.log
           if grep -q "no browser available" suite.log; then
             echo "::error::tests that need a browser were skipped, so this run measured nothing"
             exit 1
