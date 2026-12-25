@@ -15,6 +15,9 @@
 # the change under review, so blocking a pull request on somebody else's expiring
 # fixture would refuse correct work - the failure mode that gets a gate switched
 # off. It runs weekly, and on demand when somebody wants an answer now.
+#
+# A red run here does stop a RELEASE, which is a different thing from a pull
+# request: see scripts/scheduled_runs.py for what is refused and how to pass.
 name: clock travel
 
 on:

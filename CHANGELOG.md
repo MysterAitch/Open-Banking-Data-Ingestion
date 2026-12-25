@@ -26,6 +26,23 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.403] - 2026-12-25
+
+No change to what the application does: this release is the build's records.
+
+### Changed
+- The hand-run browser workflow prints which typeface its machine measures pages in. Its
+  third run failed 29 tests in ten files where the laptop fails none, and whether those are
+  the machine or the pages cannot be told without knowing the typeface: the same was
+  assumed of 38 month-name failures that turned out to be the page.
+
+### Corrected
+- 0.4.402 said the month names fit "whatever the typeface". Two typefaces were measured:
+  the laptop's, and a Linux runner's default, where the change then passed at all eight
+  widths (run 51788080737). A wider one than either is not ruled out.
+- The clock-travel workflow's header said its failures must not block work. Since 0.4.401
+  a red run does refuse a release; the header now points to where that is decided.
+
 ## [0.4.402] - 2026-12-25
 
 One change to a page; the rest is the release script.

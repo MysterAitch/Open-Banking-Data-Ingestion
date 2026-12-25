@@ -172,7 +172,11 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   the phone-layout sweep, 1 each accessibility, Coverage phone, and Connections/Position
   scale. Only the month-axis ones were looked at. Its third run (51788080737, on 0.4.402):
   29 failed, 12,402 passed; the month-axis file passes there at every width, and the other
-  29 are the same ten files.
+  29 are the same ten files. Their cause is not known. "The runner's fonts" was the guess
+  for all 67, and 38 of them were a fault in the page that the laptop's typeface hid; four
+  of the 29 are a page scrolling sideways and name a month and the window chips, which may
+  be the same family. From 0.4.403 the job prints the typeface it measures in. Next: read
+  the 29 by assertion against that, before calling any of them the machine.
 - The two budgets in `tests/ingest/test_bring_in_scale.py` that were red wherever they ran
   were the calendar: the page lists one statement wanted for each month since an account's
   last, so over the same household it grew past its budget in early November 2026 with no
