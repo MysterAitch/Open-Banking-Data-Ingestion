@@ -157,8 +157,10 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
 - On the build host five scale tests fail for that machine's default font
   (`tests/pages/test_account_page_scale.py`, `test_connections_position_scale.py`).
 - A test server started as a separate process (`tests/cli/test_phone_layout.py`'s corpus)
-  outlives its run on Linux: each whole-suite run on the build host left two or three alive.
-  Not looked into.
+  outlived its run on Linux: each whole-suite run on the build host left two or three alive.
+  The harness ended on a stop signal without stopping its child; from 0.4.399 it stops it
+  (`tests/cli/test_dev_harness.py`). Not yet seen: a whole-suite run on the build host leaving
+  none, and the run's folders under its temporary volume are still left (about 3.5 GB each).
 - A timing printed to two decimal places on a diagnostic page varies by run and has the shape
   of a figure, so it could meet a test that a figure is absent.
 - The evidence paths the requirements cite are held to exist, and the six tests named to be

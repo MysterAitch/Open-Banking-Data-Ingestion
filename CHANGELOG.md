@@ -26,6 +26,20 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.399] - 2026-12-25
+
+No change to what the application does: this release is the development harness.
+
+### Fixed
+- **Stopping the development harness stops the server it started.** `scripts/dev_corpus_ui.py`
+  runs the application as a child and waits on it. Asked to stop by a signal rather than
+  Ctrl-C, it ended at once and unwound nothing: its lock file stayed, and on Linux the
+  application went on serving with nobody to stop it. Eight runs of the suite on the build
+  host left eighteen such servers, each holding memory and a store on a shared temporary
+  volume. A request to stop is now handled as Ctrl-C is. Seen failing and then passing on
+  Windows, where the lock was left; the Linux half (the server outliving the harness) is held
+  by the same test and was first run in this version's build, not before the change.
+
 ## [0.4.398] - 2026-12-25
 
 One change to a page; the rest is the suite and the build.

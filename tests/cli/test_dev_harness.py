@@ -12,11 +12,13 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import signal
 import socket
 import sqlite3
 import subprocess
 import sys
 import threading
+import time
 from http.server import HTTPServer
 from pathlib import Path
 
@@ -159,6 +161,68 @@ class TestTwoRunsDoNotShareADirectory:
         assert "refusing to use" in str(refused.value)
         assert "leave --at out" in str(refused.value)
         assert kept.read_text(encoding="utf-8") == "still here"
+
+
+def answers(port: int) -> bool:
+    with socket.socket() as probe:
+        probe.settimeout(0.5)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def until(condition, seconds: float) -> bool:
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if condition():
+            return True
+        time.sleep(0.2)
+    return bool(condition())
+
+
+class TestStoppingTheHarnessStopsWhatItStarted:
+    """The harness runs the application as a child and waits on it.
+
+    Asked to stop by a signal, it ended at once: the application went on serving and the lock
+    file stayed. Eight runs of the suite on a Linux build host left eighteen servers behind
+    (2026-12-25); on Windows the tests end the whole process tree, so none was left there.
+    """
+
+    def test_Harness_WhenAskedToStop_StopsItsServerAndRemovesItsLock(self, harness, tmp_path):
+        with Store(tmp_path / "store.sqlite3"):
+            pass
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = int(probe.getsockname()[1])
+        windows = sys.platform == "win32"
+        process = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
+            [
+                sys.executable,
+                str(REPO / "scripts" / "dev_corpus_ui.py"),
+                "--keep",
+                "--at",
+                str(tmp_path),
+                "--port",
+                str(port),
+            ],
+            cwd=str(REPO),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            # On Windows a process can be asked to stop only through its own console group.
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if windows else 0,
+        )
+        lock = tmp_path / harness.LOCK_NAME
+        try:
+            assert until(lambda: answers(port), 120), "the server did not come up"
+            assert lock.exists()
+
+            process.send_signal(signal.CTRL_BREAK_EVENT if windows else signal.SIGTERM)
+            process.wait(timeout=30)
+
+            assert until(lambda: not answers(port), 15), "the server outlived the harness"
+            assert not lock.exists()
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait(timeout=30)
 
 
 class TestTheGuardRefusesWhatLeavesTheMachine:

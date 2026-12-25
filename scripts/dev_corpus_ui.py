@@ -44,6 +44,7 @@ import json
 import os
 import secrets
 import shutil
+import signal
 import socket
 import sqlite3
 import subprocess
@@ -267,6 +268,24 @@ def run(store: Path, *arguments: str) -> None:
         raise SystemExit(f"obdi {' '.join(arguments)} failed ({completed.returncode})")
 
 
+def stop_as_ctrl_c_does() -> None:
+    """Make a request to stop end the server this script started, and remove its lock.
+
+    The application is a child this script waits on. A terminate signal's default is to end
+    this process at once, with nothing unwound: the child went on serving and the lock stayed.
+    Eight runs of the suite on a Linux build host left eighteen servers behind (2026-12-25).
+    Raising an exit instead unwinds as Ctrl-C does: `subprocess.run` ends the child it is
+    waiting on, and `main` removes the lock.
+    """
+
+    def stop(signum: int, _frame: object) -> None:
+        raise SystemExit(128 + signum)
+
+    signal.signal(signal.SIGTERM, stop)
+    if sys.platform == "win32":
+        signal.signal(signal.SIGBREAK, stop)
+
+
 def main() -> int:
     # Line-buffered, because this script's own output interleaves with the
     # output of the obdi commands it runs. Block buffering sends every print
@@ -350,6 +369,7 @@ def main() -> int:
     print("\nCtrl-C to stop.\n")
     lock = root / LOCK_NAME
     lock.write_text(json.dumps({"pid": os.getpid(), "port": arguments.port}), encoding="utf-8")
+    stop_as_ctrl_c_does()
     try:
         run(store, "serve", "--port", str(arguments.port))
     finally:
