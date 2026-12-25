@@ -30,6 +30,7 @@ import httpx
 import pytest
 
 from fetch_gaps_world import Household, _declare, feed, santander_statements
+from held_day import held_to
 from obdi.ingest.store import Store
 from obdi.read.fetch_gaps import add_months
 from page_dom import elements, parse
@@ -52,6 +53,12 @@ def world(root: Path, closed_days_ago: int):
         feed(store, CARD, [(after, -1500, "Feed Zeppelin")], digest="due")
 
     return build, newest
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _the_day_the_answers_were_written_for() -> Iterator[None]:
+    with held_to(TODAY):
+        yield
 
 
 @pytest.fixture

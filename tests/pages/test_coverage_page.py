@@ -20,14 +20,23 @@ import httpx
 import pytest
 
 import coverage_page_world as world
+from held_day import held_to
 from obdi.core.page_times import date_with_age
 from obdi.read.coverage_timeline import AGGREGATOR, EXPORT, FEED, KIND_NAMES, STATEMENT
 from page_dom import Node, elements, inside, parse
 from section_harness import config, environment, serve_config
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _the_day_the_answers_were_written_for() -> Iterator[None]:
+    with held_to(TODAY):
+        yield
+
+
 @pytest.fixture(scope="module")
-def root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def root(
+    tmp_path_factory: pytest.TempPathFactory, _the_day_the_answers_were_written_for: None
+) -> Path:
     return tmp_path_factory.mktemp("coverage-page")
 
 

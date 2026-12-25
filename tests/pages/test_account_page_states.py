@@ -27,6 +27,7 @@ from account_states_world import (
     RAINY,
     build_states,
 )
+from held_day import held_to
 from obdi.core.page_words import RETIRED_ON_PAGES
 from obdi.ingest.store import Store
 from obdi.pages.account_page import read_account
@@ -41,8 +42,16 @@ def ago(days: int) -> str:
     return (TODAY - timedelta(days=days)).isoformat()
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _the_day_the_answers_were_written_for() -> Iterator[None]:
+    with held_to(TODAY):
+        yield
+
+
 @pytest.fixture(scope="module")
-def root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def root(
+    tmp_path_factory: pytest.TempPathFactory, _the_day_the_answers_were_written_for: None
+) -> Path:
     return tmp_path_factory.mktemp("account-states")
 
 

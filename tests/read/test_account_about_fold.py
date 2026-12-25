@@ -20,6 +20,7 @@ from account_about_world import (
     DATED,
     MAIN,
     TERMS,
+    TODAY,
     ahead,
     fold_of,
     lines_of,
@@ -30,13 +31,22 @@ from account_about_world import (
     windows_of,
     words,
 )
+from held_day import held_to
 from obdi.ingest.accounts import ARCHIVE_BASIS_PREFIX, AccountRecord, AccountRef
 from obdi.read.account_about import date_bases
 from page_dom import Node, elements, parse
 
 
+@pytest.fixture(scope="module", autouse=True)
+def _the_day_the_answers_were_written_for() -> Iterator[None]:
+    with held_to(TODAY):
+        yield
+
+
 @pytest.fixture(scope="module")
-def root(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def root(
+    tmp_path_factory: pytest.TempPathFactory, _the_day_the_answers_were_written_for: None
+) -> Path:
     return tmp_path_factory.mktemp("account-about")
 
 
