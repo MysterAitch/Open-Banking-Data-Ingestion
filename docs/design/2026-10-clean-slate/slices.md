@@ -147,11 +147,10 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
 - Tests that depend on the day: the whole suite was run on the build host (2026-12-25) a day
   ahead, at 2026-12-31, 2027-01-01, 2027-02-28, and 2027-03-01, and on the weekly workflow's
   legs of a month, a quarter, a year, ten years, and the leap day of 2028. Four files failed
-  and are held from 0.4.398. Not run: the workflow's legs for the last hour of a year, the two
-  clock changes, and a month's end before a short month, which were stopped when the host's
-  temporary volume filled; and the repaired files were re-run at those dates on the laptop
-  only, not as a whole suite. The weekly workflow itself has not been seen to pass since
-  2026-08-12: its next scheduled run is the first that can.
+  and are held from 0.4.398. The weekly workflow was then run by hand on 0.4.398 and all ten
+  of its legs passed the whole suite, the first time since 2026-08-12 (run 51764277645).
+  What no leg covers: a run that itself crosses midnight part-way through, other than the
+  last hour of a year.
 - Two budgets in `tests/ingest/test_bring_in_scale.py` fail on the laptop and on the build host
   (3.31 screens against 3.15, 3.92 against 3.8) and pass in the build. It is not the disk;
   font metrics are suspected and not shown.
