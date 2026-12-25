@@ -150,8 +150,10 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
 - The evidence paths the requirements cite are held to exist, and the six tests named to be
   defined. That a cited test asserts its requirement's own sentence was read for three rows
   only (FR-RECUR-01, EC-LEDGER-06, EC-LEDGER-09).
-- Sizes at 390 px over the invented corpus, not yet worked on: Position 4.2 screens, Declare an
-  account 3.5, Accounts 3.2.
+- Sizes at 390 px over the invented corpus, not yet worked on: Position 4.2 screens and
+  Accounts 3.2. Declare an account was 3.5 and is 1.8 with its glossary of kinds and its
+  "add a window" fields folded (after 0.4.395, held by
+  `tests/pages/test_declare_account_scale.py`).
 
 Of the roadmap at the end: "Everything known about an account" is built as the About this
 account fold and the edit page's list (0.4.353, 0.4.355), except what is not a rate, a limit, a

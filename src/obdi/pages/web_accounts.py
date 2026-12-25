@@ -310,6 +310,9 @@ def _windows_section(record: AccountRecord | None, today: date) -> str:
         else ""
     )
     add = (
+        # Most accounts have neither, so the five fields are closed; a closed fold's fields are
+        # still sent with the form, empty, which adds nothing.
+        "<details><summary>Add a rate or a limit</summary>"
         '<fieldset class="add-window"><legend>Add a window</legend>'
         '<p class="muted">A rate or a limit that held over some days: leave these fields empty to '
         "add nothing. A window with no end date has no end.</p>"
@@ -332,7 +335,7 @@ def _windows_section(record: AccountRecord | None, today: date) -> str:
         )
         + _date_field("window_from", None, "From")
         + _date_field("window_to", None, "To")
-        + "</fieldset>"
+        + "</fieldset></details>"
     )
     return (
         '<h3>Rates and limits</h3>'
@@ -415,7 +418,10 @@ def _kind_field(kind: str) -> str:
         f'<select name="kind" style="width:100%;padding:.6rem">{options}</select></label></p>'
         f'<p><label>If other, the kind in your own words<br>'
         f'<input name="kind_other" value="{html.escape(kind if is_other else "")}"></label></p>'
-        f'<ul class="muted kinds">{lines}</ul>'
+        # A line for each kind is a page of reading under a choice made once, so it is closed
+        # under the name of what it holds.
+        f'<details><summary>What each kind means</summary><ul class="muted kinds">{lines}</ul>'
+        "</details>"
     )
 
 
