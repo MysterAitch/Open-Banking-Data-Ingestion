@@ -138,9 +138,11 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   state is held by tests and has not been looked at in a browser.
 - An alert already announced under the old wording is quoted once more in that wording when it
   resolves, since the announcement's text is kept with its key.
-- The month names above the bars: at 320 px Today's twelve names are wider than the axis and
-  six pairs overlap. From 0.4.395 the first, partial month is named only when 28 of its days
-  are in the window, so on most days the left edge carries no name.
+- The month names above the bars: from 0.4.395 the first, partial month is named only when
+  28 of its days are in the window, so on most days the left edge carries no name. At 320 px
+  Today's twelve names were wider than the axis; from 0.4.397 every other one is left out
+  below 22rem (`tests/pages/test_month_axis_fits.py`). The strips on the account and Bring in
+  pages, which name every other month at every width, were not measured at 320 px.
 - Tests that depend on the day: the run with the clock a day ahead covered read, pages, cli,
   analysis, export, and verify. Not covered: core and ingest; a day at a month's or a year's
   end; and `tests/cli/test_phone_layout.py`, whose 42 tests could not start their server in

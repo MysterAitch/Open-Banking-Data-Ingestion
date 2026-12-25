@@ -142,11 +142,17 @@ def party_lane_html(
     return f'<span class="bar" aria-hidden="true">{"".join(cells)}</span>'
 
 
+_ALT = ' class="alt"'
+
+
 def axis_html(today: date) -> str:
     """The month names, printed once above a list of bars."""
+    # Every other name is marked, and the stylesheet drops the marked ones below the width
+    # at which twelve names are wider than the axis.
     names = "".join(
-        f'<span style="left:{percent(left)}">{html.escape(name)}</span>'
-        for name, left in month_marks(today)
+        f'<span{_ALT if index % 2 else ""} style="left:{percent(left)}">'
+        f"{html.escape(name)}</span>"
+        for index, (name, left) in enumerate(month_marks(today))
     )
     return f'<div class="axis-row"><span class="axis" aria-hidden="true">{names}</span></div>'
 

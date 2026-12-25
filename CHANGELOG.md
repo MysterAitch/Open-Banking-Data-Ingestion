@@ -42,6 +42,10 @@ transcription would add no reasoning that the subjects do not already carry.
   and the chart's controls, which were not touched.
 
 ### Fixed
+- **The month names above Today's bars no longer overprint on the narrowest phones.** Twelve
+  names are wider than the axis in a 320 px window, where six pairs overlapped; below that
+  width every other name is now left out, as the narrower strips on the account and Bring in
+  pages already do. Held for the first, middle, and last day of every month of a year.
 - **A total nothing can be counted for no longer counts nought of nought.** Position's "Owed"
   read "cannot be made for any account, counting 0 of 0 accounts" for a household with no
   card. It now says it applies to no account held, and a total that fails for every account
