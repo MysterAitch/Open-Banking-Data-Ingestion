@@ -1,0 +1,42 @@
+# The suite, run on a machine that has a browser.
+#
+# The publish workflow installs the Playwright package and no browser, and a test that
+# needs one skips where there is none. So every test that measures a rendered page - how
+# many screens it takes, whether a tap target is big enough, whether two labels overprint -
+# was skipped in every build: 706 of them on 2026-12-25, when "passes in the build" had been
+# written of several that the build had never run. They ran only on a developer's machine,
+# and in the release gate only when their own file had changed.
+#
+# NOT part of the publish gate, and run by hand. On the day this was written seven of those
+# tests failed on both machines that had a browser, so gating on them would have refused
+# every release before anybody knew what this runner's fonts made of the rest. It answers
+# the question first; whether it then gates, or runs on a schedule, is decided on what it
+# shows.
+name: browser tests
+
+on:
+  workflow_dispatch:
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: pip install --quiet -e ".[dev]"
+      - run: python -m playwright install --with-deps chromium
+
+      # The suite's result is kept and not acted on until the skips have been read: a run in
+      # which the browser failed to start skips every test this job exists for and is green.
+      - name: Run the suite with a browser
+        run: |
+          status=0
+          python -m pytest -q -n auto -rs > suite.log 2>&1 || status=$?
+          tail -n 120 suite.log
+          if grep -q "no browser available" suite.log; then
+            echo "::error::tests that need a browser were skipped, so this run measured nothing"
+            exit 1
+          fi
+          exit "$status"

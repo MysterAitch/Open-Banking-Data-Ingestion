@@ -26,6 +26,27 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.400] - 2026-12-25
+
+No change to what the application does: this release is the build, and a correction.
+
+### Added
+- **A workflow that runs the suite on a machine with a browser.** The build installs no
+  browser, and a test that needs one skips without it, so every test that measures a rendered
+  page was skipped in every build: 706 in the build of 0.4.399. They ran only on a
+  developer's machine, and at release only when their own file had changed. The new workflow
+  is run by hand, fails if those tests skipped, and does not gate a release: seven of them
+  are red on both machines that have a browser, and gating before measuring would have
+  refused every release.
+
+### Corrected
+- 0.4.398 said a full laptop "failed three page files that pass in the build". One of the
+  three runs in the build (`test_rebuild_hold`); the other two need a browser and are
+  skipped there. The disk was still their cause on the laptop, as measured.
+- 0.4.399 said its stop test "was first run in this version's build". The build's log gives
+  totals only; the test needs no browser and has no way to skip, so it is among the 11,735
+  that passed, which is an inference and not a line read from the log.
+
 ## [0.4.399] - 2026-12-25
 
 No change to what the application does: this release is the development harness.

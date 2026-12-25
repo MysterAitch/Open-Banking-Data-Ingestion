@@ -148,12 +148,21 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   ahead, at 2026-12-31, 2027-01-01, 2027-02-28, and 2027-03-01, and on the weekly workflow's
   legs of a month, a quarter, a year, ten years, and the leap day of 2028. Four files failed
   and are held from 0.4.398. The weekly workflow was then run by hand on 0.4.398 and all ten
-  of its legs passed the whole suite, the first time since 2026-08-12 (run 51764277645).
-  What no leg covers: a run that itself crosses midnight part-way through, other than the
-  last hour of a year.
-- Two budgets in `tests/ingest/test_bring_in_scale.py` fail on the laptop and on the build host
-  (3.31 screens against 3.15, 3.92 against 3.8) and pass in the build. It is not the disk;
-  font metrics are suspected and not shown.
+  of its legs passed, the first time since 2026-08-12 (run 51764277645): 11,735 tests each,
+  with 705 skipped, because that workflow has no browser either (see the next item). The
+  files repaired for the date (Recurring, the account terms) need no browser and did run.
+  What no leg covers: any test that needs a browser, and a run that itself crosses midnight
+  part-way through, other than the last hour of a year.
+- **Tests that need a browser are skipped in every build.** The publish and clock-travel
+  workflows install no browser, so the tests that measure a rendered page (706 skipped in the
+  0.4.399 build) run only on a developer's machine, and in the release gate only when their
+  own file changed. Earlier notes here and in the changelog said some of them "pass in the
+  build"; they were never run there. From 0.4.400 a hand-run workflow
+  (`.github/workflows/browser-tests.yml`) runs the suite with a browser and refuses a run in
+  which those tests skipped. It does not gate a release; whether it should is undecided.
+- Two budgets in `tests/ingest/test_bring_in_scale.py` are red wherever they run: the laptop
+  and the build host (3.31 screens against 3.15, 3.92 against 3.8). The build skips them. It
+  is not the disk. When they last passed, and what moved the page, is not known.
 - On the build host five scale tests fail for that machine's default font
   (`tests/pages/test_account_page_scale.py`, `test_connections_position_scale.py`).
 - A test server started as a separate process (`tests/cli/test_phone_layout.py`'s corpus)
