@@ -163,14 +163,19 @@ def test_ActualPage_InEachState_DoesNotScrollSideways(
 
 
 @pytest.mark.parametrize("state", list(STATES))
-def test_ActualPage_At320WithTextWiderThanTwoHundredPercent_DoesNotScrollSideways(
+def test_ActualPage_At320WithTextWiderThanTwoHundredPercent_KeepsTickBoxesAndStepTimesInTheirRows(
     browser: object, state: str
 ) -> None:
     """The 200% case above passed here and failed where the system typefaces are wider (323 to
     329 px in 320, the hosted runner), for two things that could not get narrower: a
     tick-box whose sentence was bare text in its label, as wide as its longest word, and a
     step's time, set never to break. 235% in narrower faces comes to more than the same
-    widths, so this holds both whatever the machine measures in."""
+    widths, so this holds both whatever the machine measures in.
+
+    It asks about those two and not about the page. As first written it asked that the page
+    not scroll at 235%, which passed here and failed on the runner, where 235% of an already
+    wide face is past what the page is held to (200%) and the time on an earlier result's
+    line, also set never to break, is wider than the page."""
     page = _open(browser, state, NARROWEST)
     try:
         page.add_style_tag(content="html { font-size: 235%; }")
@@ -182,10 +187,14 @@ def test_ActualPage_At320WithTextWiderThanTwoHundredPercent_DoesNotScrollSideway
                  .filter(l => l[1] > 0)"""
         )
         assert past == [], past
-        scroll, client = page.evaluate(
-            "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"
+        times = page.evaluate(
+            """() => [...document.querySelectorAll('.step-detail .nowrap')]
+                 .map(t => [t.textContent,
+                            Math.round(t.getBoundingClientRect().right
+                                       - t.parentElement.getBoundingClientRect().right)])
+                 .filter(t => t[1] > 0)"""
         )
-        assert scroll <= client, (scroll, client)
+        assert times == [], times
     finally:
         page.close()
 

@@ -221,6 +221,12 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   overran "Position" in the runner's face. Both fixed in 0.4.408 (the navigation is a
   wrapping row of tabs; the time breaks between day and hour when it must) and the plugin
   widens the fixed-width face too. Expected on the runner now: the 13 budgets. Not yet run.
+  Run on 0.4.408 (51830298240): 19 failed. The seven Actual cases at 200% and the
+  navigation test pass. The six extra were the 235% test added in 0.4.407, which on a
+  machine with wide faces asks for more than the 200% the page is held to; from 0.4.409 it
+  asks only about the tick-box and the step's time. Expected now: the 13 budgets. Three
+  expectations of the runner were written before a run today and two were wrong, each
+  because a case seen on the laptop was not read as the runner's case.
 - `tests/read/test_ledger_speed.py::test_CardPage_CostsFewStatementsAndLittleTime` failed
   once in four parallel runs of the guards on 2026-12-25 (302 statements against a budget
   of 132) and passed alone and in the next parallel run, on a change that was a stylesheet

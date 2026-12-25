@@ -26,6 +26,29 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.409] - 2026-12-25
+
+No change to what the application does: one test asked for more than the page is held to.
+
+### Corrected
+- 0.4.408 expected 13 failures on the hosted runner and got 19 (run 51830298240). The
+  seven Actual page cases at 200% and the navigation test pass there, as intended. The six
+  extra were a test added in 0.4.407, which asked that the Actual page not scroll sideways
+  at 235%: a stand-in, on a machine with narrow typefaces, for 200% on one with wide ones.
+  On the runner it is 235% of the wide ones, past the 200% the pages are held to, and the
+  time on an earlier result's line, set never to break, is wider than the page. The same
+  six failed on the laptop under both wider faces before 0.4.408 was released and were
+  read as beyond the bound without seeing that the runner is that case. The test now asks
+  only about the two things it was written for, a tick-box and a step's time staying in
+  their rows, and fails on each with its rule taken out.
+
+### Not done
+- A time set never to break (an earlier result's line on the Actual page; a date in the
+  account page's verdict line) is wider than a 320 px page beyond 200% in a wide face.
+  Letting every such time break was looked at and left: inside a row laid out as a flex
+  line it would let the time break where the words beside it used to wrap instead.
+- Expected on the runner now: 13, all page-height budgets. Not yet run.
+
 ## [0.4.408] - 2026-12-25
 
 What the hosted runner said of 0.4.407, which was not what 0.4.407 expected.
