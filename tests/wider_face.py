@@ -3,7 +3,7 @@
 Loaded on demand (`-p wider_face`), for measuring and not for the ordinary suite:
 
     python -m pytest -p wider_face tests/pages/test_account_page_scale.py
-    WIDER_FACE="Courier New" python -m pytest -p wider_face ...
+    WIDER_FACE=Georgia WIDER_MONO="'Lucida Console'" python -m pytest -p wider_face ...
 
 WHY. The pages name the system's typeface, so a label's width and a page's height are
 whatever the machine's face makes them, and the tests that measure a rendered page were all
@@ -19,7 +19,8 @@ passes; a failure under it is a question about the page, not a verdict. It prove
 about a machine it has not run on.
 
 Every page a test opens has the face put on the stylesheet's `--sans` and `--serif` tokens
-and on form controls, which take their face from the system and not from the page. That
+and on form controls, which take their face from the system and not from the page, and a
+wider fixed-width face put on `--mono` and on code. That
 includes a page a test writes into the browser itself (`set_content`): the first version
 reached only fetched pages, and seven failures on the Actual page were recorded as "did
 not reproduce" when they had not been measured.
@@ -34,11 +35,21 @@ from typing import Any
 DEFAULT = "Verdana"
 
 
-def rule_for(face: str) -> str:
-    """A script that sets the page it runs in in `face`, now or as soon as it has a head."""
+#: The fixed-width face: three fifths of its size a character, as DejaVu Sans Mono is, where
+#: Consolas is a little over half. Times and references are set in it and never break, so a
+#: page measured only in a wider proportional face passed here and was 326px wide in 320 on
+#: the runner.
+DEFAULT_MONO = "'Courier New'"
+
+
+def rule_for(face: str, mono: str = DEFAULT_MONO) -> str:
+    """A script that sets the page it runs in in `face`, and its fixed-width text in `mono`,
+    now or as soon as it has a head."""
     css = (
-        f":root {{ --sans: {face} !important; --serif: {face} !important; }} "
-        f"body, button, input, select, textarea {{ font-family: {face} !important; }}"
+        f":root {{ --sans: {face} !important; --serif: {face} !important; "
+        f"--mono: {mono} !important; }} "
+        f"body, button, input, select, textarea {{ font-family: {face} !important; }} "
+        f"code, pre, kbd, samp, .mono {{ font-family: {mono} !important; }}"
     )
     return (
         "(() => { const add = () => { const s = document.createElement('style'); "
@@ -50,7 +61,9 @@ def rule_for(face: str) -> str:
 def pytest_configure(config: Any) -> None:
     from playwright.sync_api import Browser, Page
 
-    script = rule_for(os.environ.get("WIDER_FACE", DEFAULT))
+    script = rule_for(
+        os.environ.get("WIDER_FACE", DEFAULT), os.environ.get("WIDER_MONO", DEFAULT_MONO)
+    )
     new_context, new_page = Browser.new_context, Browser.new_page
 
     def context_in_the_face(self: Any, *args: Any, **kwargs: Any) -> Any:

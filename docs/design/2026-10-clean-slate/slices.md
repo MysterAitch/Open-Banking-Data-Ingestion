@@ -214,6 +214,13 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   it also showed the navigation strip's labels printed over one another at 320 px with text
   at 200% in every typeface, which no test looked at; fixed, with a test. That leaves the
   13 budgets, which are not faults in a page and wait for the owner's ruling.
+  Run on 0.4.407 (51825298829): 20 failed, not 13. Six on Actual still failed at 326 px:
+  the tick-box was a part of it, and the rest was a step's time, fixed-width and set never
+  to break, which the plugin had not shown because it left the fixed-width face alone. And
+  the navigation test added in 0.4.407 failed at 320 px with ordinary text: "Connections"
+  overran "Position" in the runner's face. Both fixed in 0.4.408 (the navigation is a
+  wrapping row of tabs; the time breaks between day and hour when it must) and the plugin
+  widens the fixed-width face too. Expected on the runner now: the 13 budgets. Not yet run.
 - `tests/read/test_ledger_speed.py::test_CardPage_CostsFewStatementsAndLittleTime` failed
   once in four parallel runs of the guards on 2026-12-25 (302 statements against a budget
   of 132) and passed alone and in the next parallel run, on a change that was a stylesheet

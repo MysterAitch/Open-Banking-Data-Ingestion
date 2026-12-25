@@ -51,6 +51,24 @@ def test_WiderFace_WhenItsRuleIsOnAPage_SetsProseHeadingsAndButtonsInTheNamedFac
         page.close()
 
 
+def test_WiderFace_WhenItsRuleIsOnAPage_SetsFixedWidthTextInTheWiderFixedWidthFace(browser):
+    """A time or a reference is fixed-width and set never to break, so it is what a wider
+    machine overflows first; the first version of the rule left it in this machine's face."""
+    page = browser.new_page()
+    try:
+        page.set_content(
+            render_page("t", '<p><code>ref</code> <span class="mono">10:00</span></p>').decode()
+        )
+        page.evaluate(wider_face.rule_for("Verdana", "'Courier New'"))
+        faces = page.evaluate(
+            """() => ['main code', 'main .mono'].map(
+                 s => getComputedStyle(document.querySelector(s)).fontFamily)"""
+        )
+        assert faces == ['"Courier New"', '"Courier New"']
+    finally:
+        page.close()
+
+
 def test_WiderFace_WhenATestWritesItsPageIntoTheBrowser_IsInTheFaceOnlyIfThePluginIsLoaded(
     browser, pytestconfig
 ):

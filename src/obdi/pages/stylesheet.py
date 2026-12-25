@@ -203,22 +203,24 @@ SHARED_STYLES = """
  /* Navigation: quiet text tabs in a grid, the current one told by weight and
     an underline. None is a button, so the page's own action stays the
     heaviest thing on it. */
- /* As many equal columns as fit at 3.5rem each: five on any phone at ordinary text size
-    (a 320px one gives each 3.6rem), and fewer, in more rows, when the text is enlarged.
-    Five columns whatever the text size printed the labels over one another at 200%. */
- .sitenav ul { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid;
-               grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
+ /* Each tab is as wide as its own word and shares what is left of the row, and a tab that
+    does not fit starts another row: so no label is ever printed over its neighbour,
+    whatever the text size or the typeface. Two grids were tried and each failed that. Five
+    equal columns printed the labels over one another with text at 200%. As many equal
+    columns as fit at 3.5rem still gave "Connections" a fifth of a 320px row at ordinary
+    size, which it overran into "Position" in a wider typeface (the hosted runner's). */
+ .sitenav ul { list-style: none; margin: 0 0 var(--s3); padding: 0; display: flex; flex-wrap: wrap;
                border-bottom: var(--rule-weight) solid var(--rule); }
- .sitenav li { min-width: 0; }
+ .sitenav li { flex: 1 1 auto; }
  .sitenav a { display: flex; align-items: center; justify-content: center; text-align: center;
               min-height: var(--hit); padding: 0 var(--s1); overflow-wrap: anywhere;
               border-bottom: 3px solid transparent; color: var(--ink-2); text-decoration: none;
               font: 500 var(--text-sm)/130% var(--sans); }
  .sitenav a[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--act); }
- /* Five words in one row on a phone: the longest, "Connections", must fit its fifth of the
-    width whole, because a label broken mid-word says less. */
+ /* Five words in one row on a phone, each whole, because a label broken mid-word says
+    less: a smaller size, and only enough padding that two labels never touch. */
  @media (max-width: 30rem) {
-  .sitenav a { padding: 0; font-size: var(--text-xs); overflow-wrap: normal; }
+  .sitenav a { padding: 0 var(--s1); font-size: var(--text-xs); overflow-wrap: normal; }
  }
  /* A link that is not a button but is still a thumb-sized target. The hit
     area is a pseudo-element, so the link adds nothing to its line's height

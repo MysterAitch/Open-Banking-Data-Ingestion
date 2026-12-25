@@ -56,6 +56,10 @@ ACTUAL_STYLES = r"""
  .step-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); margin: 0;
               font: var(--text-md)/140% var(--sans); }
  .step-detail { margin: var(--s1) 0 0; color: var(--ink-2); font-size: var(--text-md); }
+ /* A step's time stays whole wherever it fits its line and breaks between the day and the
+    hour only when it alone is wider than the step: set never to break, it was wider than a
+    320px page with text at 200% in a wide monospace face (326px on the hosted runner). */
+ .step-detail .nowrap { display: inline-block; max-width: 100%; white-space: normal; }
  /* Results: the audit as a sentence, the accounts that differ open, the rest behind a fold. */
  .newest-audit h2, .earlier h2 { margin-top: var(--s5); }
  .audit-head { margin: 0; font: var(--text-md)/140% var(--sans); }

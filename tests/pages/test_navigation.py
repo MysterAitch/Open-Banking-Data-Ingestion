@@ -273,12 +273,11 @@ class TestNavigationLinksAreThumbSizedButNotButtons:
         assert rule
         height = re.search(r"min-height: ([^;]+);", rule.group(0))
         assert height and length_px(css, height.group(1)) >= 44
-        # Five text tabs in a grid of equal columns. That they are one row on a phone, and
-        # more rows when the text is enlarged, is measured in a browser
-        # (`test_page_accessibility`), since it depends on the widths and not on the rule's text.
-        grid = re.search(r"\.sitenav ul \{[^}]*\}", css)
-        assert grid and "display: grid" in grid.group(0)
-        assert "1fr" in grid.group(0)
+        # Five text tabs in a row that wraps. That they are one row on a phone, and more rows
+        # when the text is enlarged, is measured in a browser (`test_page_accessibility`),
+        # since it depends on the widths and not on the rule's text.
+        row = re.search(r"\.sitenav ul \{[^}]*\}", css)
+        assert row and "display: flex" in row.group(0) and "flex-wrap: wrap" in row.group(0)
 
     def test_Stylesheet_GivesTapLinksAHitAreaOfAtLeastFortyFourPixelsWithoutGrowingTheLine(self):
         """A pseudo-element carries the hit area, so the link adds nothing to its line:

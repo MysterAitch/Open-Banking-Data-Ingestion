@@ -26,6 +26,34 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.408] - 2026-12-25
+
+What the hosted runner said of 0.4.407, which was not what 0.4.407 expected.
+
+### Fixed
+- The navigation is a row of tabs that wraps, each as wide as its own word, where it was a
+  grid of equal columns. 0.4.407's grid still gave "Connections" a fifth of a 320 px row
+  at ordinary text size, and in a wider typeface it overran into "Position" (the test
+  0.4.407 added failed there on its first run on the runner). No label can now be printed
+  over its neighbour at any text size in any typeface, because a tab is never narrower
+  than its word. At ordinary size the five are still one row; they are spaced by their
+  words and no longer in equal cells.
+- A step's time on the Actual page ("2026-10-04 10:00") was set never to break and is in
+  the fixed-width face, so at 320 px with text at 200% it was wider than its step on a
+  machine with a wide fixed-width face: the page was 326 px wide. It now stays whole
+  wherever it fits and breaks between the day and the hour only when it does not.
+
+### Corrected
+- 0.4.407 said the seven Actual page failures "were the tick-box". The tick-box was 3 px
+  of one of them and all of another; six still failed on the runner by the same 326 px
+  (run 51825298829: 20 failed, where 13 were expected). The rest was the step's time
+  above, which the measuring plugin could not show because it widened the proportional
+  faces and left the fixed-width one alone. It widens both now.
+
+### Not done
+- Not yet run on the runner; 0.4.407's expectation was wrong, so this one is stated as an
+  expectation too: 13 failures, all page-height budgets.
+
 ## [0.4.407] - 2026-12-25
 
 Two more things that did not survive enlarged text on a narrow phone, and a correction.
