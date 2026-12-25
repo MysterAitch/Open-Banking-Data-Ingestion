@@ -196,8 +196,12 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
     in Verdana. Not understood.
   Also seen only in Verdana, which is wider than the runner's face: a date set not to wrap
   in the account page's verdict line (325 px), and `/checks` at 333 px with nothing
-  reaching past the edge. Not fixed. None of the fixes is proven on the runner until the
-  workflow is run again.
+  reaching past the edge. Not fixed.
+  Run again on 0.4.404 (51813638984): 21 failed, 12,414 passed. The eight fixed pass there,
+  with the two new tests; the 21 are the 13 budgets, the 7 on Actual, and the link on
+  Position, each with the same figure as before. The runner measures in DejaVu Sans and
+  DejaVu Serif. From 0.4.405 the plugin is in the tree (`tests/wider_face.py`, loaded with
+  `-p wider_face`), so the next reading does not start from the runner.
 - A transfer mark on Recurring was set not to wrap, so one naming an account with a long
   reference made the page 379 px wide at 320 px with text at 200%, in the laptop's own face.
   Found by measuring every destination at that size on the invented corpus; the sweep in

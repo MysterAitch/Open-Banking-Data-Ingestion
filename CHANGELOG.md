@@ -26,6 +26,24 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.405] - 2026-12-25
+
+No change to what the application does: a measuring tool for the tests, and the record.
+
+### Added
+- `tests/wider_face.py`, a pytest plugin loaded on demand (`-p wider_face`) that sets every
+  page a browser test opens in a wider typeface than the machine's own. It is how eight of
+  the hosted runner's 29 failures were found to be faults in the pages: the runner takes
+  ten minutes a run and prints one line a failure, and this shows the same failures on the
+  laptop in seconds. It was a scratch file when 0.4.404 used it, which the next reader
+  could not have run.
+
+### Changed
+- The record says what the runner showed for 0.4.404 (run 51813638984): 21 failed where 29
+  did, the eight fixed tests pass there, and the machine measures in DejaVu Sans and DejaVu
+  Serif. 0.4.404 said none of its fixes was proven on the runner; they now are. The 21 are
+  13 page-height budgets, 7 on the Actual page, and a wrapped link on Position, unchanged.
+
 ## [0.4.404] - 2026-12-25
 
 Three things on a page that depended on the typeface or could not wrap, found by reading
