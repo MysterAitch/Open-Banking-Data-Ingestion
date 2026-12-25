@@ -132,6 +132,27 @@ Of the loose ends below:
 - Open, the owner's: "artefact" as a page word; whether to state a balance for the cash account
   and the credit union loan.
 
+Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
+
+- Identity health (0.4.394) is four folds, and one that names a fault is served open. The open
+  state is held by tests and has not been looked at in a browser.
+- An alert already announced under the old wording is quoted once more in that wording when it
+  resolves, since the announcement's text is kept with its key.
+- The month names above the bars: at 320 px Today's twelve names are wider than the axis and
+  six pairs overlap. From 0.4.395 the first, partial month is named only when 28 of its days
+  are in the window, so on most days the left edge carries no name.
+- Tests that depend on the day: the run with the clock a day ahead covered read, pages, cli,
+  analysis, export, and verify. Not covered: core and ingest; a day at a month's or a year's
+  end; and `tests/cli/test_phone_layout.py`, whose 42 tests could not start their server in
+  that run.
+- A timing printed to two decimal places on a diagnostic page varies by run and has the shape
+  of a figure, so it could meet a test that a figure is absent.
+- The evidence paths the requirements cite are held to exist, and the six tests named to be
+  defined. That a cited test asserts its requirement's own sentence was read for three rows
+  only (FR-RECUR-01, EC-LEDGER-06, EC-LEDGER-09).
+- Sizes at 390 px over the invented corpus, not yet worked on: Position 4.2 screens, Declare an
+  account 3.5, Accounts 3.2.
+
 Of the roadmap at the end: "Everything known about an account" is built as the About this
 account fold and the edit page's list (0.4.353, 0.4.355), except what is not a rate, a limit, a
 date, or the parent - the issuer's name, the statement's period, and a provider's product name,

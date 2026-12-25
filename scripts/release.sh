@@ -90,8 +90,8 @@ if [ "${OBDI_RELEASE_SUITE:-changed}" = "full" ] || [ -z "$LAST_TAG" ]; then
 else
   # The pattern reaches every layer directory under tests.
   # It read 'tests/test_*.py' after the tests had moved into layer directories, matched
-  # nothing, and for two months this gate ran no test and said so as if nothing had changed
-  # (measured 2026-12-24: 0 files where this pattern finds 71).
+  # nothing, and from 2026-10-07 to 2026-12-24 this gate ran no test and said so as if
+  # nothing had changed (measured 2026-12-24: 0 files where this pattern finds 71).
   # `tests/core/test_release_gate_finds_tests.py` holds the pattern to the tree.
   mapfile -t CHANGED_TESTS < <(git diff --name-only --diff-filter=d "$LAST_TAG" HEAD -- ':(glob)tests/**/test_*.py')
   if [ "${#CHANGED_TESTS[@]}" -gt 0 ]; then

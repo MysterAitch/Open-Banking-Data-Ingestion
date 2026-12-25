@@ -277,7 +277,8 @@ def place(
 def month_marks(today: date) -> tuple[tuple[str, float], ...]:
     """The month names to print once above a list of bars, each with its left edge in percent.
 
-    The first month is named at the left edge, since the window begins part-way through it.
+    The window begins part-way through its first month, which is named at the left edge only
+    where `_CROWDED_DAYS` of it are in the window.
     """
     begin = window_start(today)
     marks: list[tuple[str, float]] = []
