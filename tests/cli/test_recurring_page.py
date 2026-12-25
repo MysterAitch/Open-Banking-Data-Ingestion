@@ -379,6 +379,36 @@ class TestKindOnThePage:
         assert "no reason held" not in card
 
 
+class TestAnOccurrencePaidFromAnotherAccount:
+    """The series is found as one by `find_recurring`; this is what the page says of it.
+
+    Known answers, decided before the first run: two live monthly series, one with two of its
+    six occurrences paid from some other account and one with none.
+    The first carries the mark of two from another account and neither "stopped" nor "not taken";
+    the second carries no such mark at all.
+    """
+
+    def two(self) -> list[Series]:
+        live = _stopped_series("current", "moved music", date(2026, 9, 10), stopped=False)
+        return [
+            replace(live, off_account=2),
+            replace(live, shape="steady rent", label="STEADY RENT"),
+        ]
+
+    def said_of(self, name: str) -> str:
+        (row,) = [li.text() for li in elements(_rendered(self.two()), "li") if name in li.text()]
+        return row
+
+    def test_RecurringPage_WithTwoOccurrencesFromAnotherAccount_MarksThemAndNoStopOrMiss(self):
+        said = self.said_of("moved music")
+
+        assert "2\N{MULTIPLICATION SIGN} other account" in said
+        assert "stopped" not in said and "not taken" not in said
+
+    def test_RecurringPage_WithEveryOccurrenceFromItsUsualAccount_CarriesNoSuchMark(self):
+        assert "other account" not in self.said_of("steady rent")
+
+
 class TestShowingValues:
     def test_RecurringPage_WhenValuesAreRequested_ShowsPayeeAndAmountsAndIsNotKept(self, served):
         response = httpx.post(f"{served}/recurring", timeout=60)
