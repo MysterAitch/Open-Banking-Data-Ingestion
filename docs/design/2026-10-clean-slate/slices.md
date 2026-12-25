@@ -206,7 +206,14 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   link split over two lines was pressable on its words and a 16 px strip. A tap link is now
   one box. Passes under the plugin; not yet run on the runner. Ordinary prose links can
   still split and are left. That leaves 20 expected there: the 13 budgets and the 7 on
-  Actual.
+  Actual. Run on 0.4.406 (51821356401): 20 failed, those 20.
+  The 7 on Actual (0.4.407) "did not reproduce" only because they were never measured: the
+  tests write their page into the browser, which the plugin did not reach. It does now, and
+  they reproduce. The cause was a confirmation tick-box whose sentence is bare text in its
+  label, no narrower than its longest word; fixed. Not yet run on the runner. Looking for
+  it also showed the navigation strip's labels printed over one another at 320 px with text
+  at 200% in every typeface, which no test looked at; fixed, with a test. That leaves the
+  13 budgets, which are not faults in a page and wait for the owner's ruling.
 - `tests/read/test_ledger_speed.py::test_CardPage_CostsFewStatementsAndLittleTime` failed
   once in four parallel runs of the guards on 2026-12-25 (302 statements against a budget
   of 132) and passed alone and in the next parallel run, on a change that was a stylesheet

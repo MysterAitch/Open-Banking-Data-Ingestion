@@ -7,6 +7,7 @@ and that the ordinary suite, which imports nothing from it, is not.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 
 import pytest
@@ -50,13 +51,24 @@ def test_WiderFace_WhenItsRuleIsOnAPage_SetsProseHeadingsAndButtonsInTheNamedFac
         page.close()
 
 
-def test_WiderFace_WhenItsRuleIsNotOnAPage_LeavesThePagesOwnFaces(browser):
+def test_WiderFace_WhenATestWritesItsPageIntoTheBrowser_IsInTheFaceOnlyIfThePluginIsLoaded(
+    browser, pytestconfig
+):
+    """Both halves in one test, because which one runs depends on how pytest was started: the
+    ordinary suite must leave the page alone, and a run under `-p wider_face` must reach a
+    page that was written and not fetched (it did not at first, and seven failures were
+    recorded as not reproducing that had not been measured)."""
+    loaded = pytestconfig.pluginmanager.has_plugin("wider_face")
     page = browser.new_page()
     try:
         page.set_content(PAGE)
-        assert "Verdana" not in "".join(_faces(page).values())
+        faces = set(_faces(page).values())
     finally:
         page.close()
+    if loaded:
+        assert faces == {os.environ.get("WIDER_FACE", wider_face.DEFAULT)}
+    else:
+        assert "Verdana" not in "".join(faces)
 
 
 def test_WiderFace_WhenOnlyImported_DoesNotChangeHowABrowserOpensAPage(pytestconfig):

@@ -203,8 +203,11 @@ SHARED_STYLES = """
  /* Navigation: quiet text tabs in a grid, the current one told by weight and
     an underline. None is a button, so the page's own action stays the
     heaviest thing on it. */
+ /* As many equal columns as fit at 3.5rem each: five on any phone at ordinary text size
+    (a 320px one gives each 3.6rem), and fewer, in more rows, when the text is enlarged.
+    Five columns whatever the text size printed the labels over one another at 200%. */
  .sitenav ul { list-style: none; margin: 0 0 var(--s3); padding: 0; display: grid;
-               grid-template-columns: repeat(5, minmax(0, 1fr));
+               grid-template-columns: repeat(auto-fit, minmax(3.5rem, 1fr));
                border-bottom: var(--rule-weight) solid var(--rule); }
  .sitenav li { min-width: 0; }
  .sitenav a { display: flex; align-items: center; justify-content: center; text-align: center;
@@ -301,9 +304,12 @@ SHARED_STYLES = """
  pre[style*="pre-wrap"] { font: var(--text-md)/150% var(--sans); overflow-wrap: anywhere; }
  input[type="checkbox"] { flex: none; width: 1.5rem; min-height: 0; height: 1.5rem; margin: 0 var(--s2) 0 0;
                           accent-color: var(--act); }
- /* A tick the thumb can hit: the whole row is the target, not the box. */
+ /* A tick the thumb can hit: the whole row is the target, not the box. The words may break
+    anywhere on the label itself and not only in a span inside it, because some labels
+    carry their sentence as bare text, which is then a flex item no narrower than its
+    longest word: enlarged on a narrow phone that was wider than the page. */
  label.tick { display: flex; align-items: center; gap: var(--s3); min-height: var(--hit);
-              padding: var(--s1) 0; font-size: var(--text-md); }
+              padding: var(--s1) 0; font-size: var(--text-md); overflow-wrap: anywhere; }
  label.tick input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; }
  label.tick > span { min-width: 0; overflow-wrap: anywhere; }
  /* A fieldset will not shrink below its widest word unless told it may, and an

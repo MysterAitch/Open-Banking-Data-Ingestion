@@ -225,6 +225,63 @@ def test_Focus_OnEveryKindOfControl_ShowsARing(
     assert missing == [], missing
 
 
+#: Each navigation label's words as drawn (left, top, right, bottom), which is not its link's
+#: box: a label wider than its cell is drawn past the cell's edges.
+_NAV_LABELS = """() => [...document.querySelectorAll('nav.sitenav a')].map(a => {
+  const words = document.createRange(); words.selectNodeContents(a);
+  const r = words.getBoundingClientRect();
+  return [a.textContent.trim(), r.left, r.top, r.right, r.bottom];
+})"""
+
+
+def _navigation(browser: object, width: int, *, enlarged: bool):  # noqa: F811
+    from obdi.pages.web import render_page
+
+    page = getattr(browser, "new_page")(viewport={"width": width, "height": 600})  # noqa: B009
+    try:
+        page.set_content(render_page("t", "<p>A page.</p>").decode())
+        if enlarged:
+            page.add_style_tag(content="html { font-size: 200%; }")
+        labels = page.evaluate(_NAV_LABELS)
+        wide = page.evaluate(
+            "document.documentElement.scrollWidth - document.documentElement.clientWidth"
+        )
+    finally:
+        page.close()
+    return labels, wide
+
+
+def _printed_over(labels: list[list]) -> list[tuple[str, str]]:
+    return [
+        (a[0], b[0])
+        for i, a in enumerate(labels)
+        for b in labels[i + 1 :]
+        if a[1] < b[3] and b[1] < a[3] and a[2] < b[4] and b[2] < a[4]
+    ]
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_Navigation_OnAPhoneWithOrdinaryText_IsOneRowOfFive(browser: object, width: int) -> None:  # noqa: F811
+    labels, wide = _navigation(browser, width, enlarged=False)
+
+    assert len(labels) == 5
+    assert len({round(label[2]) for label in labels}) == 1, labels
+    assert _printed_over(labels) == []
+    assert wide <= 0
+
+
+def test_Navigation_At320WithTextAtTwoHundredPercent_PrintsNoLabelOverItsNeighbour(
+    browser: object,  # noqa: F811
+) -> None:
+    """Five columns whatever the text size put "Position", "Connections", and "More" on top
+    of one another at this size: a label was up to 135px of words in a 51px cell."""
+    labels, wide = _navigation(browser, 320, enlarged=True)
+
+    assert len(labels) == 5
+    assert _printed_over(labels) == []
+    assert wide <= 0
+
+
 #: A sentence that ends in a tap link too long for what is left of its line, in a column as
 #: narrow as a phone's card.
 _SENTENCE_ENDING_IN_A_LONG_LINK = (

@@ -26,6 +26,35 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.407] - 2026-12-25
+
+Two more things that did not survive enlarged text on a narrow phone, and a correction.
+
+### Fixed
+- The navigation strip was five columns whatever the text size, so at 320 px with text at
+  200% its labels were printed over one another and could not be read: "Connections" was
+  135 px of words in a 51 px cell. This was so in every typeface and no test looked. The
+  strip is now as many equal columns as fit at 3.5rem each: five in one row on any phone at
+  ordinary text size, as before, and two columns in three rows at that size.
+- A confirmation tick-box on the Actual page ("I understand ...") carried its sentence as
+  bare text in its label, which the rule that lets a tick-box's words break did not reach,
+  so the label was no narrower than its longest word and the page was 323 to 329 px wide
+  in 320 on a machine with a wider typeface. The rule is on the label itself.
+
+### Corrected
+- 0.4.404 and its record said the seven Actual page failures "did not reproduce" in the
+  wider typeface. They had not been measured: those tests write their page into the
+  browser and the measuring plugin reached only pages that were fetched. It reaches both
+  now, the seven reproduce under it, and they were the tick-box above.
+
+### Not done
+- Thirteen page-height budgets still fail on the hosted runner (20 failed in all on
+  0.4.406, run 51821356401, where the link on Position now passes). They are budgets
+  measured in one typeface; whether they should hold in another is the owner's.
+- A date or time set never to break is wider than a 320 px page once the text is well past
+  200% or the typeface is wide (a step's time on the Actual page at 235%; a date in the
+  account page's verdict line in Verdana). Left: 200% is the size the pages are held to.
+
 ## [0.4.406] - 2026-12-25
 
 One change to every page: a link too long for the rest of its line.

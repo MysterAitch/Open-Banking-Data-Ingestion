@@ -163,6 +163,31 @@ def test_ActualPage_InEachState_DoesNotScrollSideways(
 
 
 @pytest.mark.parametrize("state", list(STATES))
+def test_ActualPage_At320WithTextWiderThanTwoHundredPercent_KeepsEveryTickBoxInItsForm(
+    browser: object, state: str
+) -> None:
+    """The 200% case above passed here and failed where the system typeface is wider (323 to
+    329 px in 320, the hosted runner): a tick-box whose sentence was bare text in its label
+    was no narrower than the sentence's longest word. 235% in a narrower face comes to the
+    same widths, so this holds it whatever the machine measures in. It asks about the
+    tick-boxes and not the page, because at 235% a step's time, which is set not to break,
+    is itself wider than the page; 200% is the size the page is held to."""
+    page = _open(browser, state, NARROWEST)
+    try:
+        page.add_style_tag(content="html { font-size: 235%; }")
+        page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+        past = page.evaluate(
+            """() => [...document.querySelectorAll('label.tick')]
+                 .map(l => [l.textContent.trim().slice(0, 30),
+                            Math.round(l.scrollWidth - l.clientWidth)])
+                 .filter(l => l[1] > 0)"""
+        )
+        assert past == [], past
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("state", list(STATES))
 def test_ActualPage_InEachState_EveryControlIsAtLeastFortyFourPixelsTall(
     browser: object, state: str
 ) -> None:
