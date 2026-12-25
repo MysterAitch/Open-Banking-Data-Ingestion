@@ -362,8 +362,9 @@ class TestCostAndSizeAtScale:
         # the coverage timeline's rules add about 1.6 kilobytes to every page (250,287 bytes
         # measured against the old bound of 250,000), and the chart itself did not change. The
         # Coverage by source grid and blocks added about 1.6 kilobytes more (253,579 bytes
-        # measured against 252,000).
-        assert len(timeline) < 255_000, len(timeline)
+        # measured against 252,000). The rule that drops every other month name on the
+        # narrowest phones took it 54 bytes past 255,000 (255,054 measured).
+        assert len(timeline) < 256_000, len(timeline)
         # Raised from 500,000 (723,913 measured): each of the 2,000 known balances is now a
         # mark, a difference mark, and where it differs a tick (about 60, 60, and 130 bytes), in
         # place of two step lines. Every balance here differs, which no real account does.

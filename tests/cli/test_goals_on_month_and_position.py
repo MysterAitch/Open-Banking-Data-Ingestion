@@ -130,7 +130,12 @@ class TestPosition:
 
         def totals(page: str) -> str:
             start = page.index("Committed before the next income")
-            return page[start : page.index("counting", page.index("Free", start))]
+            # To the end of the Free line: whichever of the goals line, what is owed to you,
+            # and the fold of each account's figures comes first after it.
+            free = page.index("Free", start)
+            after = (" and £", "Owed to you", "Each account")
+            end = min(at for at in (page.find(m, free) for m in after) if at >= 0)
+            return page[start:end].strip()
 
         assert totals(with_goals) == totals(without)
 
