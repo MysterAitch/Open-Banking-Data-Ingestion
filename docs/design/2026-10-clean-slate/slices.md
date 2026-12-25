@@ -202,6 +202,16 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   Position, each with the same figure as before. The runner measures in DejaVu Sans and
   DejaVu Serif. From 0.4.405 the plugin is in the tree (`tests/wider_face.py`, loaded with
   `-p wider_face`), so the next reading does not start from the runner.
+  The link on Position (0.4.406) was a fault in every page and not a test's artefact: a tap
+  link split over two lines was pressable on its words and a 16 px strip. A tap link is now
+  one box. Passes under the plugin; not yet run on the runner. Ordinary prose links can
+  still split and are left. That leaves 20 expected there: the 13 budgets and the 7 on
+  Actual.
+- `tests/read/test_ledger_speed.py::test_CardPage_CostsFewStatementsAndLittleTime` failed
+  once in four parallel runs of the guards on 2026-12-25 (302 statements against a budget
+  of 132) and passed alone and in the next parallel run, on a change that was a stylesheet
+  rule. A count of statements is not load. Not investigated; the likeliest reading is that
+  another test of the module reaches the shared store first under some worker orders.
 - A transfer mark on Recurring was set not to wrap, so one naming an account with a long
   reference made the page 379 px wide at 320 px with text at 200%, in the laptop's own face.
   Found by measuring every destination at that size on the invented corpus; the sweep in

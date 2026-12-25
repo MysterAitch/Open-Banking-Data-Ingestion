@@ -223,3 +223,43 @@ def test_Focus_OnEveryKindOfControl_ShowsARing(
     finally:
         page.close()
     assert missing == [], missing
+
+
+#: A sentence that ends in a tap link too long for what is left of its line, in a column as
+#: narrow as a phone's card.
+_SENTENCE_ENDING_IN_A_LONG_LINK = (
+    '<p style="width: 15rem">The transactions do not add up, so this may be wrong. '
+    '<a class="tap" id="l" href="#">where, period by period</a>.</p>'
+)
+
+#: The share of the points over a link, and for 8px above and below it, that are the link.
+_PRESSABLE = """() => {
+  const a = document.getElementById('l');
+  const r = a.getBoundingClientRect();
+  let mine = 0, all = 0;
+  for (let y = r.top - 8; y <= r.bottom + 8; y += 4)
+    for (let x = r.left; x <= r.right; x += 4) {
+      const e = document.elementFromPoint(x, y);
+      all += 1; mine += e && e.closest('a') === a ? 1 : 0;
+    }
+  return [mine / all, a.getClientRects().length];
+}"""
+
+
+def test_TapLink_TooLongForTheRestOfItsLine_IsPressableOverItsWholeBox(
+    browser: object,  # noqa: F811
+) -> None:
+    """A link split over two lines had its reach worked out from the corner of one line and
+    the corner of the other, which is a strip 16px wide: the words themselves, 20px tall,
+    were all there was to press (measured on Position, where a wider typeface wrapped
+    "where, period by period" and its target was 41px of two lines with gaps around them)."""
+    from obdi.pages.web import render_page
+
+    page = getattr(browser, "new_page")(viewport={"width": 390, "height": 600})  # noqa: B009
+    try:
+        page.set_content(render_page("t", _SENTENCE_ENDING_IN_A_LONG_LINK).decode())
+        share, boxes = page.evaluate(_PRESSABLE)
+    finally:
+        page.close()
+    assert boxes == 1, "the link is split over lines"
+    assert share == 1.0, share

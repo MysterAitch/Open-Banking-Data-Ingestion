@@ -224,7 +224,11 @@ SHARED_STYLES = """
     above and below a tall enough line, and a line's height is the typeface's:
     45px over the 21px line of one system face, 42px over the 18px of another. */
  .linklist { list-style: none; margin: 0; padding: 0; }
- a.tap { position: relative; font-family: var(--sans); font-size: var(--text-md); font-weight: 600; }
+ /* One box, never split over two lines: a link too long for the rest of its line starts
+    the next, and one longer than the line wraps inside its own box. The hit area of a
+    link split over lines is worked out from one line's corner and the other's, which is
+    a strip 16px wide, so the words, 20px tall, were all there was to press. */
+ a.tap { position: relative; display: inline-block; font-family: var(--sans); font-size: var(--text-md); font-weight: 600; }
  a.tap::after { content: ""; position: absolute; inset: -.75rem -.5rem; min-height: var(--hit); }
  /* Every other link in the page gets the same reach, for the same reason. */
  main a:not(.button):not(.tap) { position: relative; }

@@ -26,6 +26,26 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.406] - 2026-12-25
+
+One change to every page: a link too long for the rest of its line.
+
+### Fixed
+- A link styled as a tap target that wrapped onto a second line could be pressed only on
+  its words, 20 px tall, and on a strip 16 px wide between the two lines: the area that
+  gives a link its thumb-sized reach is worked out from the link's box, and a link split
+  over lines has no one box. Such a link is now a single box, which starts the next line
+  when it does not fit the rest of this one and wraps inside itself when it is longer than
+  a line; its whole box and 12 px around it are pressable. Seen on Position, where a wider
+  typeface wrapped "where, period by period"; it happens in any typeface when the sentence
+  before the link is the wrong length. Page heights are within every budget as they stood.
+
+### Not done
+- Ordinary links in prose (the ones that are not styled as tap targets) can still split
+  over lines and have the same narrow reach when they do. They are left because a long
+  prose link kept as one box would leave a ragged gap in its paragraph; no page test finds
+  one under 44 px on the invented corpus.
+
 ## [0.4.405] - 2026-12-25
 
 No change to what the application does: a measuring tool for the tests, and the record.
