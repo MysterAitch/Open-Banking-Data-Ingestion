@@ -26,6 +26,23 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.413] - 2026-12-28
+
+### Fixed
+
+- **An account fed by statements alone is asked for its next statement.** Being overdue needed a
+  transaction after the last known balance, which such an account never holds: its newest
+  transaction is on its newest statement. Its statements could stop for good while Bring in said
+  "Nothing is wanted". It is now asked about once a closing day has passed, where the statements
+  held arrive about a month apart, after the same 45 days every account is given. It is an
+  inference and is drawn and worded as one ("probably out since"). An account with fewer than
+  three statements, or a quarterly one, shows no monthly rhythm and is still not asked.
+
+### Changed
+
+- Today's message for accounts waiting says they are "waiting for a newer statement", which is
+  true of both kinds, and no longer that they hold transactions after their last known balance.
+
 ## [0.4.412] - 2026-12-28
 
 ### Fixed

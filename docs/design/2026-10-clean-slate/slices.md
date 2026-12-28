@@ -119,9 +119,12 @@ Of the loose ends below:
   the age of "Confirm the balance for D" (`read/todo.py`, from the day named); the balance-only
   account on Today ("Its balance is stated by hand."); the rebuild's pause said once above the
   list; the two marked done in place.
-- Open, each a rule change to be measured first: a statement-only account never becomes "due"
-  (`statement_awaited` still needs a transaction after the last known balance); an aggregator
-  transaction whose id names a different feed payment is kept apart.
+- Done in 0.4.413: a statement-only account becomes "due", by the rhythm of the statements held
+  (`overview.closings_awaited`). Not measured on the real store: an account still open whose
+  bank issues no statement in a month with no transactions will be asked for one, and setting it
+  aside is the answer to that. A quarterly or yearly statement is still never due.
+- Open, a rule change to be measured first: an aggregator transaction whose id names a different
+  feed payment is kept apart.
 - Open, waiting on the read-model trigger: the account page's first load reads every feed
   artefact's payload (`tests/read/test_ledger_speed.py`, the faithful class).
 - Open, presentation: "rows" in the seven reports named by `page_words.ROWS_STILL_SAID_ON`.
@@ -324,8 +327,8 @@ Seen on the real store the first time the rebuilt Today was read there (0.4.337,
 - While a rebuild runs every account row says "Paused while the rebuild runs."; one line above
   the list should say it once.
 
-- Statement-only accounts never become "due" (`statement_awaited` needs transactions after the
-  last balance).
+- (Done in 0.4.413.) Statement-only accounts never become "due" (`statement_awaited` needs
+  transactions after the last balance).
 - An aggregator transaction whose id names a different feed payment is kept apart and unmatched;
   a stale id from the aggregator could show as a duplicate.
 - The main account's page still reads every source report for the account on each load
