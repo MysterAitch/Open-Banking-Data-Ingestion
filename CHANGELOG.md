@@ -26,6 +26,29 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.411] - 2026-12-28
+
+obdi says so when the disk under it is full, which on 2026-12-27 it did not.
+
+### Fixed
+- The health check answers "ok" only when the store can be used: it reads the store and asks
+  whether there is room to write, and otherwise answers 503 with the reason. It used to prove
+  only that the web server was running, so the container read healthy for a day and a half
+  while every page that opens the store failed. It still touches no page and creates nothing,
+  and a store that is only busy is not a fault.
+- The low-disk alert counts the space obdi can use. The last 5% of the volume is kept for
+  root, so with nothing left for obdi the alert would have read 95%. It reads 100% now, and
+  each of its three warnings comes a little earlier.
+- What has already been announced is written beside the old record and moved over it. A full
+  volume used to empty the record before refusing the write, and every standing alert would
+  then have been sent again as new.
+
+### Not done
+- An alert first sent while the volume is full is still sent again each cycle until there is
+  room to record it.
+- An unhealthy container is marked so and no more; what reaches a phone is the scheduler's
+  missed heartbeat, as before.
+
 ## [0.4.410] - 2026-12-28
 
 The applier left a whole copy of the budget on disk for every request it ran.

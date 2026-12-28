@@ -234,16 +234,13 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   opens the store answered "disk I/O error". The store passed its integrity check afterwards
   and a verified backup was taken. Most of the space was old images, which are the host's.
   obdi's own part was 4.68 GB inside the applier's container: a whole copy of the budget left
-  behind by every request. Fixed in 0.4.410. What it showed and is still open:
-  - `/healthz` answers "ok" from the serve loop alone, so the container read healthy
-    throughout. It must stay cheap (its comment says why); one trivial read of the store
-    would have been enough to tell.
-  - `alerts.process` sends, then rewrites its state in place. On a full volume the send
-    works and the write does not, so the same alert can be sent every cycle, or the state be
-    left empty. It wants an atomic write. Read in the code, not reproduced.
-  - The disk alert's rungs are percentages of the whole volume, and the last 5% of an ext4
-    volume is root's: obdi has no space left at the rung that reads 95%. It should count what
-    obdi itself can use.
+  behind by every request. Fixed in 0.4.410. What it showed, fixed in 0.4.411: `/healthz`
+  answered "ok" from the serve loop alone; the disk alert counted root's reserve as room; and
+  the alerts' state was rewritten in place, which a full volume leaves empty. Still open:
+  - An alert first sent while the volume is full is sent again each cycle until there is room
+    to record it.
+  - An unhealthy container is only marked so: nothing on the host is known to send that to a
+    phone. The scheduler's missed heartbeat is what does.
   - A container killed in the middle of a request still leaves that one copy behind.
 - `tests/read/test_ledger_speed.py::test_CardPage_CostsFewStatementsAndLittleTime` failed
   once in four parallel runs of the guards on 2026-12-25 (302 statements against a budget

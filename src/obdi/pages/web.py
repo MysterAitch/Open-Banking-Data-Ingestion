@@ -957,6 +957,8 @@ class WebConfig:
     auth_lease_release: Callable[[], None] | None = None
     #: The scheduler's cycle heartbeat: {"at": iso, "interval_seconds": n}.
     scheduler_heartbeat: Callable[[], dict[str, object]] | None = None
+    #: What stops the store being used, "" when nothing does; `/healthz` answers with it.
+    store_fault: Callable[[], str] | None = None
     #: The post-auth backfill-and-ladder thread's progress.
     backfill_status: Callable[[], dict[str, object]] | None = None
     #: canonical -> provider refs bound to it; the map's edges, readable.
@@ -4016,12 +4018,15 @@ class ConnectionHandler(
             self._artefact(params)
             return
         if route == "/healthz":
-            # Liveness, nothing more: proves the serve loop answers. The
-            # container healthcheck rides THIS, never a content page - the
-            # index once grew past the probe's timeout and kept a working
-            # container 'unhealthy' for its entire 3-day life, invisibly.
-            body = b"ok"
-            self.send_response(200)
+            # The serve loop answers, and the store can be used (`store_health`
+            # says how that is asked and why). The container healthcheck
+            # rides THIS, never a content page - the index once grew past
+            # the probe's timeout and kept a working container 'unhealthy'
+            # for its entire 3-day life, invisibly.
+            ask = self.config.store_fault if self.config is not None else None
+            fault = ask() if ask is not None else ""
+            body = (fault or "ok").encode("utf-8")
+            self.send_response(503 if fault else 200)
             self.send_header("Content-Type", "text/plain; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()

@@ -13,6 +13,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from obdi.read.alerts import Finding, consent_rung, disk_finding, process, refusal_trends
 
 
@@ -187,6 +189,28 @@ class TestEdgeTriggeredAnnouncement:
         # Announced on the second cycle when delivery recovered, then quiet.
         assert attempts == ["consent expiring", "consent expiring"]
 
+    def test_AVolumeWithNoRoomForTheState_KeepsWhatWasAnnounced_AndSaysTheWriteFailed(
+        self, tmp_path, monkeypatch
+    ):
+        """What a full volume does to a write: the file is opened, emptied, and then refused."""
+        state = tmp_path / "state.json"
+        old = Finding("consent:halifax", "consent expiring")
+        sent, send = self._sender()
+        process([old], state, send)
+        real = Path.write_text
+
+        def no_room(path, text, **kwargs):
+            real(path, "", encoding="utf-8")
+            raise OSError(28, "No space left on device")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(Path, "write_text", no_room)
+            with pytest.raises(OSError, match="No space left"):
+                process([old], state, send)
+        process([old], state, send)
+
+        assert sent == ["consent expiring"]
+
     def test_TheStateFile_SurvivesGarbage(self, tmp_path):
         state = tmp_path / "state.json"
         state.write_text("not json", encoding="utf-8")
@@ -321,6 +345,21 @@ class TestDiskRungs:
         assert finding is not None
         assert finding.rung == 2
         assert "92%" in finding.message
+
+    def test_AVolumeWhoseLastFreeSpaceIsRootsAlone_ReadsAsFull(self, tmp_path, monkeypatch):
+        """The live volume on 2026-12-28: 93 of 98 GiB used, and the other 5 kept for root."""
+        import shutil as _shutil
+
+        def fake_usage(path):
+            return type("U", (), {"total": 98 * 2**30, "used": 93 * 2**30, "free": 0})()
+
+        monkeypatch.setattr(_shutil, "disk_usage", fake_usage)
+
+        finding = disk_finding(tmp_path)
+
+        assert finding is not None
+        assert finding.rung == 3
+        assert finding.message == "the data volume is 100% full - 0.0 GiB free"
 
     def test_AHealthyVolume_IsNoFinding(self, tmp_path, monkeypatch):
         import shutil as _shutil

@@ -136,6 +136,7 @@ from .read.overview import Overview, OverviewCache, build_overview
 from .read.party_coverage import PartyStated, party_row_words
 from .read.position import Position
 from .read.scheduler_status import StepHandle, run_step
+from .read.store_health import store_fault
 from .verify.coverage import (
     DoubtReport,
     SourceCoverage,
@@ -5414,6 +5415,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         auth_lease_take=auth_lease_take,
         auth_lease_release=auth_lease_release,
         scheduler_heartbeat=scheduler_heartbeat,
+        store_fault=lambda: store_fault(db_path),
         backfill_status=backfill_status,
         account_timelines=account_timelines,
         preview_upload=preview_upload,

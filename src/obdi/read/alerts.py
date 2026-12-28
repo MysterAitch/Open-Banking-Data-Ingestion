@@ -204,9 +204,12 @@ def disk_finding(data_dir: Path) -> Finding | None:
         usage = shutil.disk_usage(data_dir)
     except OSError:
         return None
-    if not usage.total:
+    # Out of what obdi can use, as `df` counts it, and not out of the whole volume: ext4 keeps
+    # its last 5% for root, so on 2026-12-28 obdi had nothing left at 93 of 98 GiB used.
+    usable = usage.used + usage.free
+    if not usable:
         return None
-    percent = usage.used / usage.total * 100
+    percent = usage.used / usable * 100
     rung = sum(1 for threshold in DISK_RUNGS if percent >= threshold)
     if rung == 0:
         return None
@@ -492,7 +495,11 @@ def process(
             del announced[key]
             delivered.append(message)
 
-    state_path.write_text(
+    # Written beside the old state and moved over it. Written in place, a volume with no room
+    # empties the file first, and every finding is then announced again as new. A write that
+    # fails still raises, so the heartbeat after it is not sent and the silence is noticed.
+    beside = state_path.with_name(f".{state_path.name}.tmp")
+    beside.write_text(
         json.dumps(
             {
                 key: {"rung": value.rung, "message": value.message}
@@ -504,6 +511,7 @@ def process(
         + "\n",
         encoding="utf-8",
     )
+    beside.replace(state_path)
     return delivered
 
 

@@ -3043,6 +3043,35 @@ class TestHealthzAndRenderTiming:
         assert response.text == "ok"
         assert calls == [], "healthz must not invoke page hooks"
 
+    def test_Healthz_WhenTheStoreIsReadable_IsHealthy(self, tmp_path):
+        from obdi.ingest.store import Store
+        from obdi.read.store_health import store_fault
+
+        path = tmp_path / "store.sqlite3"
+        with Store(path):
+            pass
+        httpd, base = self._server(tmp_path, store_fault=lambda: store_fault(path))
+        try:
+            response = httpx.get(f"{base}/healthz", timeout=5)
+        finally:
+            httpd.shutdown()
+
+        assert (response.status_code, response.text) == (200, "ok")
+
+    def test_Healthz_WhenTheStoreCannotBeRead_IsUnhealthyAndSaysWhy(self, tmp_path):
+        from obdi.read.store_health import store_fault
+
+        path = tmp_path / "store.sqlite3"
+        path.write_bytes(b"not a database, and long enough to be read as a bad header" * 40)
+        httpd, base = self._server(tmp_path, store_fault=lambda: store_fault(path))
+        try:
+            response = httpx.get(f"{base}/healthz", timeout=5)
+        finally:
+            httpd.shutdown()
+
+        assert response.status_code == 503
+        assert response.text == "the store cannot be read (DatabaseError)"
+
     def test_ASlowIndexRender_PublishesItsPerHookCosts(
         self, tmp_path, monkeypatch, capsys
     ):
