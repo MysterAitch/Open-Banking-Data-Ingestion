@@ -88,6 +88,8 @@ class WantedFile:
         """Why it is wanted, in a few words and without a date."""
         if self.kind is GapKind.HOLE_BETWEEN and self.guess:
             return "probably missing"
+        if self.kind is GapKind.NEWER_STATEMENT and self.guess:
+            return "probably out"
         if self.kind is GapKind.PARTY_UNSTATED:
             return want_words(self.rows)
         return _WHY[self.kind]

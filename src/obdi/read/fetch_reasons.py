@@ -35,6 +35,17 @@ def _inferred(gap: FetchGap) -> str:
     )
 
 
+def newer_statement_why(gap: FetchGap) -> str:
+    """Why a newer statement is wanted, in one sentence: what is held past the last, or that
+    nothing is."""
+    before = (gap.first_day - timedelta(days=1)).isoformat()
+    if gap.rows_to is None:
+        return f"No statement is held after {before}, and the next should be out."
+    return (
+        f"Transactions are held to {gap.rows_to.isoformat()} with no known balance since {before}."
+    )
+
+
 def gap_lines(gap: FetchGap) -> tuple[str, str, str]:
     """(the dates to type, what to do, why), each a sentence or phrase of plain text."""
     first, last = gap.first_day.isoformat(), gap.last_day.isoformat()
@@ -42,8 +53,7 @@ def gap_lines(gap: FetchGap) -> tuple[str, str, str]:
     before = (gap.first_day - timedelta(days=1)).isoformat()
     kind = gap.kind
     if kind is GapKind.NEWER_STATEMENT:
-        held_to = gap.rows_to.isoformat() if gap.rows_to else last
-        why = f"Transactions are held to {held_to} with no known balance since {before}."
+        why = newer_statement_why(gap)
         if gap.probably:
             why += " " + _inferred(gap).replace("missing here", "waiting")
         return span, f"Fetch every statement after {before}.", why

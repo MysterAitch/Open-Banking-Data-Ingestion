@@ -20,7 +20,7 @@ waiting. What each way of knowing proves, the cadence, and the hole's threshold 
 `statement_span`'s to state, not restated here.
 
 ONE RULE, ONE PLACE. "A statement is overdue" is `overview.statement_awaited`, which Today's
-"rows after their last known balance" item reads too, so the two cannot name different accounts.
+"waiting for a newer statement" item reads too, so the two cannot name different accounts.
 Unreadable months, the standing of an account, and the review flags' gaps are likewise called, not
 restated.
 
@@ -58,7 +58,7 @@ from ..verify.statement_span import (
     due_closings,
 )
 from .fetch_marks import MarkSet, OutOfScope, SetAside, partition
-from .overview import first_row_dates, held_by_account, statement_awaited
+from .overview import first_row_dates, held_by_account, rows_run_on, statement_awaited
 from .party_coverage import PartyStated, stretch_words
 
 __all__ = ["add_months", "cadence_of", "closings_after"]
@@ -111,7 +111,8 @@ class FetchGap:
     first_day: date
     last_day: date
     #: Whether the evidence for the gap is held (STATED) or is the rhythm of the statements
-    #: held (INFERRED). For a newer statement the gap is stated and only `probably` is not.
+    #: held (INFERRED). A newer statement is stated where rows are held past the newest known
+    #: balance, and only `probably` is not; with no such row, all of it is inferred.
     basis: Basis
     #: The source the file is expected to be read by, where the statements already held say; "".
     source: str
@@ -374,19 +375,23 @@ def _outlook(
             for day in (described.next.due if described.next is not None else ())
             if day > own.known_to
         ]
+        held_after = rows_run_on(standing)
         found.append(
             FetchGap(
                 ref,
                 GapKind.NEWER_STATEMENT,
                 own.known_to + timedelta(days=1),
-                newest_row or today,
-                Basis.STATED,
+                (newest_row or today) if held_after or not waiting else waiting[-1],
+                Basis.STATED if held_after else Basis.INFERRED,
                 source,
                 "Transactions are held after the newest known balance and a statement period "
-                "has passed, so the transactions since cannot be tested.",
+                "has passed, so the transactions since cannot be tested."
+                if held_after
+                else "The statements held arrive about a month apart, and the next should be "
+                "out.",
                 probably=len(waiting) if waiting else None,
                 closings=tuple(waiting),
-                rows_to=newest_row,
+                rows_to=newest_row if held_after else None,
             )
         )
     found.extend(_hole_gap(hole) for hole in described.holes)

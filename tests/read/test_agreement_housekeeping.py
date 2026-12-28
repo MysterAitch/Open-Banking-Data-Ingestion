@@ -105,8 +105,8 @@ class TestAnAccountInAgreementThroughItsLastKnownBalance:
 
         assert [i.kind for i in found] == ["statement-due"]
         assert found[0].message == (
-            "1 account has transactions after its last known balance and none in the last "
-            f"{STALE_AGREEMENT_DAYS} days: a (since 2026-03-20)."
+            f"1 account is waiting for a newer statement, more than {STALE_AGREEMENT_DAYS} days "
+            "after its last: a (since 2026-03-20)."
         )
         assert found[0].accounts == ("a",)
         assert "Upload the next statement" in found[0].remedy
@@ -136,8 +136,8 @@ class TestAnAccountInAgreementThroughItsLastKnownBalance:
 
         assert [i.kind for i in found] == ["statement-due"]
         assert found[0].message == (
-            f"3 accounts have transactions after their last known balance and none in the last "
-            f"{STALE_AGREEMENT_DAYS} days: a (since 2026-03-20), c (since 2026-03-20), "
+            f"3 accounts are waiting for a newer statement, more than {STALE_AGREEMENT_DAYS} days "
+            "after their last: a (since 2026-03-20), c (since 2026-03-20), "
             "and d (since 2026-03-20)."
         )
         assert found[0].accounts == ("a", "c", "d")

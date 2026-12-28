@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Generic, TypeVar, cast
 
 from ..core.models import Transaction
 from ..ingest.family_anchors import Families
+from ..ingest.statement_terms import StatementPeriod, statement_periods
 from ..ingest.store import Store
 from .agreement import Standing, held_sentence, standing_line, standing_of
 from .balance_anchors import EffectiveOpening, effective_opening
@@ -182,6 +183,8 @@ class AccountStanding:
     protection_broken: bool
     #: The date of the newest row that counts as money, or None where the account holds none.
     newest_row: date | None = None
+    #: The statements held, which say when the next is due (`statement_span.next_statement`).
+    statements: tuple[StatementPeriod, ...] = ()
 
 
 #: The statement checks of the whole store, held for as long as nothing they read has changed:
@@ -272,6 +275,9 @@ def standings_for(
             ),
         )
     checks = _checks_of_store(store, families if families is not None else NO_FAMILIES)
+    statements: dict[str, list[StatementPeriod]] = {}
+    for period in statement_periods(store):
+        statements.setdefault(period.account_ref, []).append(period)
     for ref, (rows, opening) in built.items():
         record = protections.get(ref)
         members = [ref, *(families.spaces_of(ref) if families is not None else ())]
@@ -280,6 +286,7 @@ def standings_for(
             None if record is None else date.fromisoformat(str(record["through"])),
             record is not None and not check_span(store, record).intact,
             max((r.value_date for r in rows if not r.status.is_history), default=None),
+            tuple(statements.get(ref, ())),
         )
     return found
 

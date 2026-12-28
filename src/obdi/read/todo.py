@@ -39,6 +39,7 @@ from ..core.page_times import range_text
 from ..verify.protection import tested_days_of
 from ..verify.standing_data import AccountStanding
 from .fetch_gaps import Basis, FetchGap, FetchReport, GapKind
+from .fetch_reasons import newer_statement_why
 from .overview import HOUSEKEEPING, NOW, SOON, AttentionItem, Overview
 
 
@@ -182,7 +183,7 @@ def _due_todos(item: AttentionItem) -> list[Todo]:
             kind="statement-due",
             title="Upload the next statement",
             account=ref,
-            why="Transactions are held after its last known balance, and none for some weeks.",
+            why="It is some weeks since its last statement, and a newer one should be out.",
             since=None,
             urgency=HOUSEKEEPING,
             control=Control("Upload", upload_page(ref), prescoped=True),
@@ -207,9 +208,7 @@ def _periods(gap: FetchGap) -> list[tuple[date, date]]:
 
 def _why(gap: FetchGap) -> str:
     if gap.kind is GapKind.NEWER_STATEMENT:
-        held = f" to {gap.rows_to.isoformat()}" if gap.rows_to else ""
-        before = (gap.first_day - timedelta(days=1)).isoformat()
-        return f"Transactions are held{held} with no known balance since {before}."
+        return newer_statement_why(gap)
     if gap.kind is GapKind.HOLE_BETWEEN:
         if gap.basis is Basis.INFERRED:
             return "Probably missing: the statements held usually arrive about a month apart."
@@ -270,7 +269,10 @@ def gap_todos(gap: FetchGap) -> list[Todo]:
             account=gap.account,
             why=_why(gap),
             # A statement the cadence says is waiting fell due on its closing day.
-            since=last if gap.kind is GapKind.NEWER_STATEMENT and len(gap.closings) >= 2 else first,
+            since=last
+            if gap.kind is GapKind.NEWER_STATEMENT
+            and (len(gap.closings) >= 2 or gap.basis is Basis.INFERRED)
+            else first,
             urgency=HOUSEKEEPING,
             control=control,
             guess=gap.basis is Basis.INFERRED,

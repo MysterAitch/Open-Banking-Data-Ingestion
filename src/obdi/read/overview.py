@@ -38,6 +38,7 @@ from ..ingest.rebuild_hold import RebuildInProgress
 from ..ingest.store import Store
 from ..verify.agreement import held_sentence
 from ..verify.coverage import SILENT_FEED_DAYS
+from ..verify.statement_span import next_statement
 from . import scheduler_status
 from .account_names import AccountsShown, accounts_shown
 from .alerts import Finding
@@ -640,11 +641,12 @@ STALE_AGREEMENT_DAYS = 45
 def statement_awaited(item: AccountStanding, today: date) -> date | None:
     """The day an account's agreement last moved, where its next statement is overdue; else None.
 
-    Overdue means: the balances do not disagree, nothing holds agreement back, rows run on past
-    the newest known balance, and `STALE_AGREEMENT_DAYS` have passed since agreement last moved
-    (its `through` day, else its first known balance). The one statement of that rule: Today's
-    "rows after their last known balance" item and the fetch-gaps page both read it, so the two
-    cannot name different accounts.
+    Overdue means: the balances do not disagree, nothing holds agreement back,
+    `STALE_AGREEMENT_DAYS` have passed since agreement last moved (its `through` day, else its
+    first known balance), and something says a newer statement exists: rows that run on past the
+    newest known balance, or closing days that have passed since (`closings_awaited`). The one
+    statement of that rule: Today's "waiting for a newer statement" item and the fetch-gaps page
+    both read it, so the two cannot name different accounts.
     """
     standing = item.standing
     if standing.own.conflicts or (standing.whole is not None and standing.whole.conflicts):
@@ -657,9 +659,29 @@ def statement_awaited(item: AccountStanding, today: date) -> date | None:
         return None
     if own.held is not None:
         return None
-    if item.newest_row is None or item.newest_row <= own.known_to:
+    if not rows_run_on(item) and not closings_awaited(item, today):
         return None
     return since
+
+
+def rows_run_on(item: AccountStanding) -> bool:
+    """Whether the account holds a row after its newest known balance."""
+    known_to = item.standing.own.known_to
+    return known_to is not None and item.newest_row is not None and item.newest_row > known_to
+
+
+def closings_awaited(item: AccountStanding, today: date) -> tuple[date, ...]:
+    """The closing days since the newest known balance whose statements should be out by now, an
+    inference from the rhythm of the statements held; none where they show no monthly rhythm.
+
+    For an account fed by statements alone this is the only sign that one is missing, because its
+    newest row is always on its newest statement.
+    """
+    known_to = item.standing.own.known_to
+    following = next_statement(item.statements, today)
+    if known_to is None or following is None:
+        return ()
+    return tuple(day for day in following.due if day > known_to)
 
 
 def standing_items_from(
@@ -738,7 +760,11 @@ def standing_items_from(
         waiting_since = statement_awaited(standings[ref], today)
         if waiting_since is not None:
             first_waiting = standing.own.known_to
-            last_waiting = standings[ref].newest_row
+            last_waiting = (
+                standings[ref].newest_row
+                if rows_run_on(standings[ref])
+                else closings_awaited(standings[ref], today)[-1]
+            )
             if (
                 awaited_set_aside is not None
                 and first_waiting is not None
@@ -783,15 +809,17 @@ def standing_items_from(
             else f"{', '.join(named[:-1])}, and {named[-1]}"
         )
         subject = (
-            "1 account has transactions after its last known balance"
+            f"1 account is waiting for a newer statement, more than {STALE_AGREEMENT_DAYS} days "
+            "after its last"
             if len(awaiting) == 1
-            else f"{len(awaiting)} accounts have transactions after their last known balance"
+            else f"{len(awaiting)} accounts are waiting for a newer statement, more than "
+            f"{STALE_AGREEMENT_DAYS} days after their last"
         )
         items.append(
             AttentionItem(
                 kind="statement-due",
                 severity=HOUSEKEEPING,
-                message=f"{subject} and none in the last {STALE_AGREEMENT_DAYS} days: {listed}.",
+                message=f"{subject}: {listed}.",
                 remedy=_KINDS["statement-due"][1],
                 href="/bring-in",
                 accounts=tuple(ref for ref, _since in awaiting),
