@@ -11,7 +11,7 @@
  */
 
 import * as api from '@actual-app/api';
-import { readFile, mkdtemp } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -114,15 +114,36 @@ export async function withBudget(work) {
   const filePassword = await optionalSecret('ACTUAL_ENCRYPTION_PASSWORD');
 
   const dataDir = await mkdtemp(join(tmpdir(), 'obdi-actual-'));
-  const handle = await api.init({ dataDir, serverURL, password });
   try {
-    await api.downloadBudget(
-      syncId,
-      filePassword ? { password: filePassword } : undefined,
-    );
-    return await work(api, { refreshSnapshot: () => refreshSnapshot(handle) });
+    const handle = await api.init({ dataDir, serverURL, password });
+    try {
+      await api.downloadBudget(
+        syncId,
+        filePassword ? { password: filePassword } : undefined,
+      );
+      return await work(api, { refreshSnapshot: () => refreshSnapshot(handle) });
+    } finally {
+      await api.shutdown();
+    }
   } finally {
-    await api.shutdown();
+    await removeDownload(dataDir);
+  }
+}
+
+/**
+ * Every request downloads the whole budget into a folder of its own, so a
+ * folder that outlives its request is a full copy per push, for as long as the
+ * container lives. Nothing removed them until 2026-12-28, when 4.68 GB of them
+ * were found on a data volume that had filled and stopped the instance.
+ *
+ * A folder that will not go is said in the log and nowhere else: the job's own
+ * result, or its own error, is what the caller must see.
+ */
+async function removeDownload(dataDir) {
+  try {
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+  } catch (error) {
+    console.error(`the downloaded budget in ${dataDir} was not removed: ${error?.message ?? error}`);
   }
 }
 

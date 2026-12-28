@@ -26,6 +26,42 @@ test('provisioning reuses an existing account by name and creates the rest', asy
   assert.ok(result.lines[1].includes('created'));
 });
 
+test('a budget server that cannot be reached leaves no folder behind, and its own error is what is reported', async () => {
+  const { mkdtemp, readdir, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { withBudget } = await import('./lib.mjs');
+  const scratch = await mkdtemp(join(tmpdir(), 'obdi-scratch-'));
+  const env = {
+    TMPDIR: scratch,
+    TEMP: scratch,
+    TMP: scratch,
+    // Port 9 (discard) on loopback: nothing listens, so the login is refused at once.
+    ACTUAL_SERVER_URL: 'http://127.0.0.1:9',
+    ACTUAL_PASSWORD: 'invented',
+    ACTUAL_SYNC_ID: 'invented',
+  };
+  const saved = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  try {
+    let ran = false;
+    await assert.rejects(
+      withBudget(async () => {
+        ran = true;
+      }),
+      /network-failure/,
+    );
+    assert.equal(ran, false);
+    assert.deepEqual(await readdir(scratch), []);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await rm(scratch, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+  }
+});
+
 test('provisioning falls back to the canonical id when the label is blank', async () => {
   const { provisionAccounts } = await import('./lib.mjs');
   const client = {

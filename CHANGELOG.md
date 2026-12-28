@@ -26,6 +26,32 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.410] - 2026-12-28
+
+The applier left a whole copy of the budget on disk for every request it ran.
+
+### Fixed
+- Each request to Actual downloads the budget into a temporary folder of its own, and
+  nothing removed the folder afterwards. In a container that lives for weeks that is one
+  copy for every push: 4.68 GB had gathered inside the live applier by 2026-12-28, when the
+  host's data volume filled and the bank pulls, the pushes, and the nightly backup all
+  stopped. The folder now goes when the request ends, whether it finished, failed, or never
+  got past the login. A folder that cannot be removed is said in the applier's log and does
+  not turn a push that worked into one that failed. Tested against a real Actual server on
+  this machine holding an invented budget; both tests failed before the change.
+
+### Not done
+- Old images were the larger part of what filled the volume, and those are the host's to
+  clear, not this repository's.
+- A container killed in the middle of a request still leaves that one copy. Copies already
+  gathered go when the applier's container is next recreated, which deploying this does.
+- The instance's health check answered "ok" throughout, and the disk alert counts space that
+  only root can use. Both are recorded in `slices.md`.
+
+### Corrected
+- 0.4.409 had not been run on the hosted runner when it was written. It has: 13 failed, all
+  page-height budgets, as expected (run 51833813080).
+
 ## [0.4.409] - 2026-12-25
 
 No change to what the application does: one test asked for more than the page is held to.

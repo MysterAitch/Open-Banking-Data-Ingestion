@@ -265,6 +265,47 @@ describe('Snapshot refresh against a real sync server', () => {
     assert.deepEqual(fresh.rows, seen.rows, 'a fresh download agrees with the long-connected client');
   });
 
+  test('A job\'s downloaded budget is on disk while it runs and gone afterwards, whether it finished or threw', { timeout: 240_000 }, async (t) => {
+    if (!need(t)) return;
+    const { readdir } = await import('node:fs/promises');
+    const { withBudget } = await import('./lib.mjs');
+    const scratch = await mkdtemp(join(tmpdir(), 'obdi-scratch-'));
+    const env = {
+      TMPDIR: scratch,
+      TEMP: scratch,
+      TMP: scratch,
+      ACTUAL_SERVER_URL: server.url,
+      ACTUAL_PASSWORD: PASSWORD,
+      ACTUAL_SYNC_ID: world.syncId,
+    };
+    const saved = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+    Object.assign(process.env, env);
+    try {
+      let during;
+      const rows = await withBudget(async () => {
+        during = await readdir(scratch);
+        return (await held()).rows.length;
+      });
+      assert.equal(rows, N + 5, 'the job read the budget');
+      assert.equal(during.length, 1, 'the budget was downloaded into the scratch folder');
+      assert.deepEqual(await readdir(scratch), [], 'nothing is left after a job that finished');
+
+      await assert.rejects(
+        withBudget(async () => {
+          throw new Error('invented failure');
+        }),
+        /invented failure/,
+      );
+      assert.deepEqual(await readdir(scratch), [], 'nothing is left after a job that threw');
+    } finally {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+      await removeDir(scratch);
+    }
+  });
+
   test('A marker request through the applier\'s own session writes the marker and leaves the server with a current snapshot', { timeout: 240_000 }, async (t) => {
     if (!need(t)) return;
     const { mkdir, writeFile } = await import('node:fs/promises');
