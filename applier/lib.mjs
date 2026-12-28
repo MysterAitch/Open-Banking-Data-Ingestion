@@ -11,7 +11,7 @@
  */
 
 import * as api from '@actual-app/api';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -113,7 +113,8 @@ export async function withBudget(work) {
   const syncId = required('ACTUAL_SYNC_ID');
   const filePassword = await optionalSecret('ACTUAL_ENCRYPTION_PASSWORD');
 
-  const dataDir = await mkdtemp(join(tmpdir(), 'obdi-actual-'));
+  await removeAbandonedDownloads();
+  const dataDir = await mkdtemp(join(tmpdir(), DOWNLOAD_PREFIX));
   try {
     const handle = await api.init({ dataDir, serverURL, password });
     try {
@@ -144,6 +145,34 @@ async function removeDownload(dataDir) {
     await rm(dataDir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
   } catch (error) {
     console.error(`the downloaded budget in ${dataDir} was not removed: ${error?.message ?? error}`);
+  }
+}
+
+const DOWNLOAD_PREFIX = 'obdi-actual-';
+
+/**
+ * How old a download must be before it is taken for abandoned. A request takes
+ * minutes, and a one-shot apply may share the folder with the watcher, so the
+ * age is far past any request that could still be running.
+ */
+const ABANDONED_AFTER_MS = 6 * 3_600_000;
+
+/**
+ * A process killed in the middle of a request never reaches its own removal,
+ * so the next request does it. A sweep that cannot look, or cannot remove,
+ * says so in the log and lets the request go on.
+ */
+async function removeAbandonedDownloads() {
+  const root = tmpdir();
+  try {
+    for (const entry of await readdir(root, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith(DOWNLOAD_PREFIX)) continue;
+      const path = join(root, entry.name);
+      const { mtimeMs } = await stat(path);
+      if (Date.now() - mtimeMs > ABANDONED_AFTER_MS) await removeDownload(path);
+    }
+  } catch (error) {
+    console.error(`abandoned budgets in ${root} were not looked for: ${error?.message ?? error}`);
   }
 }
 

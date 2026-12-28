@@ -236,17 +236,21 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
   obdi's own part was 4.68 GB inside the applier's container: a whole copy of the budget left
   behind by every request. Fixed in 0.4.410. What it showed, fixed in 0.4.411: `/healthz`
   answered "ok" from the serve loop alone; the disk alert counted root's reserve as room; and
-  the alerts' state was rewritten in place, which a full volume leaves empty. Still open:
-  - An alert first sent while the volume is full is sent again each cycle until there is room
-    to record it.
-  - An unhealthy container is only marked so: nothing on the host is known to send that to a
-    phone. The scheduler's missed heartbeat is what does.
-  - A container killed in the middle of a request still leaves that one copy behind.
+  the alerts' state was rewritten in place, which a full volume leaves empty. Since:
+  - Decided, and left as it is: an alert first sent while the volume is full is sent again each
+    cycle until there is room to record it. That is a reminder every six hours of a stopped
+    instance. The other way, holding the alert until it can be recorded, would silence the one
+    alert the volume being full most needs.
+  - Fixed in 0.4.412: a container killed in the middle of a request leaves its copy behind, and
+    the next request removes any copy more than six hours old.
+  - Open: an unhealthy container is only marked so. Nothing on the host is known to send that
+    to a phone; the scheduler's missed heartbeat is what does.
 - `tests/read/test_ledger_speed.py::test_CardPage_CostsFewStatementsAndLittleTime` failed
   once in four parallel runs of the guards on 2026-12-25 (302 statements against a budget
-  of 132) and passed alone and in the next parallel run, on a change that was a stylesheet
-  rule. A count of statements is not load. Not investigated; the likeliest reading is that
-  another test of the module reaches the shared store first under some worker orders.
+  of 132). The guess written here, that another test reached the shared store first, was
+  wrong. The Overview is held for a minute by the clock; on a busy machine the minute ended
+  between the test's two loads. Measured: with the hold expired on every load the second one
+  costs exactly 302, and held, 132. From 0.4.412 the harness holds that clock still.
 - A transfer mark on Recurring was set not to wrap, so one naming an account with a long
   reference made the page 379 px wide at 320 px with text at 200%, in the laptop's own face.
   Found by measuring every destination at that size on the invented corpus; the sweep in

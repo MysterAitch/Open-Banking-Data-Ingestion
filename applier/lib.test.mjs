@@ -62,6 +62,50 @@ test('a budget server that cannot be reached leaves no folder behind, and its ow
   }
 });
 
+test('a request removes the budget a killed request left behind, and no folder that may be in use or is not its own', async () => {
+  const { mkdir, mkdtemp, readdir, rm, utimes, writeFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { withBudget } = await import('./lib.mjs');
+  const scratch = await mkdtemp(join(tmpdir(), 'obdi-scratch-'));
+  const hoursAgo = (hours) => new Date(Date.now() - hours * 3_600_000);
+  const folder = async (name, hours) => {
+    await mkdir(join(scratch, name, 'My-Budget'), { recursive: true });
+    await writeFile(join(scratch, name, 'My-Budget', 'db.sqlite'), 'invented');
+    await utimes(join(scratch, name), hoursAgo(hours), hoursAgo(hours));
+  };
+  await folder('obdi-actual-killed', 7);
+  await folder('obdi-actual-running', 5);
+  await folder('somebody-elses', 700);
+  await writeFile(join(scratch, 'obdi-actual-a-file'), 'not a folder');
+  await utimes(join(scratch, 'obdi-actual-a-file'), hoursAgo(700), hoursAgo(700));
+  const env = {
+    TMPDIR: scratch,
+    TEMP: scratch,
+    TMP: scratch,
+    // Port 9 (discard) on loopback: nothing listens, so the login is refused at once.
+    ACTUAL_SERVER_URL: 'http://127.0.0.1:9',
+    ACTUAL_PASSWORD: 'invented',
+    ACTUAL_SYNC_ID: 'invented',
+  };
+  const saved = Object.fromEntries(Object.keys(env).map((key) => [key, process.env[key]]));
+  Object.assign(process.env, env);
+  try {
+    await assert.rejects(withBudget(async () => {}), /network-failure/);
+    assert.deepEqual((await readdir(scratch)).sort(), [
+      'obdi-actual-a-file',
+      'obdi-actual-running',
+      'somebody-elses',
+    ]);
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await rm(scratch, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+  }
+});
+
 test('provisioning falls back to the canonical id when the label is blank', async () => {
   const { provisionAccounts } = await import('./lib.mjs');
   const client = {

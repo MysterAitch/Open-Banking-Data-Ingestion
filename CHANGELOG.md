@@ -26,6 +26,20 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.412] - 2026-12-28
+
+### Fixed
+
+- **A budget left behind by a killed applier is removed by the next request.** 0.4.410 made each
+  request remove the copy it downloaded, but a process killed part-way never reaches that. The
+  next request now removes any such folder more than six hours old, which is far past any request
+  that could still be running. Folders with another name, and anything that is not a folder, are
+  left alone.
+- **The speed test for a card's page no longer fails on a busy machine.** The page holds its
+  overview for a minute by the clock, and when that minute ended between the test's two loads the
+  second was charged for making it again (302 statements against a budget of 132). The test
+  harness holds that clock still. Nothing served has changed.
+
 ## [0.4.411] - 2026-12-28
 
 obdi says so when the disk under it is full, which on 2026-12-27 it did not.
