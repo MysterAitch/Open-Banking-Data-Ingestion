@@ -26,6 +26,24 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.414] - 2026-12-29
+
+0.4.413 has a tag and no image: its build failed on the fault below, so its changes first ship here.
+
+### Fixed
+
+- **A release no longer fails because its version number looks like an invented figure.** Page
+  tests prove that nothing private is shown by searching the page for the figures they invented,
+  and one of those is 4.13, also written 413. The footer of 0.4.413 matched it. Pages rendered in
+  a test now name a version with no digits. The next such numbers would have been 0.4.500 and
+  0.4.519.
+
+### Added
+
+- Tests of what is asked of an account with Spaces: nothing where its statement lists every
+  transaction held, and only the days before the statement where some come earlier. The backlog
+  had this down as a fault; it could not be produced.
+
 ## [0.4.413] - 2026-12-28
 
 ### Fixed

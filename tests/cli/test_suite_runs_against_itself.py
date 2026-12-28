@@ -129,5 +129,24 @@ class TestTheDiskATestSees:
         assert finding is not None and "96%" in finding.message
 
 
+class TestTheVersionAPagePrintsInATest:
+    """A page test proves that no figure is shown by searching the page for one, and the footer
+    prints the version. 0.4.413 failed its build on an invented 4.13 written as 413, in a page that
+    showed no figure at all, after every run before the version was raised had passed.
+    """
+
+    def test_Footer_OfAnyPageATestRenders_HoldsNoDigitAnInventedFigureCouldMatch(self):
+        import re
+
+        from obdi.pages.callback import render_page
+
+        (footer,) = re.findall(
+            r"<footer>(.*?)</footer>", render_page("A page", "<p>Said.</p>").decode()
+        )
+
+        assert footer.startswith("obdi ")
+        assert not re.search(r"\d", footer), footer
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

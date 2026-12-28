@@ -109,9 +109,15 @@ Slices 2, 3, and 4 are built (0.4.339 to 0.4.343), with this residue:
   Add by hand beside the five), and no test holds the count. Either the five is restated or the
   folds are merged; the owner's to say.
 - Slice 3, point 5: `fetch_gaps` reads the listing rule for an account's own standing
-  (`tests/read/test_fetch_gaps_listing_rule.py`). A main account with Spaces is read by its
-  whole-account standing, which is built without the statement checks, so it can still ask for a
-  file the listing rule made unnecessary. A rule change, measured first.
+  (`tests/read/test_fetch_gaps_listing_rule.py`). This note said that a main account with Spaces
+  could still ask for a file that rule made unnecessary, because its whole-account standing is
+  built without the statement checks. Measured for 0.4.414 over constructed households, not the
+  real store: it does not. The days a statement tests are only ever tested where nothing held
+  comes earlier, and a statement blind to Spaces states a balance for every day it lists, so there
+  is nothing left to ask for. No rule changed.
+- Open, seen while measuring that: where no transfer to a Space is held, nothing shows whether a
+  statement's balance includes the Space (`balance_meaning`, by design), so the account is asked
+  for "a known balance" although it holds a statement. The words could say which is missing.
 
 Of the loose ends below:
 

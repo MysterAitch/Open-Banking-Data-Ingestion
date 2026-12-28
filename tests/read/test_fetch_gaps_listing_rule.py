@@ -21,10 +21,14 @@ from fetch_gaps_world import (
 )
 from landing import import_file
 from obdi.ingest.accounts import AccountRecord, AccountRef
+from obdi.ingest.family_anchors import families_of
 from obdi.ingest.store import Store
 from obdi.ingest.synthetic_pdf import build_pdf
 from obdi.read.fetch_gaps import GapKind, fetch_report, gather_evidence
 from obdi.verify.standing_data import standings_for
+from test_family_anchors import STATEMENT, feed_rows, import_statement
+from test_space_attribution import MAIN, MAP
+from test_space_attribution import Household as FamilyHousehold
 
 D = date
 TODAY = D(2026, 10, 5)
@@ -148,6 +152,42 @@ def test_FirstStatement_WhenItListsAPurchaseDatedBeforeItsOwnPeriod_AsksForNothi
             ],
         )
     assert _kinds(_report(db), "listed-before-start") == set()
+
+
+def _asked_of_the_main_account(tmp_path: Path, *, feed_of_main: bool) -> list:
+    """What is wanted for a main account with a Space whose one statement states the balance of
+    the two together and closes on 2026-09-30, over the household of `test_family_anchors`."""
+    db = tmp_path / "store.sqlite3"
+    with Store(db) as store:
+        home = FamilyHousehold(store, MAP)
+        home.arrive(*(r for r in feed_rows() if feed_of_main or str(r.account_id) != MAIN))
+        import_statement(store, tmp_path, STATEMENT)
+        families = families_of(store, MAP)
+        refs = [
+            str(row[0])
+            for row in store.connection.execute("SELECT DISTINCT account_id FROM transactions")
+        ]
+        standings = standings_for(store, refs, families=families, movement=None)
+        # The case at hand: the account is read by the whole family's standing, which the
+        # statement checks are not laid on.
+        assert standings[MAIN].standing.whole is not None
+        report = fetch_report(
+            gather_evidence(store, space_parents=families.parents), standings, TODAY
+        )
+    return [(g.kind, g.first_day, g.last_day) for g in report.gaps if g.account == MAIN]
+
+
+def test_AccountWithSpaces_WhenItsStatementListsEveryTransactionHeld_IsAskedForNothing(tmp_path):
+    assert _asked_of_the_main_account(tmp_path, feed_of_main=False) == []
+
+
+def test_AccountWithSpaces_WhenTransactionsPrecedeItsStatement_IsAskedOnlyForTheDaysBeforeIt(
+    tmp_path,
+):
+    """The statement's first row is on 2026-09-12 and the feed's first on 2026-09-01."""
+    assert _asked_of_the_main_account(tmp_path, feed_of_main=True) == [
+        (GapKind.NOTHING_BEFORE, D(2026, 9, 1), D(2026, 9, 11))
+    ]
 
 
 def test_FirstStatement_WhenAFeedHoldsADayBeforeItsPeriod_AsksForExactlyThatEarlierStretch(

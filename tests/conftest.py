@@ -329,6 +329,21 @@ def _a_roomy_disk_whatever_the_machine_has() -> Iterator[None]:
         yield
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _pages_print_a_version_no_figure_can_match() -> Iterator[None]:
+    """Have every page a test renders name a version with no digits in it.
+
+    `TestTheVersionAPagePrintsInATest` says what a real one cost. Only the two places that put
+    the version on a page are held still: what the version IS remains `buildinfo`'s answer, which
+    nothing may override, and its own tests read it. A server started as a separate process is
+    not reached and still prints the real one.
+    """
+    with pytest.MonkeyPatch.context() as patch:
+        for page_module in ("callback", "web_sections"):
+            patch.setattr(f"obdi.pages.{page_module}.describe", lambda: "version-under-test")
+        yield
+
+
 @pytest.fixture(autouse=True)
 def _no_card_list_over_the_network(monkeypatch) -> None:
     """A routine TrueLayer pull asks for the card list, so a test that stubs
