@@ -243,8 +243,10 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
     alert the volume being full most needs.
   - Fixed in 0.4.412: a container killed in the middle of a request leaves its copy behind, and
     the next request removes any copy more than six hours old.
-  - Open: an unhealthy container is only marked so. Nothing on the host is known to send that
-    to a phone; the scheduler's missed heartbeat is what does.
+  - Fixed on the host, 2026-12-28 (homelab-ansible, `roles/docker_container_health`): an
+    unhealthy container was only marked so. A check every five minutes now sends it to a phone.
+    Seen passing there; a failure has been seen only on another machine's Docker. The applier
+    and the scheduler have no health check of their own, so only a restart loop shows for them.
 - `tests/read/test_ledger_speed.py::test_CardPage_CostsFewStatementsAndLittleTime` failed
   once in four parallel runs of the guards on 2026-12-25 (302 statements against a budget
   of 132). The guess written here, that another test reached the shared store first, was
