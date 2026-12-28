@@ -40,6 +40,10 @@ The applier left a whole copy of the budget on disk for every request it ran.
   not turn a push that worked into one that failed. Tested against a real Actual server on
   this machine holding an invented budget; both tests failed before the change.
 
+- Two applier tests counted 5 ms beats against a real 30 to 40 ms wait, and one stopped this
+  release on a busy laptop with nothing wrong. They run on a clock of their own now and ask
+  for exact counts.
+
 ### Not done
 - Old images were the larger part of what filled the volume, and those are the host's to
   clear, not this repository's.

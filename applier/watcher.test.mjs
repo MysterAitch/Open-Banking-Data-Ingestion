@@ -3,18 +3,21 @@ import assert from 'node:assert/strict';
 import process from 'node:process';
 
 
-test('a running request keeps beating until it finishes, so a long import never reads as a dead applier', async () => {
+// The clock is the test's own. Counted against a real one, a loaded machine fits a single
+// beat into the wait, which stopped a release on 2026-12-28 with nothing wrong.
+test('a running request keeps beating until it finishes, so a long import never reads as a dead applier', async (t) => {
   const { startKeepalive } = await import('./watcher.mjs');
-  const beats = [];
-  const stop = startKeepalive(async () => beats.push(Date.now()), 5);
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let beats = 0;
+  const stop = startKeepalive(async () => {
+    beats += 1;
+  }, 5);
 
-  await new Promise((resolve) => setTimeout(resolve, 40));
-  const whileRunning = beats.length;
+  t.mock.timers.tick(20);
+  assert.equal(beats, 4, 'one beat for each interval that passed');
   stop();
-  await new Promise((resolve) => setTimeout(resolve, 30));
-
-  assert.ok(whileRunning >= 2, `expected repeated beats, saw ${whileRunning}`);
-  assert.equal(beats.length, whileRunning, 'beats continued after the request finished');
+  t.mock.timers.tick(20);
+  assert.equal(beats, 4, 'beats continued after the request finished');
 });
 
 test('a request declaring an unknown envelope version is refused and recorded as a failed result', async () => {
@@ -49,18 +52,22 @@ test('a request declaring an unknown envelope version is refused and recorded as
   }
 });
 
-test('a failing beat does not stop the keepalive: the next renewal still happens', async () => {
+test('a failing beat does not stop the keepalive: the next renewal still happens', async (t) => {
   const { startKeepalive } = await import('./watcher.mjs');
+  t.mock.timers.enable({ apis: ['setInterval'] });
   let attempts = 0;
   const stop = startKeepalive(async () => {
     attempts += 1;
     throw new Error('transient write failure');
   }, 5);
 
-  await new Promise((resolve) => setTimeout(resolve, 30));
+  for (let beat = 1; beat <= 3; beat += 1) {
+    t.mock.timers.tick(5);
+    // Lets the rejection land before the next beat: unhandled, it would fail the test here.
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(attempts, beat);
+  }
   stop();
-
-  assert.ok(attempts >= 2, `expected retries after a failure, saw ${attempts}`);
 });
 
 async function withRequest(name, body, work) {
