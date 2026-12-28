@@ -430,12 +430,16 @@ class TestMakingAndUndoingOverHttp:
         undone = post(served, "/gaps-mark-undo", id=mark_id)
         after = get(served, "/bring-in").text
 
-        assert "2026-06-05 to 2026-07-04" in words(
-            before.split('aria-label="Virgin card"')[1].split("</section>")[0]
-        )
-        assert 'aria-label="Virgin card"' not in during
+        def wanted_of_virgin(page: str) -> str:
+            """Its block of the list, "" where it has none. The page is read by the real clock, so
+            the card's later statements are listed as well once they fall due."""
+            _, found, rest = page.partition('aria-label="Virgin card"')
+            return words(rest.split("</section>")[0]) if found else ""
+
+        assert "2026-06-05 to 2026-07-04" in wanted_of_virgin(before)
+        assert "2026-06-05 to 2026-07-04" not in wanted_of_virgin(during)
         assert "Whatever it set aside is listed again." in words(undone.text)
-        assert 'aria-label="Virgin card"' in after
+        assert "2026-06-05 to 2026-07-04" in wanted_of_virgin(after)
 
     @pytest.mark.parametrize(
         ("fields", "why"),

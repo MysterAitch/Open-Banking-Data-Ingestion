@@ -909,14 +909,22 @@ class TestOneUploadTargetOverHttp:
         assert response.status_code == 403
 
 
+def virgin_hole_rows(page: str) -> list:
+    """The rows asking for the Virgin card's missing statement. The page is read by the real clock,
+    so the card's later statements are listed beside it once they fall due."""
+    return [
+        row
+        for section in elements(parse(page), "section")
+        if section.attrs.get("aria-label") == "Virgin card"
+        for row in rows_of(section)
+        if "2026-06-05 to 2026-07-04" in " ".join(row.text().split())
+    ]
+
+
 class TestSettingAFileAsideRoundTrip:
     def test_SetAside_AKnownGap_TakesTheFileOffTheListAndUndoBringsItBack(self, served):
         def virgin_rows() -> int:
-            root = parse(httpx.get(f"{served}/bring-in", timeout=60).text)
-            return sum(
-                len(rows_of(s)) for s in elements(root, "section")
-                if s.attrs.get("aria-label") == "Virgin card"
-            )
+            return len(virgin_hole_rows(httpx.get(f"{served}/bring-in", timeout=60).text))
 
         before = virgin_rows()
         httpx.post(f"{served}/gaps-mark", data={
@@ -929,13 +937,13 @@ class TestSettingAFileAsideRoundTrip:
 
         assert before == 1
         assert "Set aside by your decision (1)" in during
-        assert 'aria-label="Virgin card"' not in during
+        assert virgin_hole_rows(during) == []
         assert 'href="/bring-in"' in done.text and "Back to Bring in" in text_of(done)
         assert virgin_rows() == 1
 
     def test_SetAside_LinkFromTheList_OpensTheFormForExactlyThatFilesDays(self, served):
-        root = parse(httpx.get(f"{served}/bring-in", timeout=60).text)
-        link = next(elements(rows_of(account_block(root, "Virgin card"))[0], "a"))
+        (row,) = virgin_hole_rows(httpx.get(f"{served}/bring-in", timeout=60).text)
+        link = next(elements(row, "a"))
 
         form = httpx.get(f"{served}{link.attrs['href']}", timeout=60)
         said = text_of(form)

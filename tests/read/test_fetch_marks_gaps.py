@@ -153,8 +153,12 @@ class TestKnownGapIsAnAcknowledgement:
         before_day = report_with(db, read_at(db, D(2026, 10, 31)), D(2026, 10, 31))
         on_day = report_with(db, read_at(db, D(2026, 11, 1)), D(2026, 11, 1))
 
-        assert gaps_of(before_day, "card-virgin") == []
-        (back,) = gaps_of(on_day, "card-virgin")
+        # By then the statement after 2026-09-04 is due too, and a mark over the hole leaves it be.
+        (due,) = gaps_of(before_day, "card-virgin")
+        assert (due.kind, due.first_day) == (GapKind.NEWER_STATEMENT, D(2026, 9, 5))
+        (back,) = [
+            g for g in gaps_of(on_day, "card-virgin") if g.kind is not GapKind.NEWER_STATEMENT
+        ]
         assert "look again on 2026-11-01" in back.reminder
         assert (back.first_day, back.last_day) == VIRGIN
 
