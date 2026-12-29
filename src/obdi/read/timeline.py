@@ -167,7 +167,7 @@ def bars_from_attempts(
             if not agreed:
                 shown = origin_windows[0]
                 mismatches.append(
-                    f"{attempted.isoformat()[:19]}Z {source_name}: ask row "
+                    f"{attempted.isoformat()[:19]}Z {source_name}: the ask "
                     f"says {window[0].date()}..{window[1].date()} but no "
                     f"origin of its artefact agrees (nearest: "
                     f"{shown[0].date()}..{shown[1].date()})"

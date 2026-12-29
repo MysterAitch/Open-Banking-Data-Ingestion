@@ -29,8 +29,8 @@ _LISTED = 5
 
 #: The known under-count, said once.
 _UNDER_COUNT = (
-    "A deep-ladder row may cover several provider calls, so deep rows are a known under-count of "
-    "quota spend."
+    "An ask of the deep ladder may cover several provider calls, so deep asks are a known "
+    "under-count of quota spend."
 )
 
 
@@ -156,7 +156,7 @@ def attempts_body(ledger: dict[str, object]) -> str:
     explained = (
         '<p class="muted">Refusals marked <strong>range refused - narrowing</strong> are the '
         "Starling pull asking for the widest window first and narrowing it step by step until "
-        "the provider accepts one; the accepted window then lands in the row after it. They need "
+        "the provider accepts one; the accepted window is then the next ask recorded. They need "
         "no action. The pull does not remember the answer, so the same refusal comes back each "
         "time it asks for the full history again.</p>"
         if ranges

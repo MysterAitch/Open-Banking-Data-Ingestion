@@ -2859,8 +2859,8 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                 "that states them has been pulled; nothing needs pressing."
             )
         lines = [
-            f"{plural(int(str(report['rows'])), 'artefact row')} held, {with_balance} carry "
-            "the bank's own running balance:",
+            f"{plural(int(str(report['rows'])), 'transaction')} listed in the artefacts held, "
+            f"{with_balance} with the bank's own running balance:",
             "",
         ]
         total_breaks = 0
@@ -2893,15 +2893,16 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                         continue
                     if masked:
                         lines.append(
-                            f"    break at row {item['position']}: the balance is not "
-                            f"what the rows explain (figures hidden) [{item['artefact']}]"
+                            f"    break at transaction {item['position']}: the balance is not "
+                            "what the transactions explain (figures hidden) "
+                            f"[{item['artefact']}]"
                         )
                         continue
                     expected = int(str(item["expected"])) / 100
                     got = int(str(item["got"])) / 100
                     delta = int(str(item["delta"])) / 100
                     lines.append(
-                        f"    break at row {item['position']}: balance should "
+                        f"    break at transaction {item['position']}: balance should "
                         f"be {expected:.2f} but the bank says {got:.2f} "
                         f"(unexplained {delta:+.2f}) [{item['artefact']}]"
                     )
@@ -2909,8 +2910,8 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         if total_breaks:
             lines.append(
                 f"{plural(total_breaks, 'break')}: money moved that the held "
-                "transactions do not explain - candidate missing or "
-                "mis-valued rows worth a targeted re-fetch."
+                "transactions do not explain, so some may be missing or held at the "
+                "wrong amount, and are worth a targeted re-fetch."
             )
         else:
             lines.append(
@@ -2936,7 +2937,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         measured = int(str(report["measured"]))
         if not measured:
             return (
-                "No Starling rows hold both timestamps yet. That is expected until the "
+                "No Starling transaction holds both timestamps yet. That is expected until the "
                 "Starling feed has been pulled; nothing needs pressing."
             )
         lines = [

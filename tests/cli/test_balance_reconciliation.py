@@ -446,7 +446,7 @@ class TestAccountsThatCannotBeChecked:
             rebuild_from_raw(store)
             account = _account(store, "truelayer:tl-9")
 
-        assert "only pending rows" in account.not_checkable
+        assert "only pending transactions" in account.not_checkable
 
     def test_Report_OnAnEmptyStore_SaysNothingWasComparedAndIsNotAPass(self, tmp_path):
         with Store(tmp_path / "s.sqlite3") as store:

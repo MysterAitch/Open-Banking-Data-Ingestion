@@ -4191,7 +4191,7 @@ class ConnectionHandler(
 
         body = (
             "<h2>Fetch timeline</h2>"
-            '<p class="muted">Each row is one ask from the attempt ledger, '
+            '<p class="muted">Each line is one ask from the attempt ledger, '
             "newest at the top; the bar spans the history it asked about. "
             "The fetch strategy reads straight off the shapes: steps in how far back it asks, "
             "cursor slivers hugging now, ladder bursts, probe cuts.</p>"
@@ -4243,12 +4243,12 @@ class ConnectionHandler(
             "a transposed date passes every count, and a missing month that "
             "another source contradicts is a file worth fetching.</p>"
             '<p class="muted">Two sources <strong>differ as expected</strong> '
-            "when each row held by only one of them has an explanation on this "
+            "when each transaction held by only one of them has an explanation on this "
             "page: the money was reported under a sibling account (a Starling "
             "Space, say), or it is an internal transfer whose other leg is held "
             "in another account. Anything else is reported as the sources "
-            "<strong>not matching</strong>, with the number of unexplained rows "
-            "to look at.</p>"
+            "<strong>not matching</strong>, with the number of unexplained "
+            "transactions to look at.</p>"
         ]
         raw_transposed = report.get("transposed")
         if isinstance(raw_transposed, list) and raw_transposed:
@@ -6146,7 +6146,7 @@ class ConnectionHandler(
         body = (
             "<p>For each account and day, the bank's closing balance is "
             "derived from the running balances on its records without "
-            "assuming any order. The sum of the rows the store holds for "
+            "assuming any order. The sum of the transactions the store holds for "
             "that day is set against the bank's movement, and each day's "
             "closing balance against the next day's opening.</p>"
             f"{showing}"

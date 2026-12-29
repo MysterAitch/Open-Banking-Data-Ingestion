@@ -241,7 +241,7 @@ class Agreement:
             count = len(self.unexplained)
             verdict = (
                 f"the sources do not match: {count} unexplained "
-                f"{'row needs' if count == 1 else 'rows need'} a look"
+                f"{'transaction needs' if count == 1 else 'transactions need'} a look"
             )
             warn = True
         else:
@@ -266,7 +266,7 @@ class Agreement:
                     buckets.append(
                         {
                             "label": (
-                                f"{len(attributed)} matched to rows {other} filed "
+                                f"{len(attributed)} matched to transactions {other} filed "
                                 "under sibling accounts"
                             ),
                             "items": [
@@ -307,7 +307,7 @@ class Agreement:
                     )
                 sides.append(
                     {
-                        "heading": f"{name}: {plural(total, 'row')} in the window",
+                        "heading": f"{name}: {plural(total, 'transaction')} in the window",
                         "buckets": buckets,
                     }
                 )
@@ -330,8 +330,8 @@ class Agreement:
 #: Said where the verdict has no row-by-row breakdown behind it, because
 #: without one nothing separates an excused difference from a real one.
 _UNRECONCILED_NOTE = (
-    "No row-by-row comparison ran for this pair, so the page cannot tell "
-    "expected differences from real ones. Compare the two sources' rows for "
+    "The transactions of this pair were not compared one by one, so the page cannot tell "
+    "expected differences from real ones. Compare the two sources' transactions for "
     "this account over the window above, the dates at either end first, and "
     "decide whether the gap is a missing file or one source reporting the "
     "same money under another account."
@@ -348,8 +348,8 @@ def _attribution_clause(attributed: Sequence[SiblingAttribution]) -> str:
         for (sibling, source), count in sorted(counts.items())
     ]
     total = len(attributed)
-    rows = "row" if total == 1 else "rows"
-    return f"{total} {rows} matched to sibling-account rows: {', '.join(parts)}"
+    held = "transaction" if total == 1 else "transactions"
+    return f"{total} {held} matched to sibling accounts' transactions: {', '.join(parts)}"
 
 
 def _transfer_legs_clause(legs: Sequence[UnexplainedRow]) -> str:
@@ -1362,7 +1362,7 @@ def report(
             "",
             "  Two sources date the same payment as each other's day/month swap. "
             "Only days 1-12 can do this, so a parser reading dates the wrong way "
-            "round moves the ambiguous rows and leaves the rest correct. Check "
+            "round moves the ambiguous transactions and leaves the rest correct. Check "
             "which source is right before importing more from the wrong one.",
             "",
         ]

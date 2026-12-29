@@ -133,8 +133,10 @@ Of the loose ends below:
   feed payment is kept apart.
 - Open, waiting on the read-model trigger: the account page's first load reads every feed
   artefact's payload (`tests/read/test_ledger_speed.py`, the faithful class).
-- Open, presentation: "rows" in the seven reports named by `page_words.ROWS_STILL_SAID_ON`.
-  Every other page is held to "transaction" by the page walk, in the states its invented store
+- Open, presentation: "rows" on Identity health, the one report left in
+  `page_words.ROWS_STILL_SAID_ON`. There the word is a stored transaction in one sentence and a
+  line of an export in the next, so each needs its own noun. The other six were reworded in
+  0.4.415. Every other page is held to "transaction" by the page walk, in the states its invented store
   reaches. Text written down before the change keeps the old word wherever it is shown: a kept
   statement's masked shape, a lock's record of what changed ("1 row gone"), a rebuild's summary,
   and the reasons a Space fold or the matcher gives.

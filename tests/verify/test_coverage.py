@@ -787,12 +787,14 @@ class TestAgreementOutline:
 
         outline = agreement.outline()
 
-        assert outline["verdict"] == "the sources do not match: 1 unexplained row needs a look"
+        assert outline["verdict"] == (
+            "the sources do not match: 1 unexplained transaction needs a look"
+        )
         assert outline["warn"] is True
         sides = outline["sides"]
         assert [side["heading"] for side in sides] == [
-            "starling: 4 rows in the window",
-            "starling-csv: 3 rows in the window",
+            "starling: 4 transactions in the window",
+            "starling-csv: 3 transactions in the window",
         ]
         # starling's ledger: 4 = 2 matched + 1 confirmed leg + 1 unexplained.
         starling_labels = [bucket["label"] for bucket in sides[0]["buckets"]]
@@ -812,7 +814,10 @@ class TestAgreementOutline:
         attributed = next(
             bucket for bucket in sides[1]["buckets"] if "sibling" in bucket["label"]
         )
-        assert "1 matched to rows starling filed under sibling accounts" in attributed["label"]
+        assert (
+            "1 matched to transactions starling filed under sibling accounts"
+            in attributed["label"]
+        )
         assert attributed["items"] == ["starling-space-bills: 1"]
 
     def test_Outline_AFullyReconciledDisagreement_SaysSoInTheVerdict(self):
@@ -862,7 +867,9 @@ class TestAgreementOutline:
 
         outline = agreement.outline()
 
-        assert outline["verdict"] == "the sources do not match: 2 unexplained rows need a look"
+        assert outline["verdict"] == (
+            "the sources do not match: 2 unexplained transactions need a look"
+        )
         assert outline["warn"] is True
 
     def test_Outline_WithoutSiblingScope_KeepsTheVerdictAndSaysWhatToCompare(self):
@@ -881,7 +888,7 @@ class TestAgreementOutline:
         assert outline["warn"] is True
         note = str(outline["note"])
         assert "cannot tell expected differences from real ones" in note
-        assert "Compare the two sources' rows" in note
+        assert "Compare the two sources' transactions" in note
         assert "DISAGREE" not in repr(outline)
 
     def test_Outline_WhenAgreeing_CarriesNoNote(self):
@@ -949,8 +956,8 @@ class TestExportDrift:
         assert outline["warn"] is True
         headings = [side["heading"] for side in outline["sides"]]
         assert headings == [
-            "starling-csv (imported earlier): 2 rows in the window",
-            "starling-csv (this file): 2 rows in the window",
+            "starling-csv (imported earlier): 2 transactions in the window",
+            "starling-csv (this file): 2 transactions in the window",
         ]
         labels = [
             bucket["label"]

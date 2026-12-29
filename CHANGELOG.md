@@ -26,6 +26,16 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.415] - 2026-12-29
+
+### Changed
+
+- **Six more reports call a transaction a transaction and not a "row"**: "Do my sources match?",
+  "Do the days add up?", "Is any money unexplained?", "Do payment dates drift?", the fetch
+  attempts, and the fetch timeline. A row is how one is stored, which is no help to somebody
+  looking for a payment. Where the word meant a line of the list, the list now says "ask".
+  Identity health is the one report left.
+
 ## [0.4.414] - 2026-12-29
 
 0.4.413 has a tag and no image: its build failed on the fault below, so its changes first ship here.

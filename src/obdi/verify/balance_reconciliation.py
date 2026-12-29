@@ -306,13 +306,13 @@ class BalanceReconciliation:
             else "Unmasked: balances and differences are shown - this is private"
         )
         lines = [
-            "Store rows against the bank's end-of-day balances.",
+            "The transactions held against the bank's end-of-day balances.",
             shown,
             "",
         ]
         if not self.accounts:
             lines.append(
-                "  the store holds no booked rows, so nothing was compared - "
+                "  the store holds no booked transactions, so nothing was compared - "
                 "this is not a pass"
             )
             return "\n".join(lines)
@@ -374,7 +374,8 @@ def _describe_account(account: AccountReconciliation, masked: bool) -> list[str]
                     f"{_money(mismatch.expected_minor)}, store holds "
                     f"{_money(mismatch.held_minor)} "
                     f"(difference {_money(mismatch.difference_minor)}, "
-                    f"{plural(mismatch.rows_without_balance, 'row')} without a bank balance)"
+                    f"{plural(mismatch.rows_without_balance, 'transaction')} "
+                    "without a bank balance)"
                 )
     if account.ambiguous_days:
         lines.append(
@@ -385,12 +386,12 @@ def _describe_account(account: AccountReconciliation, masked: bool) -> list[str]
         lines.append(
             f"    {plural(len(account.unwitnessed_days), 'day')} "
             f"{'holds' if len(account.unwitnessed_days) == 1 else 'hold'} "
-            "rows but no bank figures: "
+            "transactions but no bank figures: "
             + _dates(account.unwitnessed_days)
         )
     if account.pending_excluded:
         lines.append(
-            f"    {plural(account.pending_excluded, 'pending row')} left out - not part of "
+            f"    {plural(account.pending_excluded, 'pending transaction')} left out - not part of "
             "a booked balance"
         )
     opening = account.opening
@@ -566,7 +567,7 @@ def balance_reconciliation(
             accounts.append(
                 AccountReconciliation(
                     account_id=account_id,
-                    not_checkable="no row carries a running balance "
+                    not_checkable="no transaction carries a running balance "
                     "(a provider or file source that does not state one)",
                 )
             )
@@ -581,7 +582,7 @@ def balance_reconciliation(
         accounts.append(
             AccountReconciliation(
                 account_id=account_id,
-                not_checkable="the store holds only pending rows, which are "
+                not_checkable="the store holds only pending transactions, which are "
                 "not part of a booked balance",
                 pending_excluded=pending[account_id],
             )
