@@ -883,6 +883,12 @@ class WebConfig:
     split_row: Callable[[str], tuple[Transaction | None, Split | None, int]] | None = None
     #: One press on a payment's split (`analysis.split_press`), answered as `receivable_act` is.
     split_act: Callable[[str, dict[str, list[str]]], tuple[str, str, str]] | None = None
+    #: The transaction a row's anchor names, the labels it carries, and every label in use.
+    label_row: (
+        Callable[[str], tuple[Transaction | None, tuple[str, ...], tuple[str, ...]]] | None
+    ) = None
+    #: The press that says which labels a payment carries, answered as `receivable_act` is.
+    label_act: Callable[[dict[str, list[str]]], tuple[str, str, str]] | None = None
     #: State a balance for an account: (ref, day, amount, currency), all as
     #: typed. Raises a DataError whose text never quotes the amount.
     anchor_save: Callable[[str, str, str, str], None] | None = None
@@ -3993,6 +3999,9 @@ class ConnectionHandler(
         if route == "/split":
             self._split_get(params)
             return
+        if route == "/label":
+            self._label_get(params)
+            return
         if route == "/connections":
             self._connections_page()
             return
@@ -6551,6 +6560,13 @@ class ConnectionHandler(
         if route == "/split":
             # A POST because showing values is a decision, not a link.
             self._split_get(self._read_form(), unmasked=True)
+            return
+        if route == "/label":
+            # A POST because showing values is a decision, not a link.
+            self._label_get(self._read_form(), unmasked=True)
+            return
+        if route == "/label-save":
+            self._label_post(self._read_form())
             return
         if route == "/split-save":
             self._split_post("split", self._read_form())

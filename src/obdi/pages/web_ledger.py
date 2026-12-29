@@ -431,7 +431,7 @@ def _owed_button(row: Any) -> str:
     if row.direction != "out" or row.status != "booked" or not row.anchor or _is_copy(row):
         return ""
     if not row.owed_state:
-        offer = "Owed" if row.split else "Owed or split"
+        offer = "Owed" if row.split else "Owed, split, label"
         return f'<a class="tap" href="/owed?r={_esc(row.anchor)}">{offer}</a>'
     if row.split or row.transfer == "confirmed":
         return ""
@@ -483,6 +483,14 @@ def _facts_html(row: Any) -> str:
         facts.append(("Owed back", _owed_words(row)))
     if row.split:
         facts.append(("Split", _split_words(row)))
+    if row.labels:
+        facts.append(
+            (
+                "Labels",
+                f'<span class="txt">{_esc(row.labels)}</span> '
+                f'<a class="tap" href="/label?r={_esc(row.anchor)}">Change</a>',
+            )
+        )
     if not facts:
         return ""
     return (
@@ -3151,7 +3159,63 @@ def owed_page(anchor: str, row: Transaction | None, *, unmasked: bool = False) -
         + submit_button("Mark as owed to me")
         + "</form>"
         + f'<p><a class="tap" href="/split?r={_esc(anchor)}">Split it between several purposes '
-        "instead</a></p>" + _HOME,
+        "instead</a></p>" + _label_link(anchor) + _HOME,
+    )
+
+
+def _label_link(anchor: str) -> str:
+    return f'<p><a class="tap" href="/label?r={_esc(anchor)}">Label it</a></p>'
+
+
+def label_page(
+    anchor: str,
+    row: Transaction | None,
+    labels: tuple[str, ...],
+    used: tuple[str, ...],
+    *,
+    unmasked: bool,
+) -> bytes:
+    """The page that says which labels one payment carries, in one box.
+
+    Masked as `split_page` is, and for its reason offers no box over labels it is not showing.
+    `used` is every label in use, so that one thing is not labelled two ways."""
+    if row is None:
+        return render_page(
+            "Label a payment",
+            "<p>That payment is not held now, so it cannot be labelled. Open it again from its "
+            f"account.</p>{_HOME}",
+        )
+    text = row.description if unmasked else mask_text(row.description)
+    amount = figure_html(format_amount(abs(row.amount_minor)), unmasked=unmasked)
+    body = (
+        f'<p class="lede"><strong>{_esc(row.value_date.isoformat())}</strong> from '
+        f"{code_html(row.account_id)}, {code_html(row.source)}: {_esc(text)}, {amount}.</p>"
+    )
+    if not unmasked:
+        body += (
+            '<form method="post" action="/label"><input type="hidden" name="r" '
+            f'value="{_esc(anchor)}">' + submit_button("Show values", secondary=True) + "</form>"
+        )
+    if labels and not unmasked:
+        return render_page(
+            "Label a payment",
+            f"{body}<p>It carries {_plural(len(labels), 'label')}. Show values to change them.</p>"
+            + _HOME,
+        )
+    known = (
+        f'<p class="muted">In use: {_esc(", ".join(used))}.</p>' if used and unmasked else ""
+    )
+    return render_page(
+        "Label a payment",
+        f'{body}<form method="post" action="/label-save">'
+        f'<input type="hidden" name="anchor" value="{_esc(anchor)}">'
+        '<p class="muted">A label is beside the category, so a payment can carry several: a '
+        "holiday, a repair, volunteering. Put a comma between them. This month adds up each "
+        "label's year.</p>"
+        f'<p><label>Labels <input name="labels" value="{_esc(", ".join(labels))}" '
+        f'autocomplete="off"></label></p>{known}'
+        + submit_button("Save the labels")
+        + f"</form>{_HOME}",
     )
 
 
@@ -3189,7 +3253,8 @@ def split_page(
             head += f'<p class="warn">{_SPLIT_UNFIT}</p>'
         if not unmasked:
             return render_page(
-                "Split a payment", f"{head}<p>Show values to change them.</p>{_HOME}"
+                "Split a payment",
+                f"{head}<p>Show values to change them.</p>{_label_link(anchor)}{_HOME}",
             )
 
     def line(place: int) -> str:
@@ -3237,7 +3302,7 @@ def split_page(
             else ""
         )
         + submit_button("Save the split")
-        + f"</form>{remove}{_HOME}",
+        + f"</form>{remove}{_label_link(anchor)}{_HOME}",
     )
 
 
@@ -3826,6 +3891,44 @@ class LedgerPages(AnswerPages):
         self._respond(
             200, split_page(anchor, row, split, places=places, unmasked=shown), no_store=shown
         )
+
+    def _label_get(self, params: dict[str, list[str]], *, unmasked: bool = False) -> None:
+        """The labels form for the payment a link named, masked as `_owed_get` masks its own."""
+        anchor = (params.get("r", [""])[0] or "").strip()
+        hook = self.bound_config.label_row
+        if not anchor or hook is None:
+            self._respond(400, _page("No payment named", "Open it from a payment's own link."))
+            return
+        shown = unmasked or values_sitting.shown()
+        try:
+            row, labels, used = hook(anchor)
+        except Exception as fault:
+            say("ledger.label.fault", kind=type(fault).__name__)
+            self._respond(500, _page("Label a payment", "The payment could not be read."))
+            return
+        self._respond(
+            200, label_page(anchor, row, labels, used, unmasked=shown), no_store=shown
+        )
+
+    def _label_post(self, form: dict[str, list[str]]) -> None:
+        """Keep a payment's labels, then answer with the MASKED ledger of its account; what was
+        typed goes to the hook and no further."""
+        hook = self.bound_config.label_act
+        if hook is None:
+            self._respond(404, _page("Not available", "Labelling a payment is not wired."))
+            return
+        try:
+            said, ref, month = hook(form)
+        except DataError as exc:
+            self._anchor_refusal(400, "Nothing changed", f"Nothing was changed. {exc}")
+            return
+        except Exception as fault:
+            say("ledger.label.fault", kind=type(fault).__name__)
+            self._anchor_refusal(
+                500, "Nothing changed", "Nothing was changed, because of an unexpected fault."
+            )
+            return
+        self._ledger(ref, month, unmasked=False, notice=said, no_store=True)
 
     def _split_post(self, action: str, form: dict[str, list[str]]) -> None:
         """Split a payment or remove its split, then answer with the MASKED ledger of its

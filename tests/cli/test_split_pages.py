@@ -194,7 +194,8 @@ class TestSplittingAnOrder:
         world.save()
         after = text_of(world.get("/ledger", ref=ACCOUNT, month="2026-10").text)
 
-        assert before.count("Owed or split") == after.count("Owed or split") + 1
+        offer = "Owed, split, label"
+        assert before.count(offer) == after.count(offer) + 1
 
     def test_SavingAgain_WithTwoParts_ReplacesTheThree(self, world):
         world.save()

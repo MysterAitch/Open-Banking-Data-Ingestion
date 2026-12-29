@@ -236,6 +236,7 @@ class TestWhatMovesToTheKeptRow:
         )
         halves = [SplitPart(1, "Travel"), SplitPart(1, "Lunch")]
         store.declare_split(absorbed, partner.value_date, 2, halves)
+        store.set_labels(absorbed, partner.value_date, ["Holiday"])
         # A sighting that states a coded word, whichever source made the row.
         held = next(t for t in store.transactions_for_account(MAIN) if t.entity_id == absorbed)
         store.record_source(

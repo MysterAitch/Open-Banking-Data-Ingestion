@@ -4235,6 +4235,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             datetime.now(UTC).date().isoformat(),
             repr(store.account_owners()),
             repr(store.receivables()),
+            repr(store.payment_labels()),
             repr(store.declared_limit_windows()),
             repr(store.goals()),
         )
@@ -4258,7 +4259,8 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             receivables = store.receivables()
             limits = limits_in_force(store, on)
             goals = goals_of(store, position, on)
-        findings = recurring_data() if commitments or receivables else None
+            labelled = {ref: labels for ref, (_day, labels) in store.payment_labels().items()}
+        findings = recurring_data() if commitments or receivables or labelled else None
         found = findings.series if findings is not None else []
         free = build_free(
             position,
@@ -4271,7 +4273,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             goals_sharing=goals.sharing if goals else 0,
         )
         flows = NOTHING
-        if findings is not None and (has_checked_legs(commitments) or receivables):
+        if findings is not None and (has_checked_legs(commitments) or receivables or labelled):
             flows = read_flows(
                 commitments,
                 findings.movers,
@@ -4279,6 +4281,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                 {str(a.ref): a for a in free.accounts},
                 on,
                 receivables,
+                labelled,
             )
         return position, commitments, findings, free, flows, goals
 
@@ -4359,6 +4362,29 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         with Store(db_path) as store:
             row = store.transaction_by_key(row_anchor, anchor)
             return row, store.splits().get(row.entity_id) if row else None, PARTS_OFFERED
+
+    def label_row(anchor: str) -> tuple[Transaction | None, tuple[str, ...], tuple[str, ...]]:
+        """The transaction a row's anchor names, its labels, and every label in use, one of each
+        however it is cased."""
+        from .ingest.label_records import labels_in_use
+        from .read.ledger import row_anchor
+
+        with Store(db_path) as store:
+            row = store.transaction_by_key(row_anchor, anchor)
+            labelled = store.payment_labels()
+            used = labels_in_use(
+                [*(labels for _day, labels in labelled.values())],
+                [r.label for r in store.receivables()],
+            )
+        held = labelled.get(row.entity_id) if row else None
+        return row, held[1] if held else (), used
+
+    def label_act(form: dict[str, list[str]]) -> tuple[str, str, str]:
+        """The press on a payment's labels; the payment is found again among those held."""
+        from .analysis.label_press import apply_press
+
+        with Store(db_path) as store:
+            return apply_press(store, form, store.all_transactions())
 
     def split_act(action: str, form: dict[str, list[str]]) -> tuple[str, str, str]:
         """One press on a payment's split; the payment is found again among those held."""
@@ -5543,6 +5569,8 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         owed_row=owed_row,
         split_row=split_row,
         split_act=split_act,
+        label_row=label_row,
+        label_act=label_act,
         anchor_remove=anchor_remove,
         balance_disregard=balance_disregard,
         balance_use_again=balance_use_again,

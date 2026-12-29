@@ -343,6 +343,31 @@ def _whole_table(store: Store, table: str) -> list[dict[str, object]]:
     return exported
 
 
+def _labels(store: Store) -> list[dict[str, object]]:
+    """Every labelled payment, by the identity that survives a rebuild, as `_splits` gives them."""
+    held = {
+        str(row["entity_id"]): row
+        for row in store.connection.execute(
+            "SELECT entity_id, content_key, occurrence, account_id FROM transactions "
+            "WHERE entity_id IN (SELECT entity_id FROM payment_labels)"
+        )
+    }
+    exported: list[dict[str, object]] = []
+    for ref, (day, labels) in store.payment_labels().items():
+        row = held.get(ref)
+        exported.append(
+            {
+                "content_key": None if row is None else str(row["content_key"]),
+                "occurrence": None if row is None else int(row["occurrence"] or 0),
+                "orphaned": row is None,
+                "account_id": None if row is None else str(row["account_id"]),
+                "value_date": day.isoformat(),
+                "labels": list(labels),
+            }
+        )
+    return exported
+
+
 def export_declared(store: Store, out_dir: Path) -> ExportResult:
     """Write the irreplaceable layer to `out_dir`, overwriting in place."""
     out_dir = Path(out_dir)
@@ -355,6 +380,7 @@ def export_declared(store: Store, out_dir: Path) -> ExportResult:
     sections = _statement_sections(store)
     typed = _typed_transactions(store)
     splits = _splits(store)
+    labels = _labels(store)
 
     def write(name: str, payload: object) -> None:
         (out_dir / name).write_text(
@@ -368,6 +394,7 @@ def export_declared(store: Store, out_dir: Path) -> ExportResult:
     write("statement-sections.json", sections)
     write("typed-transactions.json", typed)
     write("splits.json", splits)
+    write("labels.json", labels)
 
     counts = {
         "annotations": len(annotations),
@@ -377,6 +404,7 @@ def export_declared(store: Store, out_dir: Path) -> ExportResult:
         "statement_sections": len(sections),
         "typed_transactions": len(typed),
         "splits": len(splits),
+        "labels": len(labels),
     }
     for table in WRITTEN_WHOLE:
         rows = _whole_table(store, table)

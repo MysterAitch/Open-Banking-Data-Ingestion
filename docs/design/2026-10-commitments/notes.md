@@ -507,7 +507,7 @@ account identifier is needed) and reads as missing; a leg has no end date of its
 commitment; the surplus is shown above the month's need, not above a month of float (plan question 8);
 a transaction on a joint account is not attributed to either owner; the ledger row says what was
 declared, never that it is still open (the matcher is not run on a ledger page); the label is on the
-receivable only, there is no label on a transaction in general (R6a); only two owners can be declared
+receivable only (from 0.4.429 a payment carries labels of its own, `ingest/label_records.py`); only two owners can be declared
 from the page; the owner's share of a card's limit and of a space's balance is scaled like any
 account's but no case of either was tried.
 

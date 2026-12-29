@@ -382,8 +382,8 @@ class RepaidLine:
 
 @dataclass(frozen=True)
 class LabelLine:
-    """What one label comes to this year: the receivables carrying it, what has been reimbursed
-    (by a transfer or received elsewhere), what is still owed, and what was written off."""
+    """What one label comes to this year (`label_lines`): what was spent under it, what has been
+    reimbursed (by a transfer or received elsewhere), is still owed, and was written off."""
 
     label: str
     total: Total[Money]
@@ -392,6 +392,8 @@ class LabelLine:
     written_off: Total[Money]
     #: Whether anything was written off, which is a fact about the label and not an amount.
     has_written_off: Structural[bool] = False
+    #: Whether anything under it was ever owed back, so that a plain label says only what it cost.
+    has_owed: Structural[bool] = False
 
 
 def _sums(amounts: Sequence[int], target: int) -> int:
@@ -575,24 +577,43 @@ def _repaid(
 
 
 def label_lines(
-    receivables: Sequence[Receivable], states: Sequence[ReceivableState], today: date
+    receivables: Sequence[Receivable],
+    states: Sequence[ReceivableState],
+    today: date,
+    movers: Sequence[Mover] = (),
+    labelled: Mapping[str, Sequence[str]] | None = None,
 ) -> list[LabelLine]:
-    """Each label's year to date: what the receivables carrying it come to, reimbursed, owed, and
-    written off. A label is one label however it is cased; receivables with none are not here,
-    and neither are those spent in another year."""
+    """Each label's year to date: what was spent under it, and of that what is reimbursed, owed,
+    and written off. A label is one label however it is cased, and only this year's payments count.
+
+    A payment the owner labelled (`labelled`, by row) counts whole for each of its labels, and what
+    is owed back on it belongs to every one of them. A receivable carrying a label its payment does
+    not counts for what is owed alone, since the rest of that payment was not said to be under it.
+    """
     by_id = {state.id: state for state in states}
     sums: dict[str, list[int]] = {}
     shown: dict[str, str] = {}
+
+    def sums_of(label: str) -> list[int]:
+        shown.setdefault(label.casefold(), label)
+        return sums.setdefault(label.casefold(), [0, 0, 0, 0])
+
+    carried = labelled or {}
+    for mover in movers:
+        if mover.day.year == today.year:
+            for label in carried.get(mover.row, ()):
+                sums_of(label)[0] += abs(mover.amount_minor)
     for item in receivables:
-        if not item.label or item.day.year != today.year:
+        if item.day.year != today.year:
             continue
-        key = item.label.casefold()
-        shown.setdefault(key, item.label)
-        total = sums.setdefault(key, [0, 0, 0, 0])
-        total[0] += item.amount_minor
+        own = {label.casefold(): label for label in carried.get(item.row_ref, ())}
+        if item.label and item.label.casefold() not in own:
+            sums_of(item.label)[0] += item.amount_minor
+            own[item.label.casefold()] = item.label
         state = by_id[item.id].state
         slot = 2 if state == OPEN else 3 if state == WRITTEN_OFF else 1
-        total[slot] += item.amount_minor
+        for label in own.values():
+            sums_of(label)[slot] += item.amount_minor
     return [
         LabelLine(
             shown[key],
@@ -601,14 +622,19 @@ def label_lines(
             Money(sums[key][2], CURRENCY),
             Money(sums[key][3], CURRENCY),
             has_written_off=sums[key][3] > 0,
+            has_owed=any(sums[key][1:]),
         )
         for key in sorted(sums)
     ]
 
 
-def label_sentence(label: str, total: str, reimbursed: str, owed: str) -> str:
+def label_sentence(
+    label: str, total: str, reimbursed: str, owed: str, *, has_owed: bool = True
+) -> str:
     """"volunteering this year: £N, of which £M reimbursed, £K owed", the figures as the page
-    shows them."""
+    shows them; what was spent alone where nothing under the label was ever owed back."""
+    if not has_owed:
+        return f"{label} this year: {total}"
     return f"{label} this year: {total}, of which {reimbursed} reimbursed, {owed} owed"
 
 
@@ -724,11 +750,12 @@ def read_flows(
     accounts: Mapping[str, AccountFigures],
     today: date,
     receivables: Sequence[Receivable] = (),
+    labelled: Mapping[str, Sequence[str]] | None = None,
 ) -> FlowReading:
     """The legs matched, the spaces' needs, and what is owed to the household, as of `today`: an
     incoming leg is owed from its day, not before, and no longer once it has arrived; a receivable
     declared on a transaction is owed from the day it was declared until a transfer from its debtor
-    meets it or the owner closes it.
+    meets it or the owner closes it. `labelled` is each labelled payment's labels, by its row.
 
     `accounts` are Position's own figures by account reference (`FreeFigures.accounts`): a space's
     holding is read from them and never worked out again."""
@@ -770,6 +797,6 @@ def read_flows(
         owed_total=Money(sum(line.amount.minor for line in owed), CURRENCY),
         missing=sum(item.state == MISSING for item in instances),
         receivables=tuple(states),
-        labels=tuple(label_lines(receivables, states, today)),
+        labels=tuple(label_lines(receivables, states, today, movers, labelled or {})),
         repaid=_repaid(receivables, states, movers, names, today),
     )

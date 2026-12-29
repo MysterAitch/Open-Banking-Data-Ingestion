@@ -110,8 +110,8 @@ if TYPE_CHECKING:  # pragma: no cover - imported for the annotation alone
 #: account adds the one read of what the owner declared owed back on its rows
 #: (`Store.receivables`), which the rows' fold says; the name of who owes it is a further read
 #: only for an account that has any, and is not counted here. The payments split into parts are one
-#: more (`Store.splits`).
-QUERIES_PER_PAGE = 13
+#: more (`Store.splits`), and the payments labelled another (`Store.payment_labels`).
+QUERIES_PER_PAGE = 14
 
 #: Statements issued to look for the account's opening-balance anchors when it
 #: has no TrueLayer records and no held statements: the stated balances, the
@@ -365,6 +365,8 @@ class LedgerRow:
     #: split, and whether the parts still come to its amount.
     split: Structural[tuple[SplitLine, ...]] = ()
     split_fits: Structural[bool] = True
+    #: The labels the owner put on it (`ingest.label_records`), a comma between; "" for none.
+    labels: str = ""
     #: What the payee charged, where the source states it in another currency
     #: (`ingest.foreign_charge`): that currency, the figure, and the rate the two amounts make.
     charged_in: Structural[str] = ""
@@ -1208,6 +1210,7 @@ def _ledger_for(
     owed = {r.row_ref: r for r in store.receivables(account=ref)}
     debtors = store.entity_names() if owed else {}
     splits = store.splits()
+    labelled = store.payment_labels()
     built: list[tuple[Transaction, LedgerRow]] = []
     for t in rows:
         claim = owed.get(t.entity_id)
@@ -1308,6 +1311,7 @@ def _ledger_for(
                         for p in (split.parts if split else ())
                     ),
                     split_fits=split is None or split.adds_up_to(t.amount_minor),
+                    labels=", ".join(labelled[t.entity_id][1]) if t.entity_id in labelled else "",
                     charged_in=charge[0] if charge else "",
                     charged=charge_text(*charge) if charge else "",
                     charged_rate=rate_text(t) if charge else "",

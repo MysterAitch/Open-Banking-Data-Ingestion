@@ -83,6 +83,7 @@ from .entity_records import (
 from .goal_records import CLEAR, GOAL_KINDS, SAVE, Goal, GoalRefused
 from .identifier_records import ACCOUNT, IdentifierEntry, checked_identifier
 from .inferred_link_records import InferredLink
+from .label_records import sound_labels
 from .ownership_records import WHOLE, OwnerShare, OwnershipRefused
 from .payment_links import stated_link_of
 from .receivable_records import (
@@ -211,7 +212,10 @@ from .stated_words import recorded_words
 #:
 #: 34 -> 35: the `splits` table: one payment's parts. Declared state, kept across the rebuild from
 #: raw, and a new table, as for 29.
-SCHEMA_VERSION = 35
+#:
+#: 35 -> 36: the `payment_labels` table: the labels a payment carries. Declared state, kept across
+#: the rebuild from raw, and a new table, as for 29.
+SCHEMA_VERSION = 36
 
 #: How a bank account's balance observation is filed in `valuations`: the
 #: asset id is this prefix plus the canonical account reference, and the kind
@@ -1012,6 +1016,15 @@ CREATE TABLE IF NOT EXISTS splits (
     declared_at TEXT NOT NULL
 );
 
+-- DECLARED: the labels one payment carries (`label_records`), a JSON list in one row for the reason
+-- `splits` gives. Labelling again replaces the row, and no labels deletes it.
+CREATE TABLE IF NOT EXISTS payment_labels (
+    entity_id   TEXT PRIMARY KEY,
+    day         TEXT NOT NULL,
+    labels      TEXT NOT NULL,
+    declared_at TEXT NOT NULL
+);
+
 -- DECLARED: an amount owed to the owner on one transaction (`receivable_records.Receivable`). The
 -- transaction is named by its id (`row_ref`) and day; `debtor` is the entity that owes it and
 -- `label` an optional second axis beside the category. Open while `closed_how` is empty; a
@@ -1114,6 +1127,10 @@ NOT_STANDING_TABLES: dict[str, str] = {
     "splits": (
         "what one payment was for, in parts, read where `annotations` is and for the same reason; "
         "the transaction and its amount are unchanged"
+    ),
+    "payment_labels": (
+        "what else one payment belongs to, beside its category, read where `annotations` is and "
+        "for the same reason"
     ),
     "receivables": (
         "amounts owed to the owner on one transaction, read by the month's calendar and Position's "
@@ -1259,6 +1276,7 @@ SCHEMA_SHAPE: dict[str, list[str]] = {
         'tolerance_days',
     ],
     'splits': ['day', 'declared_at', 'entity_id', 'parts', 'whole_minor'],
+    'payment_labels': ['day', 'declared_at', 'entity_id', 'labels'],
     'receivables': [
         'account', 'amount_minor', 'closed_at', 'closed_how', 'closed_reason', 'day', 'debtor',
         'declared_at', 'expected_day', 'id', 'label', 'removed_at', 'row_ref',
@@ -6124,6 +6142,41 @@ class Store:
         self.connection.commit()
         return cursor.rowcount > 0
 
+    # --- labels: declared, and kept across the rebuild from raw ------------------------------
+
+    def set_labels(
+        self, row_ref: str, day: date, labels: Sequence[str], *, now: datetime | None = None
+    ) -> None:
+        """Keep that the payment `row_ref` (on `day`) carries `labels` and no others, and commit.
+        Refused as `label_records.sound_labels` refuses, with nothing written."""
+        tidied = sound_labels(labels)
+        if tidied:
+            self.connection.execute(
+                "INSERT OR REPLACE INTO payment_labels (entity_id, day, labels, declared_at) "
+                "VALUES (?, ?, ?, ?)",
+                (
+                    row_ref,
+                    day.isoformat(),
+                    json.dumps(tidied),
+                    (now or datetime.now(UTC)).isoformat(),
+                ),
+            )
+        else:
+            self.connection.execute("DELETE FROM payment_labels WHERE entity_id = ?", (row_ref,))
+        self.connection.commit()
+
+    def payment_labels(self) -> dict[str, tuple[date, tuple[str, ...]]]:
+        """Each labelled payment's day and labels by its id, oldest payment first: one select."""
+        return {
+            str(row["entity_id"]): (
+                date.fromisoformat(str(row["day"])),
+                tuple(str(label) for label in json.loads(str(row["labels"]))),
+            )
+            for row in self.connection.execute(
+                "SELECT entity_id, day, labels FROM payment_labels ORDER BY day, entity_id"
+            )
+        }
+
     # --- receivables: declared, and kept across the rebuild from raw -------------------------
 
     def declare_receivable(
@@ -7219,6 +7272,9 @@ class Store:
             ),
             "payments split into parts": int(
                 self.connection.execute("SELECT COUNT(*) FROM splits").fetchone()[0]
+            ),
+            "payments labelled": int(
+                self.connection.execute("SELECT COUNT(*) FROM payment_labels").fetchone()[0]
             ),
             "entity rules and names split from them": int(ruled),
             "recurring payments confirmed as commitments": int(confirmed),

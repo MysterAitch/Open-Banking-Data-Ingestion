@@ -209,8 +209,9 @@ not pushed.
 
 ## UC-RECUR-01 The coming phase: recurring series, commitments, display names, categories, splits, budgets
 
-**Status:** NOT YET - `docs/design/2026-10-commitments/notes.md` (the first slice, a detector
-and a masked Recurring page, is in build).
+**Status:** PARTIAL - the FR-RECUR rows of [functional-requirements.md](functional-requirements.md)
+say which parts are built; what is left is chiefly the projection of commitments and targets
+(FR-RECUR-08) and the local model (FR-RECUR-09).
 
 **Intended path.** obdi finds recurring series in what it holds (payee shape across every
 account; monthly, weekly, four-weekly, quarterly, yearly) and offers each as a commitment to

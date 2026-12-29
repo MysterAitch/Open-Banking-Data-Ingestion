@@ -348,6 +348,7 @@ def _receivables_section(view: Any, *, unmasked: bool) -> str:
                 _figure("", item.total),
                 _figure("", item.reimbursed),
                 _figure("", item.owed),
+                has_owed=item.has_owed,
             )
             + (f", {_figure('', item.written_off)} written off" if item.has_written_off else "")
             + ".</li>"

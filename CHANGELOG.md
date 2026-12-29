@@ -26,6 +26,15 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.429] - 2026-12-29
+
+### Added
+
+- A payment can carry labels beside its category: a holiday, a repair, volunteering. It has one
+  category, so that totals by category add up to what was spent, and there was no way to say what
+  else it belonged to unless somebody owed it back. A payment's fold leads to the form, and This
+  month adds up each label's year, with what is reimbursed and owed where anything is.
+
 ## [0.4.428] - 2026-12-29
 
 ### Added

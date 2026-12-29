@@ -83,6 +83,8 @@ SECTION_OF_ROUTE: dict[str, str] = {
     "/split": "today",
     "/split-save": "today",
     "/split-remove": "today",
+    "/label": "today",
+    "/label-save": "today",
     "/receivable-close": "more",
     "/ledger-anchor-remove": "today",
     "/ledger-balance-disregard": "today",

@@ -585,7 +585,7 @@ class TestStructureIsDeclaredNotAssumed:
             # was closed, and the amount - all words or money of the owner's.
             "owed_by", "owed_label", "owed_reason", "owed_amount",
             # What a payment abroad was charged as, and the rate it makes with the amount.
-            "charged", "charged_rate",
+            "charged", "charged_rate", "labels",
         }
 
     def test_SplitPart_IsEntirelyValues(self):
