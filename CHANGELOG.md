@@ -26,6 +26,15 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.431] - 2026-12-29
+
+### Fixed
+
+- A purchase abroad known only from a card statement says what it was charged as and the rate, as
+  one from the bank's feed does. The statement prints both under the purchase and the reader kept
+  them only as words in the description, so a subscription in euros or dollars was "changed"
+  whenever the exchange rate moved.
+
 ## [0.4.430] - 2026-12-29
 
 ### Changed

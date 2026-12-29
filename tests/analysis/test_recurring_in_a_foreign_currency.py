@@ -135,6 +135,56 @@ class TestAConfirmedOne:
         assert match is not None and match.offer is None
 
 
+class TestWhatAStatementPrints:
+    """A card statement prints the charge and its rate under a purchase abroad, and its reader
+    keeps them at the end of the description. 15.00 at 1.1546 is 12.99, so 15.00 EUR is what a
+    payment of 12.99 was charged as, and is not what one of 40.00 was."""
+
+    def printed(self, words: str, pence: int = 1299) -> Transaction:
+        return tx(A, date(2026, 6, 30), -pence, f"EXAMPLE STREAMING {words}", source="card-pdf")
+
+    @pytest.mark.parametrize(
+        ("words", "pence", "charge"),
+        [
+            ("15.00 EUR @ 1.1546", 1299, ("EUR", 1500)),
+            ("1,500.00 USD @ 1.2500", 120000, ("USD", 150000)),
+            ("2,000.00 JPY @ 190.20", 1052, ("JPY", 2000)),
+            ("0.50 EUR @ 1.1546", 43, ("EUR", 50)),
+        ],
+    )
+    def test_Charge_PrintedWithItsRate_IsThatCurrencyAndFigure(self, words, pence, charge):
+        assert foreign_charge(self.printed(words, pence)) == charge
+
+    @pytest.mark.parametrize(
+        ("words", "pence"),
+        [
+            ("15.00 EUR @ 1.1546", 4000),
+            ("15.00 GBP @ 1.0000", 1500),
+            ("15.00 EUR @ 0", 1299),
+            ("15.00 EUR", 1299),
+            ("15.00 EUR @ 1.1546 REFUNDED", 1299),
+            ("", 1299),
+        ],
+        ids=["another amount", "in pounds", "no rate", "rate unsaid", "not at the end", "none"],
+    )
+    def test_Charge_ThatDoesNotComeToWhatWasPaid_IsNone(self, words, pence):
+        assert foreign_charge(self.printed(words, pence)) is None
+
+    def test_Series_FromStatementsAlone_AtOnePriceWhileTheRateMoves_HasNotChanged(self):
+        rates = ["1.2500", "1.2500", "1.2500", "1.2500", "1.1628", "1.1494"]
+        rows = [
+            tx(A, date(2026, m, 5), -round(1000 / float(r)), f"CLOUD STORAGE 10.00 USD @ {r}",
+               source="card-pdf")
+            for m, r in zip(MONTHS, rates, strict=True)
+        ]
+
+        series = only(rows)
+
+        assert [r.amount_minor for r in rows] == [-800, -800, -800, -800, -860, -870]
+        assert not series.changed and series.steady
+        assert (series.foreign_currency, series.foreign_minor) == ("USD", 1000)
+
+
 class TestWhatAnItemStates:
     @pytest.mark.parametrize(
         "stated",

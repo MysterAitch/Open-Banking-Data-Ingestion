@@ -3,16 +3,45 @@
 A feed item states two amounts: what left the account (`amount`) and what the payee charged
 (`sourceAmount`). For a payment abroad the second is the one the payee set, and the first is that
 figure on the day's exchange rate. The row carries the first; the second is read here from the
-row's own raw record, so a row whose record came from a source that states one amount has none.
+row's own raw record. A card statement prints the charge and its rate under the purchase, which the
+reader keeps at the end of the description ("15.00 EUR @ 1.1546"), and it is read from there. A row
+whose source states one amount has none.
 """
 
 from __future__ import annotations
+
+import re
 
 from ..core.models import Transaction
 from .payment_links import FIRST_PARTY_FEEDS
 
 #: Currencies whose smallest unit is the whole one, so an amount in minor units has no pence.
 _WHOLE_UNITS = frozenset({"CLP", "ISK", "JPY", "KRW", "VND"})
+
+
+#: A charge and its rate as a card statement prints them, at the end of a description.
+_PRINTED = re.compile(r"(?<!\S)([\d,]*\d)\.(\d{2})\s+([A-Z]{3})\s+@\s+(\d+(?:\.\d+)?)\s*$")
+
+#: How far, as a percentage, the printed charge at the printed rate may be from what was paid.
+#: The rate is printed to a few figures, so a small charge is out by its rounding; words that
+#: only look like a charge are out by far more.
+_RATE_PERCENT = 1
+
+
+def _printed_charge(row: Transaction) -> tuple[str, int] | None:
+    """The charge printed in the row's description, where at its printed rate it comes to what
+    the row paid (or is a penny from it); None otherwise."""
+    found = _PRINTED.search(row.description)
+    if found is None:
+        return None
+    whole, hundredths, currency, rate = found.groups()
+    figure = int(whole.replace(",", "")) * 100 + int(hundredths)
+    if not figure or not float(rate) or currency == row.currency.upper():
+        return None
+    paid = abs(row.amount_minor)
+    if abs(figure / float(rate) - paid) > max(1, paid * _RATE_PERCENT / 100):
+        return None
+    return currency, figure // 100 if currency in _WHOLE_UNITS else figure
 
 
 def charge_text(currency: str, minor: int) -> str:
@@ -45,7 +74,9 @@ def foreign_charge(row: Transaction) -> tuple[str, int] | None:
     A round-up leg is not the payment its item describes, so it has no charge of its own."""
     from .providers.starling import ROUND_UP_LEG_SUFFIX
 
-    if row.source not in FIRST_PARTY_FEEDS or (row.source_id or "").endswith(ROUND_UP_LEG_SUFFIX):
+    if row.source not in FIRST_PARTY_FEEDS:
+        return _printed_charge(row)
+    if (row.source_id or "").endswith(ROUND_UP_LEG_SUFFIX):
         return None
     stated = row.raw.get("sourceAmount")
     if not isinstance(stated, dict):

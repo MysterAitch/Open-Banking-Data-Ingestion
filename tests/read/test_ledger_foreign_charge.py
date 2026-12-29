@@ -7,6 +7,7 @@ KNOWN ANSWERS, over real HTTP, every value invented; all left one account in Mar
   HOTEL BAR     £10.00, charged USD 12.50: 1.250 dollars to the pound
   RAMEN COUNTER £10.00, charged JPY 1,902 (a currency with no pence): 190.2 yen to the pound
   CORNER SHOP   £9.00, stated in pounds on both sides: nothing said
+  CAFE DUBLIN   £12.99, from a card statement that prints 15.00 EUR @ 1.1546: 1.155 euros
 Masked, the currency is said and no digit of the charge or the rate is.
 """
 
@@ -41,6 +42,7 @@ def _build(store: Store) -> None:
         paid("u1", 3, 1000, "HOTEL BAR", "USD", 1250),
         paid("u2", 4, 1000, "RAMEN COUNTER", "JPY", 1902),
         paid("u3", 5, 900, "CORNER SHOP", "GBP", 900),
+        txn(TRAVEL, "card-pdf", "", date(2026, 3, 6), -1299, "CAFE DUBLIN 15.00 EUR @ 1.1546"),
     )
 
 
@@ -66,6 +68,7 @@ def _environment(base: str, root: Path, monkeypatch: pytest.MonkeyPatch) -> None
     [
         ("HOTEL BAR", "12.50 USD , which works out at 1.250 USD to 1 GBP"),
         ("RAMEN COUNTER", "1,902 JPY , which works out at 190.2 JPY to 1 GBP"),
+        ("CAFE DUBLIN", "15.00 EUR , which works out at 1.155 EUR to 1 GBP"),
     ],
 )
 def test_Fold_OfAPaymentAbroad_SaysWhatWasChargedAndTheRate(base, name, said):
@@ -80,5 +83,5 @@ def test_Fold_WhenMasked_SaysTheCurrencyAndNoFigure(base):
     page = masked(base, TRAVEL, MONTH).text()
 
     assert "99.99 USD , which works out at 9.999 USD to 1 GBP" in page
-    for figure in ("12.50", "1.250", "1,902", "190.2"):
+    for figure in ("12.50", "1.250", "1,902", "190.2", "15.00", "1.155", "1.1546"):
         assert figure not in page
