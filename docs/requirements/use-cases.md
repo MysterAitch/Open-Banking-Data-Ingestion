@@ -225,7 +225,7 @@ categories, and outliers; every proposal is a suggestion with its basis until co
 
 ## UC-RECUR-02 A purchase that is also a reclaimable expense
 
-**Status:** DONE - the main path (`tests/cli/test_receivables_pages.py`), and from 0.4.421 one
+**Status:** DONE - the main path (`tests/cli/test_receivables_pages.py`), and from 0.4.420 one
 transfer closing several receivables that sum to it
 (`tests/analysis/test_one_transfer_for_several_debts.py`). FR-RECUR-12.
 

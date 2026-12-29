@@ -2131,7 +2131,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         found = []
         with Store(db_path) as store:
             account_map = _account_map(store)
-            held = store.transactions_by_sighting()
+            reaches = store.earliest_sighted("truelayer")
             connections = ConnectionStore(store_path).in_use()
             asked = coverage_by_account(
                 store, canonical_resolver(account_map), datetime.now(UTC).date()
@@ -2157,11 +2157,6 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                 )
                 for account in store.accounts_for_connection(connection_id):
                     canonical = account_map.resolve("truelayer", account["account_id"])
-                    dates = [
-                        t.value_date
-                        for t in held
-                        if t.account_id == canonical and t.source == "truelayer"
-                    ]
                     covered_to, last_landed = _latest_asked(store, canonical)
                     found.append(
                         ExtendableAccount(
@@ -2169,7 +2164,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                             provider_ref=account["account_id"],
                             display=f"{account['display_name']} "
                             f"({account['account_type'] or 'account'})",
-                            earliest=min(dates) if dates else None,
+                            earliest=reaches.get(canonical),
                             probed_back_to=_earliest_asked(store, canonical),
                             auth_note=note,
                             boundary=_recorded_boundary(store, connection_id, canonical),
@@ -2188,11 +2183,6 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                 # at all is exactly what pressing these will measure.
                 for card in store.cards_for_connection(connection_id):
                     canonical = account_map.resolve("truelayer", card["account_id"])
-                    dates = [
-                        t.value_date
-                        for t in held
-                        if t.account_id == canonical and t.source == "truelayer"
-                    ]
                     covered_to, last_landed = _latest_asked(store, canonical)
                     suffix = (
                         f"{card['card_type'] or 'card'} card ...{card['partial_card_number']}"
@@ -2204,7 +2194,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                             connection=connection_id,
                             provider_ref=card["account_id"],
                             display=f"{card['display_name']} ({suffix})",
-                            earliest=min(dates) if dates else None,
+                            earliest=reaches.get(canonical),
                             probed_back_to=_earliest_asked(store, canonical),
                             auth_note=note,
                             boundary=_recorded_boundary(store, connection_id, canonical),
@@ -2242,14 +2232,11 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         with Store(db_path) as store:
             account_map = _account_map(store)
             canonical = account_map.resolve("truelayer", provider_ref)
-            held = store.transactions_by_sighting()
+            reached = store.earliest_sighted("truelayer").get(canonical)
             probed = _earliest_asked(store, canonical)
-        dates = [
-            t.value_date for t in held if t.account_id == canonical and t.source == "truelayer"
-        ]
         # The anchor is the further-back of held data and already-asked
         # windows, so an empty account still walks backward press by press.
-        candidates = [d for d in (min(dates) if dates else None, probed) if d]
+        candidates = [d for d in (reached, probed) if d]
         window_since, window_until = extend_bounds(
             min(candidates) if candidates else None, days, today=datetime.now(UTC).date()
         )

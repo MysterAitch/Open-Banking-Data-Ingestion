@@ -26,7 +26,7 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
-## [0.4.421] - 2026-12-29
+## [0.4.420] - 2026-12-29
 
 ### Added
 
@@ -37,16 +37,6 @@ transcription would add no reasoning that the subjects do not already carry.
 - **This month says what has been paid back.** A debt that was met left the page without a word,
   though the transaction's own link says "See whether it has been paid". "Paid back this year"
   lists each payment, its day, and what it was for.
-
-### Fixed
-
-- **A debt nothing can be matched to says why.** Where no payment is attributed to whoever owes it,
-  or they are no longer on the Entities page, the reason was worked out and shown nowhere.
-
-## [0.4.420] - 2026-12-29
-
-### Added
-
 - **An account's page says what its bank calls it.** Every pull brings the bank's own list of
   accounts, and only the ids were read from it: the name, the type, the currency, the brand, and a
   card's network and last digits stayed in the payload. "About this account" now has a
@@ -68,6 +58,11 @@ transcription would add no reasoning that the subjects do not already carry.
   taken on one day are told apart by it, and a rise the exchange rate happened to hide is reported.
   The line gives the price in its own currency and says that the pounds vary with the rate. A
   payment known only from a statement states no foreign charge and is judged in pounds, as before.
+- **A debt nothing can be matched to says why.** Where no payment is attributed to whoever owes it,
+  or they are no longer on the Entities page, the reason was worked out and shown nowhere.
+- **Connections no longer builds every transaction held to find one date for each account.** It was
+  the slowest everyday page, at 1.3 seconds on every load, and nine tenths of that was this. The
+  date is now asked for in one query, and so is the same one when more history is fetched.
 
 ## [0.4.419] - 2026-12-29
 

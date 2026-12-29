@@ -6773,6 +6773,34 @@ class Store:
             )
         self.connection.commit()
 
+    def earliest_sighted(self, source: str) -> dict[str, date]:
+        """Account -> the earliest day `source` gave any transaction in it: the least `value_date`
+        `transactions_by_sighting` has for that account and source, by the same rules, in one
+        select. Building every sighting for it was nine tenths of the Connections page's load.
+
+        The sightings are gathered first and each transaction then found by its key, in that order
+        (CROSS JOIN is SQLite's way to say so): left to choose, it searched the sightings of a
+        source once per transaction, and took over a minute on the large store."""
+        genuine = "(s.source_id IS NULL OR s.source_id NOT LIKE ?)"
+        folded = str(TransactionStatus.FOLDED)
+        return {
+            str(row["account_id"]): date.fromisoformat(row["day"])
+            for row in self.connection.execute(
+                "SELECT account_id, MIN(day) AS day FROM ("  # noqa: S608
+                "SELECT t.account_id AS account_id, "
+                "COALESCE(NULLIF(g.day, ''), t.value_date) AS day FROM ("
+                "SELECT s.entity_id AS entity_id, MIN(s.observed_date) AS day "
+                f"FROM transaction_sources s WHERE s.source = ? AND {genuine} "
+                "GROUP BY s.entity_id) g "
+                "CROSS JOIN transactions t ON t.entity_id = g.entity_id WHERE t.status <> ? "
+                "UNION ALL SELECT t.account_id, t.value_date FROM transactions t "
+                "WHERE t.source = ? AND t.status <> ? AND t.entity_id NOT IN ("
+                f"SELECT s.entity_id FROM transaction_sources s WHERE {genuine})"
+                ") GROUP BY account_id",
+                (source, _COPY_PATTERN, folded, source, folded, _COPY_PATTERN),
+            )
+        }
+
     def transactions_by_sighting(self) -> list[Transaction]:
         """Each transaction once per DISTINCT source that observed it.
 
