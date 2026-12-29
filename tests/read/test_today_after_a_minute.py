@@ -63,6 +63,19 @@ def test_Page_OpenedAfterAMinuteWithNothingChanged_ReadsNoRowAgainAndIsQuick(pag
     assert later.seconds < SECONDS, later.seconds
 
 
+@pytest.mark.parametrize("page", ["/", "/position"])
+def test_Page_OpenedFirstAfterTheServerWarmedUp_ReadsNoRowAgainAndIsQuick(page, tmp_path, read):
+    """The warm-up runs after each change to the store (`cli._keep_warm`), so this is the first
+    page opened after a pull."""
+    with serving(cached_large_store(), tmp_path) as pages:
+        read.clear()
+        first = pages.get(page)
+
+    assert first.status == 200
+    assert read == Counter()
+    assert first.seconds < SECONDS, first.seconds
+
+
 def test_Page_OpenedAfterTheStoreChanged_ReadsTheRowsAgain(tmp_path, read):
     """The control: the count above can count. Several readings share this one, so how many is not
     said; that a finding follows a new row is `test_alert_wiring`'s to say."""
