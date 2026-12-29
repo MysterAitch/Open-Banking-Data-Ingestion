@@ -3363,6 +3363,8 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             fetch_gaps_report(datetime.now(UTC).date())
             position_data()
             recurring_data()
+            # Held for a minute itself, and what it reads from the rows until they change.
+            overview()
 
     def warm_state() -> object | None:
         """What `warm_memos` works from, for `_keep_warm` to see it change: the store's standing

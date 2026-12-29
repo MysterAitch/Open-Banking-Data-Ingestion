@@ -20,6 +20,7 @@ from large_store_corpus import MAIN, cached_large_store
 from large_store_pages import copy_of, serving
 from obdi.ingest.pipeline import reconcile_batch
 from obdi.ingest.store import Store
+from obdi.verify import standing_data
 from test_ledger import txn
 
 #: Measured below 0.3 s on the build host, where it was 1.3-1.6 s.
@@ -32,7 +33,9 @@ WHOLE_STORE = ("transactions_by_sighting", "all_transactions")
 
 @pytest.fixture
 def read(monkeypatch) -> Counter[str]:
-    """How many times each whole-store reading was made."""
+    """How many times each whole-store reading was made, starting from a process that holds none:
+    a test before this one in the same process would otherwise have paid for it."""
+    monkeypatch.setattr(standing_data, "_READINGS", {})
     made: Counter[str] = Counter()
 
     def counted(name):
