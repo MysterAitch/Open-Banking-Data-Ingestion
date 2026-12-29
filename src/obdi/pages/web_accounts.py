@@ -1237,13 +1237,14 @@ def assignment_doubt_page(
 _MAX_BASIS = 200
 
 
+def archive_words(note: Any) -> str:
+    """That an account is archived, the day it closed, and how that day is known, as plain text."""
+    return f"archived {note.closed} ({'inferred' if note.inferred else 'declared'})"
+
+
 def archive_label(note: Any) -> str:
-    """The pill that names an archived account and says how its date is known."""
-    how = "inferred" if note.inferred else "stated"
-    return (
-        f'<span class="pill pill-quiet">archived {html.escape(note.closed)} '
-        f"({how})</span>"
-    )
+    """`archive_words` as a pill."""
+    return f'<span class="pill pill-quiet">{html.escape(archive_words(note))}</span>'
 
 
 def _final_movements(note: Any) -> str:

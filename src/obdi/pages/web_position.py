@@ -46,6 +46,7 @@ from ..core.date_window import (
 )
 from ..core.logs import say
 from ..core.masking import MASKED_TOTAL, Disclosed
+from ..core.page_words import BASIS_NOTE
 from ..core.plural import agree
 from ..core.plural import plural as _plural
 from ..ingest.accounts import BALANCE_ONLY_KIND
@@ -438,7 +439,9 @@ def _free_section(free: Disclosed[FreeFigures]) -> str:
         f'<ul class="keylist">{totals}</ul>'
         f"{owed_to_you}"
         f"<details><summary>Each account's four figures ({len(accounts)})</summary>"
-        f'<ul class="pos-left-out">{"".join(_free_account(a) for a in accounts)}</ul></details>'
+        f'<ul class="pos-left-out">{"".join(_free_account(a) for a in accounts)}</ul>'
+        f'<p class="muted">{_esc(BASIS_NOTE)} Here, what is held is seen, a commitment is '
+        "declared, and a next income is inferred where none is declared.</p></details>"
     )
 
 

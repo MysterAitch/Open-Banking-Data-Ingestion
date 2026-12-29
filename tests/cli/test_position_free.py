@@ -27,6 +27,7 @@ from free_position_world import (
 )
 from obdi.cli import build_web_config
 from obdi.core.masking import MASKED_TOTAL
+from obdi.core.page_words import BASIS_NOTE
 from obdi.ingest.store import Store
 from section_harness import environment, serve_config
 
@@ -155,8 +156,10 @@ class TestWithTheSalaryOnlyDetected:
         self, tmp_path, monkeypatch
     ):
         with served(tmp_path, monkeypatch, confirm_salary=False, salary_rows=True) as (base, _):
-            mine = accounts_of(shown(base))["everyday"]
+            page = shown(base)
+        mine = accounts_of(page)["everyday"]
 
+        assert BASIS_NOTE in text_of(page), "the page explains the word it uses below"
         assert (
             f"No income is declared; the next, inferred from past ones, is {ahead(12).isoformat()}."
             in mine

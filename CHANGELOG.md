@@ -26,6 +26,14 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.426] - 2026-12-29
+
+### Changed
+
+- **Position explains declared, seen, and inferred, and an archived account's closing date uses
+  them.** Position called a next income inferred without saying what the word means there, and a
+  date the owner gave was "stated" beside one that was "inferred".
+
 ## [0.4.425] - 2026-12-29
 
 ### Changed
