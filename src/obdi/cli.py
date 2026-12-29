@@ -72,6 +72,7 @@ from .ingest.accounts import (
     ArchiveOutcome,
     lifecycle_breach,
     read_registry_file,
+    reference_is_fixed,
 )
 from .ingest.asked_coverage import Coverage, Hole, canonical_resolver, coverage_by_account
 from .ingest.attended_fetch import (
@@ -5362,9 +5363,20 @@ def build_web_config(db_path: Path) -> WebConfig | None:
 
         A store per call, like every other hook here: the pages run on the
         server's threads and a sqlite connection belongs to the thread that
-        opened it.
+        opened it. The store refuses a new reference for an account it holds
+        anything under; a binding is in the account map, so it is asked here.
         """
         with Store(db_path) as store:
+            held = next(
+                (
+                    known.ref
+                    for known in store.declared_accounts()
+                    if record.stable_id is not None and known.stable_id == record.stable_id
+                ),
+                record.ref,
+            )
+            if held != record.ref and _account_map(store).sources_for(held):
+                raise DataError(reference_is_fixed(str(held)))
             return store.declare_account(record)
 
     def account_identifier_view(

@@ -7,6 +7,7 @@ it; the ruling then lives where the thing itself is described.
 
 | Date | Chosen | Passed over, and why | To change it |
 |------|--------|----------------------|--------------|
+| 2026-12-29 | An account's reference cannot be changed once a transaction, a document, or a bank feed is filed under it; its display name still can | Moving everything to the new reference: the bank bindings are in a file outside the store, so both would have to change together or the next pull would file under the old one | `reference_is_fixed` in `src/obdi/ingest/accounts.py`, and its two callers |
 | 2026-12-29 | A split payment's parts stand in place of the category it had, which is kept and returns if the split is removed | Deleting the category, or showing both, which would count the payment twice in any total by category | `src/obdi/ingest/split_records.py` |
 | 2026-12-29 | A payment whose amount changes after it was split keeps its parts as they were, and its row and Categorise say they no longer add up | Sharing the difference across the parts, or dropping the split: either would be obdi deciding what was bought | `Split.adds_up_to` in the same file |
 | 2026-12-29 | Only settled money out can be split, into at most six parts | Splitting income, such as pay with expenses in it: nothing reads income by category yet | `can_be_split` and `PARTS_OFFERED` in `src/obdi/analysis/split_press.py` |

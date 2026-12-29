@@ -34,6 +34,11 @@ transcription would add no reasoning that the subjects do not already carry.
   real store, most of it spent working out what Today already holds, and reading the parent account
   again for every closed Space. Both are now held until the store changes, and prepared after each
   change.
+- **Changing an account's reference no longer splits the account in two.** Its page moved the stated
+  balances to the new reference and left the transactions, goals, commitments, owners, and Spaces
+  under the old one. The change is now refused once anything is filed under the reference, and
+  points to the display name, which is what the pages show. With nothing filed there, everything
+  declared goes with it.
 
 ## [0.4.423] - 2026-12-29
 

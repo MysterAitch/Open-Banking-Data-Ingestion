@@ -56,6 +56,7 @@ from .accounts import (
     account_id_well_formed,
     mint_account_id,
     read_registry_file,
+    reference_is_fixed,
 )
 from .commitment_records import (
     COMMITMENT_KINDS,
@@ -2191,6 +2192,10 @@ class Store:
         previous = self.connection.execute(
             "SELECT ref FROM declared_accounts WHERE stable_id = ?", (stable_id,)
         ).fetchone()
+        old_ref = None if previous is None else str(previous["ref"])
+        renamed = old_ref is not None and old_ref != stored.ref
+        if old_ref is not None and renamed and self._filed_under(old_ref):
+            raise DataError(reference_is_fixed(old_ref))
         try:
             self.connection.execute(
                 "INSERT INTO declared_accounts (stable_id, ref, kind, label, "
@@ -2222,13 +2227,9 @@ class Store:
                 "canonical name is what every stored transaction resolves through, so "
                 "two accounts cannot share one. Nothing was declared."
             ) from exc
-        if previous is not None and str(previous["ref"]) != stored.ref:
-            self._move_account_balances(str(previous["ref"]), stored.ref)
-            self._move_statement_sections(str(previous["ref"]), stored.ref)
-            self.connection.execute(
-                "UPDATE account_identifiers SET ref = ? WHERE ref = ?",
-                (stored.ref, str(previous["ref"])),
-            )
+        if old_ref is not None and renamed:
+            self._move_account_balances(old_ref, stored.ref)
+            self._move_declared_of_account(old_ref, stored.ref)
         if stored.identifier:
             self._attach_identifier(stored.ref, stored.identifier)
         self.connection.execute(
@@ -3233,6 +3234,16 @@ class Store:
         self._move_declared_of_account(old_account_id, new_account_id)
         self.connection.commit()
         return cursor.rowcount
+
+    def _filed_under(self, account_ref: str) -> bool:
+        """Whether a transaction, a document, or a statement's section is filed under this name."""
+        found = self.connection.execute(
+            "SELECT EXISTS (SELECT 1 FROM transactions WHERE account_id = :ref) "
+            "OR EXISTS (SELECT 1 FROM raw_artefacts WHERE account_ref = :ref) "
+            "OR EXISTS (SELECT 1 FROM statement_sections WHERE account_ref = :ref)",
+            {"ref": account_ref},
+        ).fetchone()
+        return bool(found[0])
 
     def _move_declared_of_account(self, old_account_ref: str, new_account_ref: str) -> None:
         """Carry what the owner declared of an account across its renaming, from one registry

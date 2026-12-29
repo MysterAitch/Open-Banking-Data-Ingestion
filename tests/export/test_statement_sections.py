@@ -33,6 +33,7 @@ from credit_union_documents import (
     section,
 )
 from landing import rebuild_from_raw
+from obdi.core.errors import DataError
 from obdi.export.export_declared import export_declared
 from obdi.ingest.accounts import AccountMap, AccountRecord, AccountRef
 from obdi.ingest.backup import take_backup
@@ -391,20 +392,20 @@ class TestTheAssignmentIsDeclaredState:
         assert sorted(holdings(db, "renamed-saver").values()) == [1, 1, 1]
         assert holdings(db, SAVER) == {}, "nothing was re-created under the old name"
 
-    def test_WhenADeclaredAccountIsRenamed_TheAssignmentFollowsIt(self, nine):
+    def test_ReferenceOfAnAccountHoldingASection_WhenChanged_IsRefusedAndNothingMoves(self, nine):
         db, artefact = nine
         with Store(db) as store:
             declared = store.declare_account(AccountRecord(ref=AccountRef(SAVER), label="Saver"))
         config(db).assign_statement_section(artefact, SAVER_KEY, SAVER)
 
-        with Store(db) as store:
+        with Store(db) as store, pytest.raises(DataError, match="display name"):
             store.declare_account(
                 AccountRecord(
                     ref=AccountRef("renamed-saver"), label="Saver", stable_id=declared.stable_id
                 )
             )
 
-        assert _assignments(db) == [(SAVER_KEY, "renamed-saver")]
+        assert _assignments(db) == [(SAVER_KEY, SAVER)]
 
     def test_AStoreStampedWithTheOldVersion_GrowsTheTableOnOpen(self, tmp_path):
         path = tmp_path / "old.sqlite3"

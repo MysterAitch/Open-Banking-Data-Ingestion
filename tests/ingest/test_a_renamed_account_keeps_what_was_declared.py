@@ -9,11 +9,14 @@ goal gone from its page, and the bill unmatched, with nothing to say so.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import date
 
 import pytest
 
 from landing import rebuild_from_raw
+from obdi.cli import build_web_config
+from obdi.core.errors import DataError
 from obdi.core.models import RawArtefact
 from obdi.core.namespaces import ACCOUNT_KEYED_TABLES
 from obdi.ingest.accounts import AccountRecord
@@ -160,6 +163,64 @@ def test_RenamedAccount_WithAPaymentMarkedAsOwed_StillShowsItOnThatPayment(store
     (row,) = store.all_transactions()
     (owed,) = store.receivables(account=NEW)
     assert owed.row_ref == row.entity_id
+
+
+def test_ReferenceChangedOnItsOwnPage_WhileNothingIsFiledThere_TakesEverythingDeclared(tmp_path):
+    with Store(tmp_path / "empty.sqlite3") as store:
+        made = store.declare_account(AccountRecord(ref="savngs", kind="savings", label="Savings"))
+        store.declare_account(AccountRecord(ref="holiday", kind="space", parent="savngs"))
+        store.declare_goal(
+            "Holiday",
+            kind="build",
+            account="savngs",
+            target_minor=100_00,
+            target_date=None,
+            declared_on=DAY,
+            start_minor=0,
+        )
+
+        store.declare_account(replace(made, ref="savings"))
+
+        assert _naming(store, "savngs") == set()
+        assert {("declared_accounts", "parent"), ("goals", "account")} <= _naming(store, "savings")
+
+
+def test_ReferenceChangedOnItsOwnPage_WhileItHoldsTransactions_IsRefusedAndNothingMoves(store):
+    """The transactions would stay under the old name, and so would whatever arrived next."""
+    _declare_everything(store, OLD)
+    made = store.declared_account(OLD)
+    assert made is not None
+
+    with pytest.raises(DataError, match="display name"):
+        store.declare_account(replace(made, ref=NEW, label="Everyday"))
+
+    assert _naming(store, NEW) == set()
+    assert store.declare_account(replace(made, label="Everyday")).label == "Everyday"
+
+
+def test_ReferenceOfAnAccountABankFeedIsBoundTo_BeforeItsFirstPull_IsRefused(
+    tmp_path, monkeypatch
+):
+    db, bindings = tmp_path / "bound.sqlite3", tmp_path / "accounts.json"
+    bindings.write_text(
+        '{"bindings": [{"source": "truelayer", "provider_account_id": "p-1", '
+        '"canonical_id": "everyday"}]}',
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("OBDI_ACCOUNT_MAP", str(bindings))
+    monkeypatch.setenv("OBDI_CONNECTION_STORE", str(tmp_path / "connections.json"))
+    with Store(db) as empty:
+        made = empty.declare_account(AccountRecord(ref="everyday", kind="current"))
+        spare = empty.declare_account(AccountRecord(ref="spare", kind="savings"))
+    config = build_web_config(db)
+    assert config is not None and config.declare_account is not None
+    declare = config.declare_account
+
+    with pytest.raises(DataError, match="display name"):
+        declare(replace(made, ref="daily"))
+    assert declare(replace(spare, ref="rainy-day")).ref == "rainy-day", "no feed is bound to it"
+
+    assert declare(replace(made, label="Daily")).label == "Daily"
 
 
 def test_AccountMergedIntoOneWithItsOwnOwners_KeepsThoseOwnersAlone(store):

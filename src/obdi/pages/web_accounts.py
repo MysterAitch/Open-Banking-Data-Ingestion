@@ -380,7 +380,8 @@ def account_form(
             "ref",
             str(record.ref) if record else "",
             "Canonical reference",
-            note="lowercase letters, digits and hyphens - e.g. halifax-current",
+            note="lowercase letters, digits and hyphens - e.g. halifax-current; it cannot be "
+            "changed once anything is filed under it",
             required=True,
         )
         + _text_field(

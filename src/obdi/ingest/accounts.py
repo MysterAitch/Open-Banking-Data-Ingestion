@@ -131,6 +131,21 @@ def mint_account_id() -> AccountId:
     return AccountId(f"{ACCOUNT_ID_PREFIX}{body}{_check_character(body)}")
 
 
+def reference_is_fixed(ref: str) -> str:
+    """Why an account in use keeps its reference.
+
+    Transactions, documents, and the bank feeds' bindings each name an account by it, and the
+    bindings are in a file of their own. Changing the declaration alone left all of them under a
+    name nothing declared, and moving the store's part would last until the next pull filed new
+    rows under the bound name again.
+    """
+    return (
+        f"transactions, documents, or a bank feed are filed under '{ref}', so that reference "
+        "cannot be changed. To change what the pages call the account, change its display name. "
+        "Nothing was saved."
+    )
+
+
 def account_id_well_formed(value: str | None) -> bool:
     """Whether a string is an account id this code could have minted.
 
