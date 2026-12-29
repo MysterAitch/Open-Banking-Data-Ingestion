@@ -62,7 +62,7 @@ ACCOUNT_STYLES = """
 
  /* The month: its heading and the steps beside it, then one line of what it holds. */
  .txhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--s4); }
- .txhead h2 { margin-bottom: 0; }
+ .txhead h2 { margin-bottom: 0; min-width: 0; overflow-wrap: anywhere; }
  .acct-month .monthnav { margin: 0; }
  .txcount { margin: var(--s1) 0 var(--s2); font: var(--text-sm)/150% var(--sans); color: var(--ink-2); }
  details.months > summary { min-height: var(--hit); }

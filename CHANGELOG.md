@@ -46,8 +46,8 @@ transcription would add no reasoning that the subjects do not already carry.
 - **Checks and the account page fit a narrow phone with enlarged text in a wide typeface.** At
   320 px with text at 200%, one long word on Checks made the page 333 px wide, and the date in an
   account's verdict 325 px. A date in a sentence now stays whole wherever it fits a line, and
-  breaks at its hyphens only when it alone is wider than the line; a long word in a Checks heading
-  breaks too. Dates in tables are as they were.
+  breaks at its hyphens only when it alone is wider than the line; a long word in a heading on
+  either page breaks too. Dates in tables are as they were.
 
 ## [0.4.414] - 2026-12-29
 
