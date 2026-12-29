@@ -21,15 +21,14 @@ from large_store_pages import copy_of, serving
 from obdi.ingest.commitment_records import WindowTerms
 from obdi.ingest.store import Store
 
-#: Statements a GET of /position issues over the large store with no commitment confirmed.
-#: Measured 802 (1.2 s) with the figures; the page issued 801 before them, and the figures' one
-#: addition is the select of the commitments. The page's other statements are its per-account
-#: reads, which this budget does not try to reduce.
-POSITION_STATEMENTS = 810
-#: The same with one outgoing commitment confirmed and no income: the detector is read for the
-#: income it would count to. Measured 817 (2.1 s), fifteen more than the plain page, which does
-#: not grow with the commitments or the series.
-DETECTED_STATEMENTS = 830
+#: Statements a repeat GET of /position issues over the large store with no commitment confirmed,
+#: the position held (`cli.position_memo`). Measured 27: the key, the figures' selects, and the
+#: goals'. Every load was 802 before the position was held.
+POSITION_STATEMENTS = 32
+#: The same with one outgoing commitment confirmed and no income: what recurs is asked for the
+#: income it would count to, and is held too (`cli.recurring_memo`). Measured 51, the second key
+#: being the difference, which does not grow with the commitments or the series.
+DETECTED_STATEMENTS = 56
 SECONDS = 60.0
 
 

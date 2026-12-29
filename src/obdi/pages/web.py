@@ -871,10 +871,6 @@ class WebConfig:
     #: and the form, answered by (a sentence holding no name or amount, the account, the month);
     #: a refusal is a `DataError`.
     receivable_act: Callable[[str, dict[str, list[str]]], tuple[str, str, str]] | None = None
-    #: The same position for the home page's masked status line, held while nothing it reads has
-    #: changed, so opening the home page does not re-walk every account (`position_data` costs
-    #: several statements per account).
-    home_position: Callable[[], Position] | None = None
     #: State a balance for an account: (ref, day, amount, currency), all as
     #: typed. Raises a DataError whose text never quotes the amount.
     anchor_save: Callable[[str, str, str, str], None] | None = None

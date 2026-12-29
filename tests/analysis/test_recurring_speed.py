@@ -1,7 +1,8 @@
 """The recurring-payments page over the large invented store: a fixed number of statements, quickly.
 
-THE RULE THE BUDGET HOLDS: the page reads the whole transaction table once, plus the pairing
-table, plus the declared accounts for names, and detects in memory. It never asks the store a
+THE RULE THE BUDGET HOLDS: the first load reads the whole transaction table once, plus the pairing
+table, plus the declared accounts for names, and detects in memory; a repeat load reads the key of
+what was found. It never asks the store a
 question per series or per account, so the statements it issues do not grow with the store.
 
 MEASURED 2026-10-07 on the large store (6,969 transactions, 412 proved transfer pairs) on a
@@ -36,7 +37,9 @@ from obdi.ingest.store import Store
 #: (`Store.preferences_with_prefix`, one select, not growing with the rules or the store).
 #: Measured 33 once every live entity's name was read as well (`Store.entity_names`, one select,
 #: for the leg matcher and the receivables, which name an entity that holds no payee name yet).
-RECURRING_STATEMENTS = 33
+#: Measured 39 on a repeat GET, what recurs held (`cli.recurring_memo`): more statements and no
+#: table read whole, since the key reads what the owner said of payees and the detector is not run.
+RECURRING_STATEMENTS = 42
 SECONDS = 20.0
 
 

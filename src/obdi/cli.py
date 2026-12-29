@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import os
 import sqlite3
@@ -43,7 +44,7 @@ from .analysis.external_accounts import dismissed_keys, held_choices, unheld_acc
 from .analysis.flows import FlowReading
 from .analysis.free_position import DeclaredLimit, FreeFigures
 from .analysis.goals import GoalsView
-from .analysis.learned_rules import rule_policy
+from .analysis.learned_rules import RULE_PREFERENCES, rule_policy
 from .analysis.recurring import Mover, RecurringFindings, Series
 from .analysis.rule_confirmation import confirm_inferred
 from .analysis.this_month import MonthNote, ThisMonth
@@ -51,7 +52,7 @@ from .core.errors import DataError
 from .core.money import parse_amount
 from .core.namespaces import UNASSIGNED_ACCOUNT
 from .core.outbound import install_if_requested as install_outbound_refusal_if_requested
-from .core.page_times import instant_of
+from .core.page_times import instant_of, local_day
 from .core.plural import agree, plural
 from .core.secrets import SecretError, read_secret, truelayer_readiness
 from .export.actual_push import ACTUAL_NOT_CONFIGURED, ENVELOPE_VERSION, NothingQueued
@@ -3575,7 +3576,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                 for ref in refs
             ]
 
-    def position_data() -> Position:
+    def work_out_position() -> Position:
         from .read.position import read_position  # deferred like the other data hooks
 
         with Store(db_path) as store:
@@ -3592,13 +3593,13 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         return (*standing_key(store), *account_map_stamp(), datetime.now(UTC).date().isoformat())
 
     position_memo: KeyedMemo[Position] = KeyedMemo(
-        position_memo_key, name="home position", epoch=rebuild_epoch
+        position_memo_key, name="position", epoch=rebuild_epoch
     )
 
-    def home_position() -> Position:
-        """`position_data`, held while nothing it reads has changed, for the home page."""
+    def position_data() -> Position:
+        """The position every page reads, held while nothing it is made from has changed."""
         with Store(db_path) as store:
-            return position_memo.get(store, position_data)
+            return position_memo.get(store, work_out_position)
 
     def anchor_save(ref: str, day: str, amount: str, currency: str) -> None:
         from .verify.balance_anchors import record_stated_anchor
@@ -3966,11 +3967,41 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             return None
         return checked[3].report
 
+    def recurring_key(store: Store) -> tuple[object, ...]:
+        """Everything `find_the_recurring` reads: the transactions and statement balances, by the
+        standings' key, and what the owner has said of payees and series, which moves no standing
+        (`store.NOT_STANDING_TABLES`). That part is read whole and not counted, so an edit in
+        place is seen, and is kept as a digest, since it holds names and amounts."""
+        said = (
+            store.entities_with_shapes(),
+            store.entity_rules(),
+            sorted(store.entity_exclusions()),
+            sorted(store.declared_identifiers().items()),
+            sorted(store.external_labels().items()),
+            sorted(store.preferences_with_prefix(RULE_PREFERENCES).items()),
+            store.commitments(),
+            store.dismissals(),
+        )
+        return (
+            *standing_key(store),
+            *account_map_stamp(),
+            local_day(datetime.now(UTC)).isoformat(),
+            hashlib.sha256(repr(said).encode()).hexdigest(),
+        )
+
+    recurring_memo: KeyedMemo[RecurringFindings] = KeyedMemo(
+        recurring_key, name="what recurs", epoch=rebuild_epoch
+    )
+
     def recurring_data() -> RecurringFindings:
+        """What recurs, held while nothing it is found from has changed."""
+        with Store(db_path) as store:
+            return recurring_memo.get(store, find_the_recurring)
+
+    def find_the_recurring() -> RecurringFindings:
         """What recurs across every account's held transactions, judged against today on the
         owner's clock - two whole-table reads, whatever the store's size."""
         from .analysis.recurring import find_recurring
-        from .core.page_times import local_day
         from .ingest.statement_terms import statement_balances
 
         with Store(db_path) as store:
@@ -4103,13 +4134,12 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         }
 
     def month_inputs_key(store: Store) -> tuple[object, ...]:
-        # What the calendar reads beyond the position: the commitments, whose windows the owner
-        # edits, who owns each account, what is owed back, the declared limits a card's free
-        # figure is made from, the goals, and the transactions the position's own key already
-        # follows.
+        # What recurs, whose key has all the position's and the commitments too; the position's own
+        # date, which is UTC's; and what the calendar reads beyond them: who owns each account,
+        # what is owed back, the declared limits a card's free figure is made from, and the goals.
         return (
-            *position_memo_key(store),
-            repr(store.commitments()),
+            *recurring_key(store),
+            datetime.now(UTC).date().isoformat(),
             repr(store.account_owners()),
             repr(store.receivables()),
             repr(store.declared_limit_windows()),
@@ -4122,7 +4152,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         from .analysis.flows import NOTHING, has_checked_legs, read_flows
         from .analysis.free_position import build_free
 
-        position = home_position()
+        position = position_data()
         on = date.fromisoformat(position.as_of)
         with Store(db_path) as store:
             commitments = store.commitments()
@@ -4219,7 +4249,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         """Where each goal stands against the held position, for the Goals page."""
         from .analysis.goals import build_goals
 
-        position = home_position()
+        position = position_data()
         with Store(db_path) as store:
             declared = store.goals()
         return build_goals(declared, position, today=date.fromisoformat(position.as_of))
@@ -4228,7 +4258,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         """One press on the Goals page. A refusal is a `GoalRefused`, with nothing changed."""
         from .analysis.goals import apply_press
 
-        position = home_position()
+        position = position_data()
         with Store(db_path) as store:
             return apply_press(
                 store, position, action, form, today=date.fromisoformat(position.as_of)
@@ -5373,7 +5403,6 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         free_data=free_data,
         this_month_data=this_month_data,
         this_month_note=this_month_note,
-        home_position=home_position,
         anchor_save=anchor_save,
         ownership_act=ownership_act,
         receivable_act=receivable_act,

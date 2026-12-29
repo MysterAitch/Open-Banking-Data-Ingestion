@@ -1,7 +1,7 @@
 """The This month page, and Today's line about it, over the large invented store: a fixed number of
 statements.
 
-THE RULE THE BUDGET HOLDS: the page reads the home page's held position (`home_position`), the
+THE RULE THE BUDGET HOLDS: the page reads the held position (`cli.position_data`), the
 commitments (one select), and, only when a commitment is confirmed, the detector once for the
 payments each was met by. A household that has confirmed nothing pays one select more than the
 position. Today's line adds the same and no more, since both read one held value (`month_memo`).
@@ -26,20 +26,21 @@ from obdi.ingest.store import Store
 #: it the position's per-account reads, which this budget does not try to reduce.
 PLAIN_FIRST_STATEMENTS = 835
 #: The same GET a second time, the position held: the memo's key (the standings' key and the
-#: commitments) and no more. Measured 14.
-PLAIN_HELD_STATEMENTS = 20
+#: commitments) and no more. Measured 26: twelve more than when the key left out what the owner
+#: says of payees, and a payment gathered under its payee's new name stayed "overdue".
+PLAIN_HELD_STATEMENTS = 30
 #: A first GET with one outgoing commitment confirmed: the position, the commitments, and the
 #: detector once. Measured 839 (1.4 s), fifteen more than the plain page, which does not grow
 #: with the commitments or the series.
 #: Measured 852 once the declared ownerships and receivables were read too (two selects, again not
 #: growing with either), so the bound is 855.
 DETECTED_FIRST_STATEMENTS = 855
-#: The same GET again, everything held. Measured 14; the month ahead is the same 14, since it is
+#: The same GET again, everything held. Measured 27; the month ahead is the same, since it is
 #: built from the held inputs.
-DETECTED_HELD_STATEMENTS = 20
+DETECTED_HELD_STATEMENTS = 30
 #: Statements Today gains once a commitment is confirmed and the month is held: the memo's key
-#: and the commitments' select. Measured 14 (57 before, 71 after).
-TODAY_HELD_EXTRA_STATEMENTS = 20
+#: and the commitments' select. Measured 27 (58 before, 85 after).
+TODAY_HELD_EXTRA_STATEMENTS = 30
 SECONDS = 60.0
 
 

@@ -26,6 +26,23 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.418] - 2026-12-29
+
+### Fixed
+
+- **This month follows a payee gathered under a new name.** It held what it found of each payment,
+  and noticed new transactions and commitments but not a change to the owner's entities. After a
+  payee's new printed name was gathered under the old one, a payment that had been made went on
+  reading "overdue", there and in Today's count, until something else changed.
+
+### Changed
+
+- **Position and Recurring are quick on every load, not only the first.** Position took 4.2 s on
+  the real store each time it was opened, because it worked the whole position out afresh while
+  This month and Goals read a held one; with a commitment confirmed it also searched every
+  transaction for what recurs. Both are now held until something they are made from changes. On the
+  large invented store a repeat load of Position goes from 802 statements to 27.
+
 ## [0.4.417] - 2026-12-29
 
 ### Added

@@ -1,7 +1,7 @@
 """The Goals page, and the pages that carry a goals line, over the large invented store: a fixed
 number of statements.
 
-THE RULE THE BUDGET HOLDS: the Goals page reads the home page's held position (`home_position`)
+THE RULE THE BUDGET HOLDS: the Goals page reads the held position (`cli.position_data`)
 and one select of the goals, so it costs the position and one statement more however many goals
 there are; a second read, the position held, costs the memo's key and the goals' select. Position
 and This month gain one select (the goals) over what they cost without any.

@@ -50,6 +50,8 @@ CONFIDENCE_DEFAULT = 300
 #: ("tesco") opens too many names. Two words or more are distinctive when one of them is.
 LONE_OPENING_LETTERS = 8
 
+#: What the name of every preference `rule_policy` reads begins with.
+RULE_PREFERENCES = "learned-rules."
 SUPPORT_SETTING = "learned-rules.support"
 CONFIDENCE_SETTING = "learned-rules.confidence"
 KEPT_PREFIX = "learned-rules.kept:"
@@ -281,7 +283,7 @@ def summary_sentence(states: Sequence[str], shared: int) -> str:
 
 def rule_policy(store: Store) -> RulePolicy:
     """The settings and the rules the owner ticked, read in one statement."""
-    held = store.preferences_with_prefix("learned-rules.")
+    held = store.preferences_with_prefix(RULE_PREFERENCES)
     return RulePolicy(
         RuleSettings(
             _whole(held.get(SUPPORT_SETTING), SUPPORT_DEFAULT),

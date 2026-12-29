@@ -222,7 +222,8 @@ reader after each pays the whole of the "first load" column.
 | known balances per account | `cli.openings_memo` | standings key plus `fetch_attempts` count and newest |
 | coverage timelines | `cli.timeline_memo` | the fetch-evidence key, entries per (account, day, with-balances) |
 | the Overview (Today's headline, items, accounts) | `overview.OverviewCache` | standing epoch plus map stamp, and 60 seconds |
-| home position | `cli.position_memo` | standing key plus map stamp plus the date |
+| the position (Position from 0.4.418, This month, Goals) | `cli.position_memo` | standing key plus map stamp plus the date |
+| what recurs (Recurring, Position, This month; from 0.4.418) | `cli.recurring_memo` | standing key plus map stamp plus the date, and a digest of what the owner said of payees and series |
 | statement listing, statement openings, exact rules (Identity health) | `cli` memos | standing epoch plus map stamp |
 
 Forty-four occurrences across six source files (`cli.py` 25, `overview.py` 8, `standing_data.py`
