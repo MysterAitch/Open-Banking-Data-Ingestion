@@ -27,8 +27,8 @@ from test_ledger import txn
 SECONDS = 1.0
 AGED = 61.0
 
-#: The readings of every row that neither page may make again while no row has changed.
-WHOLE_STORE = ("transactions_by_sighting", "all_transactions")
+#: The readings of many rows that none of these pages may make again while no row has changed.
+WHOLE_STORE = ("transactions_by_sighting", "all_transactions", "transactions_for_account")
 
 
 @pytest.fixture
@@ -52,7 +52,7 @@ def read(monkeypatch) -> Counter[str]:
     return made
 
 
-@pytest.mark.parametrize("page", ["/", "/position"])
+@pytest.mark.parametrize("page", ["/", "/position", "/coverage"])
 def test_Page_OpenedAfterAMinuteWithNothingChanged_ReadsNoRowAgainAndIsQuick(page, tmp_path, read):
     now = [0.0]
     with serving(cached_large_store(), tmp_path, clock=lambda: now[0]) as pages:
@@ -66,7 +66,7 @@ def test_Page_OpenedAfterAMinuteWithNothingChanged_ReadsNoRowAgainAndIsQuick(pag
     assert later.seconds < SECONDS, later.seconds
 
 
-@pytest.mark.parametrize("page", ["/", "/position"])
+@pytest.mark.parametrize("page", ["/", "/position", "/coverage"])
 def test_Page_OpenedFirstAfterTheServerWarmedUp_ReadsNoRowAgainAndIsQuick(page, tmp_path, read):
     """The warm-up runs after each change to the store (`cli._keep_warm`), so this is the first
     page opened after a pull."""

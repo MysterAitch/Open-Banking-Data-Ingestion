@@ -26,6 +26,15 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.424] - 2026-12-29
+
+### Fixed
+
+- **Coverage no longer reads every transaction twice each time it is opened.** It took 2.7 s on the
+  real store, most of it spent working out what Today already holds, and reading the parent account
+  again for every closed Space. Both are now held until the store changes, and prepared after each
+  change.
+
 ## [0.4.423] - 2026-12-29
 
 ### Added

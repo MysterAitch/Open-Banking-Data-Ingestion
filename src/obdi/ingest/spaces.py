@@ -700,6 +700,8 @@ def archive_notes(
         wanted &= {only}
 
     paired: set[str] | None = None
+    # Read once however many closed Spaces share the parent, which is the account with most rows.
+    parent_rows: dict[str, list[Transaction]] = {}
     notes: dict[str, ArchiveNote] = {}
     for ref in sorted(wanted):
         record = declared.get(ref)
@@ -731,8 +733,10 @@ def archive_notes(
             else:
                 if paired is None:
                     paired = store.confirmed_transfer_entities()
+                if parent not in parent_rows:
+                    parent_rows[parent] = store.transactions_for_account(parent)
                 movements = final_movement_count(
-                    store.transactions_for_account(parent),
+                    parent_rows[parent],
                     paired=paired,
                     after=max(row.value_date for row in rows),
                 )

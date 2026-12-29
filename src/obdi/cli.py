@@ -189,6 +189,12 @@ def _store_path(explicit: str | None) -> Path:
     return Path(explicit or os.getenv("OBDI_DB_PATH") or DEFAULT_DB)
 
 
+def held_coverage(store: Store) -> Sequence[SourceCoverage]:
+    """What each source holds of each account, read from the rows once for each change to them:
+    the alert, Today, and Coverage all ask."""
+    return held_reading(store, "coverage", lambda: coverage(store.transactions_by_sighting()))
+
+
 def account_map_stamp() -> tuple[object, ...]:
     """What identifies the account-map file as it stands: its path, size, and modification time.
 
@@ -1079,7 +1085,7 @@ def collect_alert_findings(db_path: Path, *, now: datetime | None = None) -> lis
     # `process` is given `DERIVED_FINDING_PREFIXES` as deferred, so nothing skipped reads as
     # cleared.
     hold = hold_for(db_path, now)
-    held: list[SourceCoverage] = []
+    held: Sequence[SourceCoverage] = ()
     silent: list[Finding] = []
     refused: list[Finding] = []
     shared: list[Finding] = []
@@ -1089,9 +1095,7 @@ def collect_alert_findings(db_path: Path, *, now: datetime | None = None) -> lis
         rebuilds = store.recent_rebuild_runs(limit=1)
         watched = _scheduled_sources()
         if hold is None:
-            held = held_reading(
-                store, "coverage", lambda: coverage(store.transactions_by_sighting())
-            )
+            held = held_coverage(store)
             silent = _guarded(
                 "silent-feeds", lambda: _silent_feed_findings(store, held, watched, now)
             )
@@ -3164,7 +3168,16 @@ def build_web_config(db_path: Path) -> WebConfig | None:
 
     def archive_notes() -> dict[str, ArchiveNote]:
         with Store(db_path) as store:
-            return archive_notes_for(store)
+            today = datetime.now(UTC).date()
+            return dict(
+                held_reading(
+                    store,
+                    "archive notes",
+                    lambda: archive_notes_for(store),
+                    today,
+                    account_map_stamp(),
+                )
+            )
 
     def archive_account_hook(ref: str, closed: date | None, basis: str) -> ArchiveOutcome:
         """Archive one account, naming it as the pages already do if it is new."""
@@ -3375,6 +3388,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             recurring_data()
             # Held for a minute itself, and what it reads from the rows until they change.
             overview()
+            archive_notes()
 
     def warm_state() -> object | None:
         """What `warm_memos` works from, for `_keep_warm` to see it change: the store's standing
@@ -5170,7 +5184,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
 
     def holdings() -> list[SourceCoverage]:
         with Store(db_path) as store:
-            return list(coverage(store.transactions_by_sighting()))
+            return list(held_coverage(store))
 
     def historical_spaces_report() -> list[dict[str, object]]:
         """Recovered Spaces, with where each stands.
