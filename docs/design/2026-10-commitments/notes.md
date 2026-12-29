@@ -149,16 +149,12 @@ purchases. Setting the monthly tolerance to zero turns six of them red.
   read first as a changed price, then, once the next month brings nothing, as changed and stopped.
   A yearly series that becomes monthly is two series, the first stopped and the second running.
 - **Currency.** A subscription billed in another currency has a sterling amount that moves with
-  the exchange rate. The detector sees only the sterling amount and would call a rate-driven
-  series "varies", or "changed" if it happened to cluster. On the sources held, a foreign amount
-  is not carried on the transaction as a field: the Starling feed parser refuses any item that
-  is not in sterling outright (so none lands), the TrueLayer parser keeps the record's own
-  currency and the whole record in `raw`, and the card statement PDF parser appends the
-  statement's "15.00 EUR @ 1.17" line to the description as text. Whether the raw TrueLayer or
-  Starling payloads carry a source amount for the rows held was not read (no real store was
-  opened), so no exchange-rate scenario was written: there is no field to build a known answer
-  from. Reporting "varies with the exchange rate" waits on the sources keeping the foreign
-  amount as a field.
+  the exchange rate. From 0.4.420 a series is judged by the charge the payee set
+  (`ingest.foreign_charge`) where the bank's feed states one: a Starling item in sterling carries
+  it as `sourceAmount`. Where no source states it as a field the detector still sees only the
+  sterling, and calls a rate-driven series "varies", or "changed" if it happened to cluster. The
+  card statement PDF parser appends the statement's "15.00 EUR @ 1.17" line to the description as
+  text, which is not read back; no foreign amount has been seen in a TrueLayer record.
 - **Whether a commitment is the same as it was last year** (a changed tier) is not modelled:
   see "Commitments evolve".
 
@@ -224,9 +220,9 @@ same model as a declared account's rate and limit windows (`RateWindow` and `Lim
 as car insurance does), or a move to yearly is a new window and the history stays. A
 subscription billed in USD or EUR has its foreign amount as the constant where a source states
 one, and a sterling amount that varies with the exchange rate: such a series is "varies with the
-exchange rate", not "changed". The detector cannot say it yet (see "What it cannot tell").
+exchange rate", not "changed", which the detector says where the feed states the charge.
 `Series.changed` is the seed of a window boundary: the date of the step is what a declaration
-would record, and the detector does not yet report it.
+records (`Series.latest_from`).
 
 ## A bank's category is evidence
 

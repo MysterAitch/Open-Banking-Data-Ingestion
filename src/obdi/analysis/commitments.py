@@ -218,7 +218,7 @@ def match_earlier(
                 window.cadence == series.cadence
                 and window.currency == series.currency
                 and (
-                    not series.steady
+                    not series.amount_repeats
                     or _distance(series, window) * 100 <= CHANGE_PERCENT
                 )
                 for window in commitment.windows

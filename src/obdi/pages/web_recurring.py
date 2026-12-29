@@ -190,7 +190,23 @@ def _marks(series: Series, names: AccountsShown, today: date) -> str:
         marks.append('<span class="pill">income</span>')
     if not series.steady:
         marks.append('<span class="pill">varies</span>')
+    elif series.foreign_currency and series.min_minor != series.max_minor:
+        marks.append(
+            f'<span class="pill">billed in {_esc(series.foreign_currency)}: '
+            "varies with the exchange rate</span>"
+        )
     return "".join(marks)
+
+
+#: Currencies whose smallest unit is the whole one, so an amount in minor units has no pence.
+_WHOLE_UNITS = frozenset({"CLP", "ISK", "JPY", "KRW", "VND"})
+
+
+def _foreign(minor: int, currency: str) -> str:
+    """A price in the currency it is billed in, always with the currency's code: `$` alone is
+    several countries' sign."""
+    whole, part = (minor, "") if currency in _WHOLE_UNITS else (minor // 100, f".{minor % 100:02d}")
+    return f"{whole:,}{part} {currency}"
 
 
 def _amount(series: Series, *, unmasked: bool) -> str:
@@ -198,14 +214,18 @@ def _amount(series: Series, *, unmasked: bool) -> str:
         return f'<span class="mono nowrap fig sealed">{_esc(MASKED_TOTAL)}</span>'
     usual = Money(series.usual_minor, series.currency)
     text = str(usual)
-    if series.changed:
+    if series.foreign_currency and series.steady:
+        text = _foreign(series.foreign_minor, series.foreign_currency)
+        if series.changed:
+            text += f", now {_foreign(series.foreign_latest_minor, series.foreign_currency)}"
+    elif series.changed:
         text += f", now {Money(series.latest_minor, series.currency)}"
-    elif not series.steady:
+    if not series.amount_repeats:
         low, high = (
             Money(series.min_minor, series.currency),
             Money(series.max_minor, series.currency),
         )
-        text += f", {low} to {high}"
+        text += f", {low} to {high}" if low != high else f", {low}"
     return f'<span class="mono nowrap fig">{_esc(text)}</span>'
 
 

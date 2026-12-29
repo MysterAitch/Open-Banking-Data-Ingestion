@@ -70,6 +70,7 @@ from statistics import median_low
 
 from ..core.models import Transaction, TransactionStatus
 from ..ingest.commitment_records import Commitment, Dismissal
+from ..ingest.foreign_charge import foreign_charge
 from ..ingest.stated_words import words_in
 from .entities import HELD_PREFIX, LEARNED_RULE, Alias, display_names, entity_of, name_rows
 from .payment_methods import METHODS
@@ -252,6 +253,19 @@ class Series:
     #: else says so.
     paid_since: int = 0
     paid_since_last: date | None = None
+    #: For a series the payee bills in another currency (`_billed_in`): that currency, the usual
+    #: price in it, and the latest. `steady`, `changed`, `drift_percent`, and `latest_from` are
+    #: then of that price; the `_minor` fields stay what left the account, which moves with the
+    #: exchange rate.
+    foreign_currency: str = ""
+    foreign_minor: int = 0
+    foreign_latest_minor: int = 0
+
+    @property
+    def amount_repeats(self) -> bool:
+        """Whether what leaves the account is about the same each time, so that a payment of
+        another size is a payment of something else."""
+        return self.steady and not self.foreign_currency
 
 
 #: How many of a series' newest occurrence days `Series.seen_days` keeps: enough to cover a month
@@ -442,6 +456,30 @@ def _usual_amount(amounts: Sequence[int]) -> tuple[int, bool]:
     return usual, len(biggest) / len(amounts) >= STEADY_SHARE
 
 
+def _billed_in(legs: Sequence[_Leg]) -> str:
+    """The foreign currency the payee sets the price in, or "": the one the newest payment's
+    source states a charge in, where at least `STEADY_SHARE` of the payments state one in it."""
+    charges = [foreign_charge(leg.row) for leg in legs]
+    newest = charges[-1]
+    if newest is None:
+        return ""
+    alike = sum(charge is not None and charge[0] == newest[0] for charge in charges)
+    return newest[0] if alike / len(charges) >= STEADY_SHARE else ""
+
+
+def _prices(legs: Sequence[_Leg], billed_in: str) -> tuple[list[_Leg], list[int]]:
+    """The payments a price can be read from and the price of each: what was charged in
+    `billed_in` where that is a currency, else what left the account."""
+    if not billed_in:
+        return list(legs), [abs(leg.row.amount_minor) for leg in legs]
+    priced = [
+        (leg, charge[1])
+        for leg in legs
+        if (charge := foreign_charge(leg.row)) is not None and charge[0] == billed_in
+    ]
+    return [leg for leg, _ in priced], [minor for _, minor in priced]
+
+
 #: What a transfer between two held accounts is called, followed by the account the money went to,
 #: for the commitment confirmed from it to find it again.
 TRANSFER_NAME = "transfer to "
@@ -586,7 +624,7 @@ def _series_of(
     first_fit = made.fit or taken.fit
     if first_fit is None:  # pragma: no cover - the caller fits at least one frame
         raise ValueError("a series needs a cadence fitted on one of its dates")
-    steady0 = _usual_amount([abs(leg.row.amount_minor) for leg in made.legs])[1]
+    steady0 = _usual_amount(_prices(made.legs, _billed_in(made.legs))[1])[1]
     kind, basis = _kind_of(
         made.legs, first_fit, steady=steady0, is_transfer=_is_transfer(made.legs)
     )
@@ -601,11 +639,13 @@ def _series_of(
     legs = chosen.legs
     newest = legs[-1].row
     magnitudes = [abs(leg.row.amount_minor) for leg in legs]
-    usual, steady = _usual_amount(magnitudes)
-    latest = magnitudes[-1]
-    drift = (latest - usual) / usual * 100 if usual else 0.0
-    began = len(legs) - 1
-    while began > 0 and abs(magnitudes[began - 1] - latest) <= latest * CHANGE_PERCENT / 100:
+    billed_in = _billed_in(legs)
+    priced, prices = _prices(legs, billed_in)
+    price, steady = _usual_amount(prices)
+    latest = prices[-1]
+    drift = (latest - price) / price * 100 if price else 0.0
+    began = len(prices) - 1
+    while began > 0 and abs(prices[began - 1] - latest) <= latest * CHANGE_PERCENT / 100:
         began -= 1
     is_transfer = _is_transfer(legs)
     direction = "in" if newest.amount_minor > 0 else "out"
@@ -651,10 +691,10 @@ def _series_of(
         usual_day=fit.usual_day,
         usual_month=fit.usual_month,
         weekday=fit.weekday,
-        usual_minor=usual,
+        usual_minor=_usual_amount(magnitudes)[0],
         min_minor=min(magnitudes),
         max_minor=max(magnitudes),
-        latest_minor=latest,
+        latest_minor=magnitudes[-1],
         drift_percent=drift,
         steady=steady,
         count=len(legs),
@@ -672,8 +712,11 @@ def _series_of(
         changed=steady and abs(drift) > CHANGE_PERCENT,
         dated_on=_dating(chosen, kind),
         name_keys=frozenset(leg.name for leg in legs if leg.name),
-        latest_from=_day_of(legs[began].row, chosen),
+        latest_from=_day_of(priced[began].row, chosen),
         seen_days=tuple(_day_of(leg.row, chosen) for leg in legs[-SEEN_DAYS_KEPT:]),
+        foreign_currency=billed_in,
+        foreign_minor=price if billed_in else 0,
+        foreign_latest_minor=latest if billed_in else 0,
     )
 
 
@@ -701,10 +744,11 @@ def _series_in_group(
 #: bank states for every account) put one employer's monthly varying pay beside its other
 #: payments elsewhere; dividing by exact amount first left that pay in pieces of one or two,
 #: and a series that was found before the gathering vanished (12 series to 11 on the large store).
-#: A payee taking two payments a month into one account is then told apart by amount.
+#: A payee taking two payments a month into one account is then told apart by amount: the charge in
+#: the payee's own currency where one is stated, since no two months of it are one sum at home.
 _SPLITS: tuple[Callable[[_Leg], object], ...] = (
     lambda leg: leg.row.account_id,
-    lambda leg: leg.row.amount_minor,
+    lambda leg: (leg.row.amount_minor > 0, foreign_charge(leg.row) or leg.row.amount_minor),
 )
 
 

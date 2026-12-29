@@ -38,6 +38,16 @@ transcription would add no reasoning that the subjects do not already carry.
   which was sent last. The digits are masked until values are shown, and the person's name printed
   on a card is not read at all.
 
+### Fixed
+
+- **A subscription billed in dollars or euros is not said to have changed when only the exchange
+  rate did.** The bank states what the payee charged as well as what left the account, and Recurring
+  judged by the second. Where the newest payment and at least half of them state a charge in one
+  foreign currency, that charge is now the price: "changed" means the price moved, two products
+  taken on one day are told apart by it, and a rise the exchange rate happened to hide is reported.
+  The line gives the price in its own currency and says that the pounds vary with the rate. A
+  payment known only from a statement states no foreign charge and is judged in pounds, as before.
+
 ## [0.4.419] - 2026-12-29
 
 ### Added
