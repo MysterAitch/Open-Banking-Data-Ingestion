@@ -26,6 +26,15 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.433] - 2026-12-29
+
+### Added
+
+- With values shown, Position says under a main account what it holds with its Spaces, which is
+  the one figure a statement gives for them. The page gave only the parts, and a Space often has
+  no known balance, so they could not even be added up by hand. It is the newest balance stated
+  for the whole account and every transaction since.
+
 ## [0.4.432] - 2026-12-29
 
 ### Added

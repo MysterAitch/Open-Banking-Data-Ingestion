@@ -23,6 +23,7 @@ import json
 import re
 import threading
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import date
 from http.server import HTTPServer
 
@@ -37,6 +38,7 @@ from obdi.ingest.family_anchors import families_of
 from obdi.ingest.store import Store
 from obdi.pages.web import AuthorisationSession, ConnectionHandler
 from obdi.verify.balance_anchors import record_stated_anchor
+from page_dom import parse
 from test_balance_meaning import BROKEN_ROWS, MAIN_ONLY_ROWS
 from test_family_anchors import (
     STATEMENT,
@@ -49,7 +51,7 @@ from test_family_anchors import (
     opened_feed_rows,
 )
 from test_ledger import land, txn
-from test_space_attribution import BILLS, HOLIDAY, MAIN, MAP, Household
+from test_space_attribution import BILLS, HOLIDAY, MAIN, MAP, Household, pay
 
 #: Every figure the world makes that a masked page must not show, in pounds and
 #: pence and in minor units: the family's balances, main's, the Space's, main's
@@ -368,6 +370,73 @@ NIL_SENTENCE = (
 
 def ledger_text(served: Lab) -> str:
     return served.ledger().text.replace("&#x27;", "'")
+
+
+class TestPositionSaysWhatTheWholeAccountHolds:
+    """KNOWN ANSWERS, from the household's own working (`test_family_anchors`): on 30 September
+    main holds 4,395.00, Bills 340.00, and Holiday nothing, which is the 4,735.00 the statement
+    closes at. Neither Space has a balance anyone stated, so the parts cannot be added up.
+
+    A payment of 10.00 from main and one of 5.00 from Bills on 2 October leave 4,720.00. Losing
+    the garage's 90.00 of the 22nd changes nothing: the statement closed after it. Money sent to
+    a Space whose own transactions are not held has not left the account; sent before the
+    statement closed it is inside the figure, and sent after it no figure can be given."""
+
+    WHOLE = "With its Spaces: in credit £{}, from the balance known on 2026-09-30"
+
+    def shown(self, served: Lab) -> str:
+        page = httpx.post(f"{served.base}/position", timeout=30)
+        assert page.status_code == 200
+        # The figure is an element of its own, which the text of the page is spaced around.
+        return parse(page.text).text().replace(" ,", ",")
+
+    def test_Position_OfAHealthyFamily_GivesTheStatementsOwnClosingBalance(self, healthy):
+        text = self.shown(healthy)
+
+        assert "in credit £4,395.00 " + self.WHOLE.format("4,735.00") in text
+        assert text.count("With its Spaces") == 1
+
+    def test_Position_WhenMoneyHasMovedSinceTheStatement_CountsItWhicheverPartItLeft(
+        self, tmp_path, monkeypatch
+    ):
+        october = date(2026, 10, 2)
+        since = tuple(
+            replace(row, value_date=october, booking_date=october)
+            for row in (
+                pay(MAIN, "starling", "f-oct-1", -1000, 2, "Bookshop"),
+                pay(BILLS, "starling", "f-oct-2", -500, 2, "Water Co"),
+            )
+        )
+        with lab(tmp_path, monkeypatch, faulted=False, extra=since) as served:
+            assert self.WHOLE.format("4,720.00") in self.shown(served)
+
+    def test_Position_WhenATransactionBeforeTheStatementIsLost_StillGivesTheStatements(
+        self, faulted
+    ):
+        assert self.WHOLE.format("4,735.00") in self.shown(faulted)
+
+    def test_Position_WhenMoneyWentToAnUnheldSpaceBeforeTheStatement_StillGivesTheStatements(
+        self, unheld_space
+    ):
+        assert self.WHOLE.format("4,735.00") in self.shown(unheld_space)
+
+    def test_Position_WhenMoneyWentToAnUnheldSpaceSinceTheStatement_GivesNoFigure(
+        self, tmp_path, monkeypatch
+    ):
+        october = date(2026, 10, 2)
+        gone = replace(
+            leg(MAIN, -4700, 2, "cat-closed", "f-gone-3"),
+            value_date=october,
+            booking_date=october,
+        )
+        with lab(tmp_path, monkeypatch, faulted=False, evidence={}, extra=(gone,)) as served:
+            text = self.shown(served)
+
+        assert "Counted accounts" in text
+        assert "With its Spaces" not in text
+
+    def test_Position_WhenMasked_SaysNothingOfTheWhole(self, healthy):
+        assert "With its" not in healthy.position().text
 
 
 def position_text(served: Lab) -> str:

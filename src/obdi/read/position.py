@@ -160,6 +160,11 @@ class AccountPosition:
     #: how a held figure is known.
     anchor_basis: Structural[str] = ""
     anchor_day: Structural[str] = ""
+    #: What a main account and its Spaces hold together, from the newest balance stated for all of
+    #: it, and that balance's day (`FamilyWalk.whole`); None and "" where that cannot be said.
+    whole_day: Structural[str] = ""
+    whole_direction: Structural[str] = ""
+    whole: Total[Money | None] = None
 
 
 @dataclass(frozen=True)
@@ -407,6 +412,7 @@ def _account_position(item: AccountInput, today: date) -> tuple[AccountPosition,
     first = min((t.value_date for t in live), default=None)
     # Readings are earliest first, so the newest known balance is the last one that was stated.
     latest = opening.readings[-1].anchor if opening.readings else None
+    whole = opening.family.whole if opening.family else None
     return (
         AccountPosition(
             ref=item.ref,
@@ -441,6 +447,9 @@ def _account_position(item: AccountInput, today: date) -> tuple[AccountPosition,
             moved=Money(moved_minor, CURRENCY) if moved_minor is not None else None,
             anchor_basis=latest.basis if latest else "",
             anchor_day=latest.day.isoformat() if latest else "",
+            whole_day=whole[0].isoformat() if whole else "",
+            whole_direction=direction_of(whole[1]) if whole else "",
+            whole=Money(whole[1], CURRENCY) if whole else None,
         ),
         balance_minor,
     )

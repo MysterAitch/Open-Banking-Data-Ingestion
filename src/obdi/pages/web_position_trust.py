@@ -106,10 +106,12 @@ def list_html(
     shown: Callable[[str], AccountShown],
     balances: Mapping[str, str],
     archived: frozenset[str],
+    wholes: Mapping[str, str],
 ) -> str:
     """The counted accounts, worst-off first, each as Today draws it, with the account's balance
-    after its trust sentence where the page is unmasked. An archived account is counted like any
-    other and kept in its own fold."""
+    after its trust sentence where the page is unmasked, and under a main account what it holds
+    with its Spaces (`wholes`). An archived account is counted like any other and kept in its own
+    fold."""
     by_ref = {a.ref: a for a in reading.held}
 
     def rows(accounts: Sequence[AccountOverview]) -> str:
@@ -121,9 +123,11 @@ def list_html(
                 )
                 figure = balances.get(account.ref)
                 if figure:
-                    # The row is Today's, drawn by one implementation; the balance is the one
-                    # thing this page adds to it, as the last child of its link.
+                    # The row is Today's, drawn by one implementation; what this page adds to it
+                    # is its figures, as the last children of its link.
                     fig = f'<span class="pos-fig">{figure}</span>'
+                    if account.ref in wholes:
+                        fig += f'<span class="pos-whole">{wholes[account.ref]}</span>'
                     row = row.replace("</a></li>", f"{fig}</a></li>")
                 out.append(row)
         return "".join(out)

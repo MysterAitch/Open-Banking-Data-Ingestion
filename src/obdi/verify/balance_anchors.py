@@ -316,6 +316,25 @@ class FamilyWalk:
     #: among `readings`: they would interleave with an export's balances and make a
     #: bank balance that agrees between two that differ read as a pair of timing faults.
     bank_readings: tuple[FamilyReading, ...] = ()
+    #: What the family's opening and every counted row come to.
+    by_rows_minor: int = 0
+
+    @property
+    def whole(self) -> tuple[date, int] | None:
+        """The day of the newest whole-account balance, and what the account and its Spaces hold
+        now: that balance and every row since. The parts are not added up, since a Space often
+        has no known balance, and a row lost before that day does not disturb this figure.
+
+        None with no such balance, and where money has since gone to or from a Space whose rows
+        are not held: the leg here would count as money that left the account."""
+        # Of two for one day the later is wanted, and `max` gives the first it meets.
+        stated = [*reversed(self.bank_readings), *reversed(self.readings)]
+        if not stated:
+            return None
+        newest = max(stated, key=lambda r: r.day)
+        if any(day > newest.day for day in self.unheld.days):
+            return None
+        return newest.day, self.by_rows_minor + (newest.difference_minor or 0)
 
     @property
     def opened(self) -> FamilyAnchor | None:
@@ -1077,6 +1096,7 @@ def walk_family(
         anchors.refused_figures,
         evidence=anchors.evidence,
         bank_readings=tuple(bank_readings),
+        by_rows_minor=opening + stored(date.max),
         unheld=unheld_space_legs(every, anchors.evidence.known_categories | held_categories)
         if anchors.evidence
         else UnheldLegs(),

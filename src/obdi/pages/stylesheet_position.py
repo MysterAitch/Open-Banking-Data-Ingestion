@@ -18,6 +18,7 @@ POSITION_STYLES = """
  .pos-unchecked { margin: var(--s1) 0; color: var(--warn); }
  /* An unmasked row's balance sits where Today puts an account's flag, on the name's line. */
  .pos-fig { grid-area: flag; text-align: right; font: 600 var(--text-sm)/130% var(--sans); }
+ .pos-whole { grid-column: 1 / -1; text-align: right; font: var(--text-sm)/130% var(--sans); }
  .pos-left-out { list-style: none; margin: var(--s2) 0; padding: 0; font: var(--text-md)/150% var(--sans); }
  .pos-left-out li { padding: var(--s1) 0; overflow-wrap: anywhere; }
 """

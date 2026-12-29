@@ -1428,7 +1428,19 @@ def render_position(
         archived = frozenset(a.ref for g in view.groups if g.key == "archived" for a in g.accounts)
         body += "<h2>Counted accounts</h2>" + _subtotals(view)
         if reading is not None:
-            body += list_html(reading, today, shown_of, balances, archived)
+            wholes = (
+                {
+                    a.ref: "With its Spaces: "
+                    + _figure(_balance_word(a.whole_direction), a.whole)
+                    + f", from the balance known on {_esc(a.whole_day)} and what has moved since"
+                    for g in view.groups
+                    for a in g.accounts
+                    if a.whole_day
+                }
+                if unmasked
+                else {}
+            )
+            body += list_html(reading, today, shown_of, balances, archived, wholes)
         else:
             body += unread + _plain_list(view)
         body += _checks_fold(view)
