@@ -12,6 +12,8 @@ import html
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 
+from ..ingest import tiers
+from ..ingest.cursor import sweep_interval
 from ..read.scheduler_status import (
     CYCLE_STEPS,
     Scheduler,
@@ -106,6 +108,17 @@ def _step_row(step: Mapping[str, object], state: Scheduler) -> str:
     )
 
 
+def _what_a_cycle_asks() -> str:
+    """How far back each cycle asks, from the settings the pulls themselves read."""
+    return (
+        '<p class="muted">A bank connected through TrueLayer is asked for its last '
+        f"{tiers.frequent().days} days, once a day its last {tiers.daily().days}, and once a "
+        f"week its last {tiers.weekly().days}, to catch a payment that settled or was amended "
+        "late. Starling is asked for what changed since the last pull, and every "
+        f"{sweep_interval().days} days for everything it will give.</p>"
+    )
+
+
 def scheduler_section(
     source: Callable[[], dict[str, object]] | None, now: datetime | None = None
 ) -> str:
@@ -144,4 +157,5 @@ def scheduler_section(
         out.append('<p class="muted">Earlier cycles, newest first:</p><ul class="muted">')
         out.extend(f"<li>{html.escape(line)}</li>" for line in history)
         out.append("</ul>")
+    out.append(_what_a_cycle_asks())
     return "".join(out)

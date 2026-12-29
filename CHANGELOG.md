@@ -26,6 +26,15 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.419] - 2026-12-29
+
+### Added
+
+- **Connections says what a scheduled cycle asks each bank for.** The page showed that a cycle ran
+  and how many answers it had, and nothing said how far back it looked, so whether an old
+  payment's correction could still arrive was not to be learnt from any page. The scheduler's
+  record now ends with it, in the days the pulls are set to.
+
 ## [0.4.418] - 2026-12-29
 
 ### Fixed

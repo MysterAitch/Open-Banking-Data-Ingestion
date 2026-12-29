@@ -792,6 +792,45 @@ class TestThePages:
             assert f"<strong>{name}</strong>" in section
         assert "halifax: asked 4, landed 2, refused 2 (403 sca_exceeded: too many)" in section
 
+    @pytest.mark.parametrize(
+        ("settings", "truelayer", "starling"),
+        [
+            ({}, "its last 3 days, once a day its last 7, and once a week its last 56", "7 days"),
+            (
+                {
+                    "OBDI_TL_FREQUENT_DAYS": "2",
+                    "OBDI_TL_DAILY_DAYS": "10",
+                    "OBDI_TL_WEEKLY_DAYS": "80",
+                    "OBDI_STARLING_SWEEP_DAYS": "14",
+                },
+                "its last 2 days, once a day its last 10, and once a week its last 80",
+                "14 days",
+            ),
+        ],
+    )
+    def test_Section_OfAnyCycle_SaysWhatACycleAsksEachKindOfBankFor(
+        self, db, monkeypatch, settings, truelayer, starling
+    ):
+        for name in (
+            "OBDI_TL_FREQUENT_DAYS",
+            "OBDI_TL_DAILY_DAYS",
+            "OBDI_TL_WEEKLY_DAYS",
+            "OBDI_STARLING_SWEEP_DAYS",
+        ):
+            monkeypatch.delenv(name, raising=False)
+        for name, value in settings.items():
+            monkeypatch.setenv(name, value)
+        clock = Clock()
+        whole_cycle(db, clock)
+
+        section = scheduler_section(self._beat(db), clock.now)
+
+        assert f"A bank connected through TrueLayer is asked for {truelayer}" in section
+        assert (
+            "Starling is asked for what changed since the last pull, and every "
+            f"{starling} for everything it will give"
+        ) in section
+
     def test_Section_WithEarlierCycles_ListsEachInOneLine(self, db):
         clock = Clock()
         whole_cycle(db, clock)

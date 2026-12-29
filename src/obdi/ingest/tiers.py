@@ -71,6 +71,18 @@ def _due(store: Store, source: str, connection_id: str, label: str, interval: ti
     return last is None or datetime.now(UTC) - last >= interval
 
 
+def frequent() -> TierChoice:
+    return TierChoice("frequent", _env_days("OBDI_TL_FREQUENT_DAYS", DEFAULT_FREQUENT_DAYS))
+
+
+def daily() -> TierChoice:
+    return TierChoice("daily", _env_days("OBDI_TL_DAILY_DAYS", DEFAULT_DAILY_DAYS))
+
+
+def weekly() -> TierChoice:
+    return TierChoice("weekly", _env_days("OBDI_TL_WEEKLY_DAYS", DEFAULT_WEEKLY_DAYS))
+
+
 def select(store: Store, source: str, connection_id: str) -> TierChoice:
     """Which window this cycle should ask for.
 
@@ -80,10 +92,10 @@ def select(store: Store, source: str, connection_id: str) -> TierChoice:
     over-fetching once is the safe direction to start from.
     """
     if _due(store, source, connection_id, "weekly", timedelta(days=7)):
-        return TierChoice("weekly", _env_days("OBDI_TL_WEEKLY_DAYS", DEFAULT_WEEKLY_DAYS))
+        return weekly()
     if _due(store, source, connection_id, "daily", timedelta(days=1)):
-        return TierChoice("daily", _env_days("OBDI_TL_DAILY_DAYS", DEFAULT_DAILY_DAYS))
-    return TierChoice("frequent", _env_days("OBDI_TL_FREQUENT_DAYS", DEFAULT_FREQUENT_DAYS))
+        return daily()
+    return frequent()
 
 
 def stamp(store: Store, source: str, connection_id: str, choice: TierChoice) -> None:
