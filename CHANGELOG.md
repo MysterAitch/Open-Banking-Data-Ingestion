@@ -26,6 +26,18 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.421] - 2026-12-29
+
+### Added
+
+- **Categorise offers the bank's own category as an answer.** Every group had to be typed out,
+  though the bank's feed had already filed most of its payments. Where more than half of the
+  payments it filed carry one category, the page says how many and offers it in one press. Nothing
+  is filed until the press: a bank's category is a guess, and can be wrong.
+- **A payment filed as something other than the bank's category says so.** Opening it gives the
+  bank's word, so a slip on either side can be seen. Two names for one thing ("Food", "Groceries")
+  read as different, since nothing says that they are the same.
+
 ## [0.4.420] - 2026-12-29
 
 ### Added

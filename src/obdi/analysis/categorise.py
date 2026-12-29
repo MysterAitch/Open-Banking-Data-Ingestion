@@ -18,6 +18,7 @@ from pathlib import Path
 
 from ..core.models import Transaction
 from ..core.plural import plural
+from ..ingest.bank_category import bank_category, most_common
 from ..ingest.store import Store
 
 
@@ -428,6 +429,10 @@ class WorklistGroup:
     #: once a human identifies it, so the answer is "identify it", not
     #: "do not write a rule".
     repeating: bool = False
+    #: What the bank's own feed files most of them as, and how many (`ingest.bank_category`):
+    #: offered as an answer, never applied as one.
+    bank_says: str = ""
+    bank_count: int = 0
 
 
 @dataclass
@@ -450,6 +455,7 @@ def uncategorised_summary(store: Store, *, limit: int = 20) -> Worklist:
     counts: dict[str, int] = {}
     deferred: dict[str, int] = {}
     seen: dict[str, set[str]] = {}
+    members: dict[str, list[str]] = {}
     examples: dict[str, str] = {}
     worklist = Worklist()
     for transaction in store.all_transactions():
@@ -462,6 +468,7 @@ def uncategorised_summary(store: Store, *, limit: int = 20) -> Worklist:
         if key:
             counts[key] = counts.get(key, 0) + 1
             seen.setdefault(key, set()).add(transaction.description)
+            members.setdefault(key, []).append(transaction.entity_id)
             examples.setdefault(key, transaction.description)
             if held_review.get(transaction.entity_id, ("", ""))[0] == DEFER_VALUE:
                 deferred[key] = deferred.get(key, 0) + 1
@@ -487,6 +494,15 @@ def uncategorised_summary(store: Store, *, limit: int = 20) -> Worklist:
             ),
         )[:limit]
     ]
+    listed = [entity for group in worklist.groups for entity in members[group.label]]
+    words = store.stated_words_for_entities(listed)
+    for group in worklist.groups:
+        group.bank_says, group.bank_count = most_common(
+            next(
+                filter(None, (bank_category(*said) for said in words.get(entity, {}).items())), ""
+            )
+            for entity in members[group.label]
+        )
     return worklist
 
 

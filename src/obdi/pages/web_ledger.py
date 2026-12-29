@@ -418,8 +418,8 @@ def _owed_button(row: Any) -> str:
 def _facts_html(row: Any) -> str:
     """What a row's fold states beyond its own line, as a definition list: the day the bank
     booked it where that is not the day on the line, what the payee charged where that was in
-    another currency, where the other leg of a confirmed transfer is listed, and where an open
-    review flag is decided.
+    another currency, the bank's own category where the row is filed as another, where the other
+    leg of a confirmed transfer is listed, and where an open review flag is decided.
 
     The status, sources, and flags (which include whether Actual is withheld the row) and what
     each source stated are the lines beside it; the day the row counted, its amount, and its
@@ -441,6 +441,8 @@ def _facts_html(row: Any) -> str:
                 f"to 1 {_esc(row.currency)}",
             )
         )
+    if row.bank_category:
+        facts.append(("Category", f"The bank's feed calls it {_esc(row.bank_category)}"))
     if row.transfer == "confirmed" and row.transfer_other_anchor:
         other = AccountShown.named(row.transfer_other_account, row.transfer_other_label)
         address = _url("/ledger", ref=row.transfer_other_account, month=row.transfer_other_month)

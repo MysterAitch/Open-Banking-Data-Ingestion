@@ -53,6 +53,7 @@ from ..core.models import Transaction
 from ..core.namespaces import CASH_LEG_SOURCE, MANUAL_SOURCE, UNITEMISED_SOURCE
 from ..core.page_times import instant_of
 from ..ingest.accounts import AccountRef
+from ..ingest.bank_category import bank_category, same_category
 from ..ingest.family_anchors import OPENED, Families
 from ..ingest.feed_statuses import FeedStatuses
 from ..ingest.foreign_charge import charge_text, foreign_charge, rate_text
@@ -60,7 +61,7 @@ from ..ingest.identity_health import provider_ids_by_row, shared_identity_groups
 from ..ingest.join_basis import JoinCounts, SightingView, join_counts_of_bases, sighting_views
 from ..ingest.round_up_accounts import RoundUpGaps
 from ..ingest.spaces import ArchiveNote
-from ..ingest.store import Store
+from ..ingest.store import SightingDetail, Store
 from ..ingest.typed_transactions import TypedEntry, typed_entries
 from ..verify.agreement import Standing, standing_of
 from ..verify.balance_anchors import (
@@ -355,6 +356,14 @@ class LedgerRow:
     charged_in: Structural[str] = ""
     charged: str = ""
     charged_rate: str = ""
+    #: What the bank's own feed files the payment as, where it is filed here as something else.
+    bank_category: Structural[str] = ""
+
+
+def _bank_differs(filed: str, sightings: Iterable[SightingDetail]) -> str:
+    """The bank's own word for a payment filed as `filed`; "" where it says the same or none."""
+    stated = next(filter(None, (bank_category(s.source, s.words) for s in sightings)), "")
+    return "" if not stated or same_category(filed, stated) else stated
 
 
 def row_anchor(entity_id: str) -> str:
@@ -1280,6 +1289,9 @@ def _ledger_for(
                     charged_in=charge[0] if charge else "",
                     charged=charge_text(*charge) if charge else "",
                     charged_rate=rate_text(t) if charge else "",
+                    bank_category=_bank_differs(category[0], details.get(t.entity_id, ()))
+                    if category
+                    else "",
                 ),
             )
         )

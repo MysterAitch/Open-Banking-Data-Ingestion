@@ -3700,6 +3700,22 @@ def render_index(
     return render_page("Overview", body, wide=True)
 
 
+def _bank_offer(label: str, group: dict[str, object]) -> str:
+    """The bank's own word for most of a group, with its basis and a press that answers with it;
+    "" where it has none. It answers nothing by itself: a bank's category is a guess."""
+    word = html.escape(str(group.get("bank_says") or ""))
+    if not word:
+        return ""
+    return (
+        '<form action="/review-apply" method="post">'
+        f'<input type="hidden" name="label" value="{html.escape(label)}">'
+        f'<input type="hidden" name="value" value="{word}">'
+        f'<span class="muted">The bank\'s feed files {group.get("bank_count", 0)} of '
+        f'{group.get("count", 0)} as {word}.</span> '
+        f'<button type="submit">Answer all as {word}</button></form>'
+    )
+
+
 class ConnectionHandler(
     AccountPages,
     LedgerPages,
@@ -5830,6 +5846,7 @@ class ConnectionHandler(
                 'placeholder="Group: Leaf" autocomplete="off" required>'
                 + '<button type="submit">Answer all</button>'
                 + "</form>"
+                + _bank_offer(label, group)
                 + '<form action="/review-defer" method="post">'
                 + f'<input type="hidden" name="label" value="{html.escape(label)}">'
                 + '<button type="submit">Cannot decide yet</button>'

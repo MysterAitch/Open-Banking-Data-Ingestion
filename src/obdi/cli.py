@@ -2975,6 +2975,8 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                     "reference_coded": group.reference_coded,
                     "repeating": group.repeating,
                     "deferred": group.deferred,
+                    "bank_says": group.bank_says,
+                    "bank_count": group.bank_count,
                 }
                 for group in worklist.groups
             ],
