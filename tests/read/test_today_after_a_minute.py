@@ -64,7 +64,8 @@ def test_Page_OpenedAfterAMinuteWithNothingChanged_ReadsNoRowAgainAndIsQuick(pag
 
 
 def test_Page_OpenedAfterTheStoreChanged_ReadsTheRowsAgain(tmp_path, read):
-    """The control: what is held is dropped by a change, and the count above can count."""
+    """The control: the count above can count. Several readings share this one, so how many is not
+    said; that a finding follows a new row is `test_alert_wiring`'s to say."""
     large = copy_of(cached_large_store(), tmp_path / "copy")
     with serving(large, tmp_path) as pages:
         pages.get("/")
@@ -74,4 +75,4 @@ def test_Page_OpenedAfterTheStoreChanged_ReadsTheRowsAgain(tmp_path, read):
         read.clear()
         pages.get("/")
 
-    assert read["transactions_by_sighting"] == 1
+    assert read["transactions_by_sighting"] > 0
