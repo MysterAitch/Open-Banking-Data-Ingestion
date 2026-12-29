@@ -602,6 +602,7 @@ def _trust_of(
         wanted=wanted.get(account.ref, ()),
         today=today,
         closed=account.closed,
+        why_empty=account.why_empty,
     )
 
 

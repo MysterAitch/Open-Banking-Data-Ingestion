@@ -375,7 +375,9 @@ class TestAnOrdinaryDay:
         assert texts(row(root, "everyday"), "span", "a-trust") == [
             "Locked in to 2026-04-10. Adds up to the known balances to 2026-07-10."
         ]
-        assert texts(row(root, "pot"), "span", "a-trust") == ["Nothing held yet."]
+        assert texts(row(root, "pot"), "span", "a-trust") == [
+            "Nothing held yet. Its bank last answered on 2026-10-05 and gave no transactions."
+        ]
 
     def test_Bars_AnAccountLockedAddingUpAndWaiting_DrawsEachRungOnTheSharedScale(self) -> None:
         bar = row(self.root(), "everyday")

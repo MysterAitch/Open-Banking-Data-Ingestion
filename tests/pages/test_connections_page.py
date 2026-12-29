@@ -180,6 +180,55 @@ class TestWhenEverythingIsConnected:
         assert "halifax-current" in codes
 
 
+class TestWhatThePullsHaveLearnt:
+    """Two accounts of one bank, each refused history before the same day, once read as the same
+    row twice; and a pull's time was printed under the name it is stored by."""
+
+    @staticmethod
+    def learnt(tmp_path, **hooks) -> str:
+        def fact(name: str, value: str) -> dict[str, object]:
+            return {
+                "connection_id": "halifax", "fact": name, "value": value,
+                "observed_at": "2026-10-06T04:00:00+00:00",
+            }
+
+        root = page_of(
+            store_of(tmp_path, FINE),
+            provider_knowledge=lambda: [
+                fact("history_boundary:halifax-current", "2024-10-06"),
+                fact("history_boundary:halifax-saver", "2024-10-06"),
+                fact("history_boundary:truelayer:0123456789abcdef", "2024-10-06"),
+                fact("tier-last-daily", "2026-10-06T04:00:00Z"),
+                fact("tier-last-weekly", "2026-10-04T04:00:00Z"),
+            ],
+            **hooks,
+        )
+        return " | ".join(
+            li.text() for li in elements(root, "li") if "(2026-10-06)" in li.text()
+        )
+
+    def test_Connections_WhenTwoAccountsReachBackToTheSameDay_EachRowNamesItsAccount(
+        self, tmp_path
+    ):
+        said = self.learnt(tmp_path)
+
+        assert "Halifax Current: the bank gives no history before 2024-10-06" in said
+        assert "Halifax Saver: the bank gives no history before 2024-10-06" in said
+
+    def test_Connections_WhenNothingNamesTheAccount_ShowsItsReferenceInFull(self, tmp_path):
+        said = self.learnt(tmp_path)
+
+        # The reference is set as code, and `text` puts a space after it.
+        assert "truelayer:0123456789abcdef : the bank gives no history" in said
+
+    def test_Connections_WhenThePullsAreTimed_SaysWhichPullInWords(self, tmp_path):
+        said = self.learnt(tmp_path)
+
+        assert "last daily pull: 2026-10-06 05:00" in said
+        assert "last weekly pull: 2026-10-04 05:00" in said
+        assert "tier-last" not in said
+
+
 class TestTwoAccountsSharingALabel:
     def test_Connections_AFeedOfTwoAccountsWithTheSameProviderLabel_TellsThemApartByReference(
         self, tmp_path

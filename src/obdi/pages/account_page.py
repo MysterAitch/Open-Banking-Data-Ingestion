@@ -154,6 +154,7 @@ def read_account(config: object, ledger: Ledger, today: date) -> AccountReading:
         wanted=wanted,
         today=today,
         closed=closed_on(ledger.archive),
+        why_empty=own.why_empty if own is not None else "",
     )
     todos: tuple[Todo, ...] = ()
     if overview is not None:

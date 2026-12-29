@@ -115,9 +115,9 @@ Slices 2, 3, and 4 are built (0.4.339 to 0.4.343), with this residue:
   real store: it does not. The days a statement tests are only ever tested where nothing held
   comes earlier, and a statement blind to Spaces states a balance for every day it lists, so there
   is nothing left to ask for. No rule changed.
-- Open, seen while measuring that: where no transfer to a Space is held, nothing shows whether a
-  statement's balance includes the Space (`balance_meaning`, by design), so the account is asked
-  for "a known balance" although it holds a statement. The words could say which is missing.
+- Done in 0.4.415, seen while measuring that: where no transfer to a Space is held, nothing shows
+  whether a statement's balance includes the Space (`balance_meaning`, by design), so the account
+  was asked for "a known balance" although it held a statement. It now says which is missing.
 
 Of the loose ends below:
 
@@ -284,7 +284,9 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
 - A scheduled workflow that fails reaches nobody: clock-travel was red for eighteen weeks.
   From 0.4.401 the release script refuses to release while a scheduled workflow's latest
   completed run is anything but a success (`scripts/scheduled_runs.py`). That is loud only
-  when somebody releases; a quiet month would still hide a red run for a month.
+  when somebody releases; a quiet month would still hide a red run for a month. From 2026-12-29
+  the docker host asks every six hours and alerts the phone (`scheduled_workflows` in
+  homelab-ansible). Its first run on the host passed; an alert from a red run has not been seen.
 - On the build host five scale tests fail for that machine's default font
   (`tests/pages/test_account_page_scale.py`, `test_connections_position_scale.py`).
 - A test server started as a separate process (`tests/cli/test_phone_layout.py`'s corpus)

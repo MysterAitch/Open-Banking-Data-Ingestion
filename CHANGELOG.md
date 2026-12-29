@@ -26,6 +26,20 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.416] - 2026-12-29
+
+### Changed
+
+- **An account that holds nothing says whether its bank has answered for it.** "Nothing held yet."
+  read the same for an account that is empty and for one whose feed has never worked. It is now
+  followed by the day the bank last answered and gave no transactions, or by "No bank feed has
+  answered for it.", on Today and on the account's page. During a rebuild it is left off, because
+  what is held is not yet all back.
+- **"What the pulls have learnt" names its accounts and its pulls.** Each account whose bank had
+  refused earlier history was shown by the first eight characters of its reference, so two of them
+  read as one row twice; and a pull's time was printed as "tier-last-daily". The row now gives the
+  account's name and "the bank gives no history before", and the times say which pull they are of.
+
 ## [0.4.415] - 2026-12-29
 
 ### Changed

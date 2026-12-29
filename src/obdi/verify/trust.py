@@ -155,6 +155,7 @@ def trust_of(
     wanted: Sequence[tuple[date, date]] = (),
     today: date,
     closed: date | None = None,
+    why_empty: str = "",
 ) -> Trust:
     """The trust of one account.
 
@@ -164,10 +165,12 @@ def trust_of(
     day an archived account closed, where known. A balance stated after the close (a document
     issued later still printing the account's balance) is one the account adds up to, and the
     sentence says so beside the close rather than naming a day after it as if the account ran on.
+    `why_empty` is a sentence said only where nothing is held (`AccountOverview.why_empty`).
     """
     marks = [Mark(MarkKind.FILE_WANTED, start, end) for start, end in sorted(wanted)]
     if first is None or newest is None:
-        return Trust((), tuple(marks), "Nothing held yet.", "Nothing held yet.", True)
+        said = f"Nothing held yet. {why_empty}".strip()
+        return Trust((), tuple(marks), said, said, True)
     own = standing.standing.own if standing is not None else None
     through = own.through if own is not None else None
     adds_from = None

@@ -3238,8 +3238,16 @@ def _stamp_z(result: dict[str, object]) -> str:
     return html.escape(instant_of(result.get("finished_at", "")))
 
 
+#: The times `ingest/tiers.py` keeps, in words.
+_PULL_TIERS = {
+    "tier-last-daily": "last daily pull",
+    "tier-last-weekly": "last weekly pull",
+}
+
+
 def _knowledge_rows(
     provider_knowledge: Callable[[], list[dict[str, object]]] | None,
+    names: AccountsShown,
 ) -> str:
     """What the pulls have learnt, per connection - shown where decisions
     get made. Fact keys are translated for reading; unknown keys pass
@@ -3270,9 +3278,11 @@ def _knowledge_rows(
         elif fact == "sca_window_minutes":
             text = f"deep-history window after authentication: {value} min"
         elif fact.startswith("history_boundary:"):
-            ref = fact.split(":", 1)[1]
-            short = f"{ref.removeprefix('truelayer:')[:8]}..."
-            text = f"history boundary ({html.escape(short)}): {value}"
+            # In full where nothing names the account: cut short, two of them read the same.
+            shown = names.of(fact.split(":", 1)[1])
+            text = f"{shown.as_name()}: the bank gives no history before {value}"
+        elif fact in _PULL_TIERS:
+            text = f"{_PULL_TIERS[fact]}: {html.escape(instant_of(row.get('value', '')))}"
         else:
             text = f"{html.escape(fact)}: {value}"
         lines.append(

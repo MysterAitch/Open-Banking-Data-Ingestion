@@ -396,6 +396,20 @@ class AccountOverview:
     #: (`trust_bar.own_life`), whatever earlier days a statement's printed period covers.
     opened: date | None = None
 
+    @property
+    def why_empty(self) -> str:
+        """For an account that holds no transactions, whether its bank has ever answered for it:
+        an empty account and a feed that brings nothing look the same without it. "" during a
+        rebuild, when what is held is not yet all back."""
+        if self.rows or self.state == REBUILDING:
+            return ""
+        if self.last_asked is None:
+            return "No bank feed has answered for it."
+        return (
+            f"Its bank last answered on {self.last_asked.date().isoformat()} "
+            "and gave no transactions."
+        )
+
 
 @dataclass(frozen=True)
 class Overview:
