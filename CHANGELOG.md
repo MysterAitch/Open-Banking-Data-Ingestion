@@ -26,6 +26,16 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.427] - 2026-12-29
+
+### Added
+
+- **Recurring says what named a series where that was not the printed description.** A series
+  found by the bank's name, by a source's own identifier, or by an account number read as if its
+  name came from what is printed, which is the weakest of the four.
+- **This month says how a payment is taken to be a commitment's.** It said "Paid" and the day
+  without the rule: the account, the payee, and, where there is no rhythm to go by, the amount.
+
 ## [0.4.426] - 2026-12-29
 
 ### Changed

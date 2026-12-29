@@ -157,6 +157,20 @@ class TestARecurringSeriesBuiltOnInferredRows:
 
         assert not any("inferred" in kind for kind in kinds)
 
+    def test_WhenOneSeriesIsByTheBanksIdAndOneByWhatIsPrinted_OnlyTheFirstSaysWhatNamedIt(
+        self, served_weekly
+    ):
+        # The even weeks carry Marlow's uid and the odd weeks only a printed description: two
+        # fortnightly series of four payments each.
+        kinds = kinds_on_recurring(served_weekly)
+        page = httpx.get(f"{served_weekly}/recurring", timeout=60).text
+
+        said = [kind for kind in kinds if "named by" in kind]
+        assert len(kinds) == 2, kinds
+        assert len(said) == 1, kinds
+        assert "named by the source's own identifier for the other party" in said[0]
+        assert "A line says what named it where that was not the printed description." in page
+
     def test_WhenTheRuleApplies_TheEightPaymentsAreOneSeriesAndFourAreSaidToBeInferred(
         self, served_weekly
     ):

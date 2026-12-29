@@ -42,6 +42,7 @@ from ..analysis.commitments import (
     series_refs,
     tally_of,
 )
+from ..analysis.entities import LINK_SENTENCES
 from ..analysis.recurring import (
     CADENCES,
     DATED_POSTED,
@@ -62,6 +63,7 @@ from ..ingest.commitment_records import (
     Dismissal,
     Window,
 )
+from ..ingest.entity_records import DESCRIPTION
 from ..ingest.foreign_charge import charge_text
 from ..read.account_names import AccountShown, AccountsShown
 from ..read.ledger import Money
@@ -436,6 +438,10 @@ def _row(line: _Line, names: AccountsShown, today: date, *, unmasked: bool) -> s
             f", {plural(series.count, 'payment')}, {series.inferred:,} of them inferred "
             "from the description"
         )
+    if any(k != DESCRIPTION for k in series.named_by):
+        # NF-TRACE-01. Said only where it is not the printed description alone, which is what
+        # the fold on names tells the reader to take an unmarked line as.
+        kind += ", named " + " and ".join(_esc(LINK_SENTENCES[k]) for k in series.named_by)
     if series.dated_on == DATED_POSTED:
         # Said only where it is not what the reader would assume: a rhythm that is the bank's
         # posting day because that is the one date the source states.
@@ -607,7 +613,8 @@ def render_recurring(
         + _kept_fold(findings.commitments, names, unmasked=unmasked)
         + names_method_html(
             "The payments are seen, that they recur is inferred, and what you confirm is declared "
-            "and kept. Each is under its usual account. How names are made"
+            "and kept. Each is under its usual account. How names are made",
+            note="A line says what named it where that was not the printed description.",
         )
     )
     return render_page(page_name(ROUTE), body, body_class="recur-page")

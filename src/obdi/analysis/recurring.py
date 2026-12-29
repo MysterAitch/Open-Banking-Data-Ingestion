@@ -72,7 +72,15 @@ from ..core.models import Transaction, TransactionStatus
 from ..ingest.commitment_records import Commitment, Dismissal
 from ..ingest.foreign_charge import foreign_charge
 from ..ingest.stated_words import words_in
-from .entities import HELD_PREFIX, LEARNED_RULE, Alias, display_names, entity_of, name_rows
+from .entities import (
+    HELD_PREFIX,
+    LEARNED_RULE,
+    LINK_SENTENCES,
+    Alias,
+    display_names,
+    entity_of,
+    name_rows,
+)
 from .payment_methods import METHODS
 
 #: Fewest occurrences that make a series. Two is a coincidence of a payee and a gap.
@@ -247,6 +255,10 @@ class Series:
     #: How many of the `count` payments were named by an inference from their description
     #: (`entities.LEARNED_RULE`), counted apart so the series never looks better evidenced.
     inferred: int = 0
+    #: The kinds of evidence that named the payments (`entities.LINK_SENTENCES`' keys), strongest
+    #: first; the inferred ones are counted in `inferred` and not named here. Empty for a transfer
+    #: found by its legs.
+    named_by: tuple[str, ...] = ()
     #: For a stopped series, the payments to the same payee after its last occurrence that are in
     #: no series found, and the newest one's day. A subscription moved from monthly to yearly has
     #: stopped as a monthly one and is not cancelled, and until a third yearly payment nothing
@@ -492,9 +504,9 @@ class _Leg:
     other: str
     #: The name `name_rows` gave the row, or `TRANSFER_NAME` and the other account for a transfer.
     name: str = ""
-    #: Whether the row was named by an inference (`entities.LEARNED_RULE`) and not by anything its
-    #: source states: a series resting on such rows says so.
-    inferred: bool = False
+    #: The kind of evidence that named the row (`entities.Named.kind`); empty for a transfer. A
+    #: series resting on rows named by an inference (`entities.LEARNED_RULE`) says so.
+    named_by: str = ""
 
 
 #: How long before a slot the statement for its cycle may be dated: a card statement closes some
@@ -698,7 +710,8 @@ def _series_of(
         drift_percent=drift,
         steady=steady,
         count=len(legs),
-        inferred=sum(leg.inferred for leg in legs),
+        inferred=sum(leg.named_by == LEARNED_RULE for leg in legs),
+        named_by=tuple(k for k in LINK_SENTENCES if any(leg.named_by == k for leg in legs)),
         kind=kind,
         basis=basis,
         periods=len(legs) + fit.missed,        explained=explained_inside + explained_after,
@@ -883,7 +896,7 @@ def find_recurring(
         # payee, and a transfer to an account declared external (`held_counterparts`) has no
         # opposite leg to pair with at all.
         groups[payee].append(
-            _Leg(row, held_of.get(payee, ""), shape, inferred=item.kind == LEARNED_RULE)
+            _Leg(row, held_of.get(payee, ""), shape, named_by=item.kind)
         )
 
     found: list[Series] = []

@@ -318,16 +318,18 @@ def _counterparty_sentence() -> str:
     )
 
 
-def names_method_html(lead: str = "How names are made and compared") -> str:
+def names_method_html(lead: str = "How names are made and compared", *, note: str = "") -> str:
     """The fold that says how a name is made from a printed description and how two are
     compared, from the constants the code runs on: the steps, the payment-method phrases, and
     the codes ignored at the end. Holds no value, so the masked page shows it too. `lead` is its
-    summary, which is the page's short account of what a name is, so the fold adds no line."""
+    summary, which is the page's short account of what a name is, so the fold adds no line, and
+    `note` opens the fold with what the page's own lines say about their names."""
     methods = ", ".join(f"“{phrase}”" for m in METHODS for phrase in m.printed)
     ignored = ", ".join(f"“{word}”" for word in sorted(IGNORED_TRAILING))
     return (
         f'<details class="ent-fold ent-method"><summary class="muted">{_esc(lead)}</summary>'
-        '<p class="ent-why">A name is made from the description a bank prints, by these steps '
+        + (f'<p class="ent-why">{_esc(note)}</p>' if note else "")
+        + '<p class="ent-why">A name is made from the description a bank prints, by these steps '
         f"in order:</p>{_steps_list([sentence for sentence, _step in SHAPE_STEPS])}"
         f'<p class="ent-why">{_esc(_counterparty_sentence())}</p>'
         f'<p class="ent-why">{_esc(COMPARISON_SENTENCE)}</p>'

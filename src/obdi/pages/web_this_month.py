@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, Any
 
 from ..analysis.flows import MISSING, label_sentence, missing_sentence
 from ..analysis.goals import AHEAD as GOAL_AHEAD
-from ..analysis.this_month import ENDED, IN, NOT_TAKEN, OVERDUE, PAID, ThisMonth
+from ..analysis.this_month import ENDED, IN, NOT_TAKEN, OVERDUE, PAID, PAID_BY, ThisMonth
 from ..core.errors import DataError
 from ..core.logs import say
 from ..core.masking import Disclosed
@@ -394,6 +394,7 @@ _NOTE = (
     "day. It is overdue only when the day and its tolerance have passed, the account&#39;s "
     "transactions reach past them, and nothing was seen: an account whose transactions stop "
     "earlier says so instead.</li>"
+    f'<li>{_esc(PAID_BY)} <a href="/recurring">Recurring</a> says how a name is made.</li>'
     f"<li>{_esc(BASIS_NOTE)} Here, what falls due and how much are declared, whether it was paid "
     "is seen, and a next income is inferred where none is declared.</li>"
     "<li>A commitment with no usual day cannot be placed, so it is not on the calendar; "

@@ -344,6 +344,14 @@ class TestFundedOrNot:
         assert "No income is declared; the next, inferred from past ones, is 2026-09-25." in page
         assert "Short by £30.00 before 2026-09-25." in page
 
+    def test_Page_SaysHowAPaymentIsTakenToBeACommitments(self, world):
+        base, _ = world
+
+        page = masked(base)
+
+        assert "it left the account the commitment is paid from" in page
+        assert "the amount must also be within 3% of the one declared" in page
+
     def test_Page_SaysWhichOfItsFactsAreDeclaredSeenAndInferred(self, world):
         base, _ = world
 

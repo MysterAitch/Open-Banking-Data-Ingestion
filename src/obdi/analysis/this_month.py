@@ -54,7 +54,16 @@ from .commitments import match_series, payments_of
 from .flows import MISSING, NOTHING, FlowReading, LegInstance, SpaceNeed, amount_meets
 from .free_position import CURRENCY, AccountFigures, FreeFigures, OwedLine, due_days
 from .goals import GoalsView
-from .recurring import PULLED, Mover, Series
+from .recurring import CHANGE_PERCENT, PULLED, Mover, Series
+
+#: How a payment is taken to be a commitment's, as the page says it (NF-TRACE-01): the rule of
+#: `commitments.match_series` and `payments_of`, and of `_state` where there is no series.
+PAID_BY = (
+    "A payment is taken as a commitment's when it left the account the commitment is paid from "
+    "(or reached the one an income is paid into) and its payee is the entity, or has the name, "
+    "that you confirmed. Where those payments do not come round at the rhythm declared, the "
+    f"amount must also be within {CHANGE_PERCENT:g}% of the one declared."
+)
 
 PAID = "paid"
 DUE = "due"
