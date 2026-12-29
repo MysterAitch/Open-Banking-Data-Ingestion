@@ -201,6 +201,8 @@ JUSTIFIED = {
     # constructs a state the application prevents, which is the state under test:
     # rewinding a migration marker so the upgrade runs again, corrupting a copy so
     # verification has something to catch, vanishing one side of a pair.
+    ("test_split_pages.py", "obdi_meta"): "stamps a store with the version before the splits "
+    "table, for the reason given of test_sighting_observed_date.py above",
     ("test_statement_sections.py", "obdi_meta"): "stamps a store with the version "
     "BEFORE the statement_sections table existed, which nothing but an older release "
     "can do - the application stamps the current version, so only a rewound marker "

@@ -268,8 +268,9 @@ LEDGER_SECONDS = 8.0
 # Measured 132: it was 130 before the account page asked whether any commitment leg touches the
 # account (`Store.account_has_legs`, one select) and what is owed back on its rows
 # (`Store.receivables`, one select). Measured 133 once it said what the bank calls the account: the
-# answer is held (`cli.provider_words_memo`), and its key is the one statement.
-CARD_STATEMENTS = 133
+# answer is held (`cli.provider_words_memo`), and its key is the one statement. Measured 134 once it
+# said what a payment was split into (`Store.splits`, one select).
+CARD_STATEMENTS = 134
 CARD_SECONDS = 4.0
 TODAY_STATEMENTS = 60
 TODAY_SECONDS = 4.0

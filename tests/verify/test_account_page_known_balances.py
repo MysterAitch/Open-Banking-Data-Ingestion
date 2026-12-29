@@ -297,10 +297,13 @@ class TestThePageDoesNotGrowWithTheBalances:
         whichever is wider: this account's newest transactions are years old, so it lists the
         newest 50 where the month it opened on listed about thirty, and the window's control
         (some 29 buttons and two small forms) is on the page. The bound is again a tenth above.
+
+        Measured 96,007 bytes once each payment's link said "Owed or split" (450 of them; the rest
+        of the rise came a fact at a time between the two measurements). Again a tenth above.
         """
         page = re.sub(r"<style>.*?</style>", "", get(base, BULK), flags=re.S)
 
-        assert len(page.encode()) < 96_000, len(page.encode())
+        assert len(page.encode()) < 106_000, len(page.encode())
 
     def test_ProtectionDropDown_OffersOnlyTheNewestDatesUntilTheFullListIsAsked(self, base):
         default = get(base, BULK)
