@@ -11,7 +11,7 @@ import shutil
 import sqlite3
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from functools import partial
@@ -76,7 +76,13 @@ class Pages:
 
 
 @contextmanager
-def serving(large: LargeStore, workdir: Path, *, warmed: bool = True) -> Iterator[Pages]:
+def serving(
+    large: LargeStore,
+    workdir: Path,
+    *,
+    warmed: bool = True,
+    clock: Callable[[], float] = lambda: 0.0,
+) -> Iterator[Pages]:
     """Serve `large` (never written to) with its account map placed in `workdir`.
 
     `warmed` runs the start-up warm-up first, as the server does, so the first page is measured
@@ -105,8 +111,9 @@ def serving(large: LargeStore, workdir: Path, *, warmed: bool = True) -> Iterato
         # The Overview is the one thing a page holds by a clock (`OVERVIEW_CACHE_SECONDS`). On a
         # busy machine that minute can end between two loads, and the later one is then charged
         # for assembling it again: a card's page read 302 statements and not 132 on 2026-12-25.
-        # The clock stands still here, so a later load is always a held one.
-        patch.setattr(cli, "OverviewCache", partial(cli.OverviewCache, clock=lambda: 0.0))
+        # The clock stands still here unless a test passes its own `clock`, so a later load is
+        # always a held one. What the minute's end costs is `test_today_after_a_minute`'s to say.
+        patch.setattr(cli, "OverviewCache", partial(cli.OverviewCache, clock=clock))
         config = cli.build_web_config(large.path)
         assert config is not None
         if warmed and config.warm is not None:

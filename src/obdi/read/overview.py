@@ -547,8 +547,11 @@ def _uncovered_span_items(
 
 def _identity_items(store: Store) -> list[AttentionItem]:
     from ..ingest.identity_health import identity_health
+    from ..verify.standing_data import held_reading
 
-    return identity_items_from(identity_health(store))
+    return identity_items_from(
+        held_reading(store, "identity health", lambda: identity_health(store))
+    )
 
 
 def identity_items_from(health: IdentityHealth) -> list[AttentionItem]:
@@ -845,11 +848,16 @@ def standing_items_from(
 def _balance_items(store: Store, label_of: Callable[[str], str]) -> list[AttentionItem]:
     """Per account, counts only: the report object also holds real balances."""
     from ..verify.balance_reconciliation import balance_reconciliation
+    from ..verify.standing_data import held_reading
+
+    def counts() -> list[tuple[str, int, int]]:
+        return [
+            (account.account_id, len(account.continuity_breaks), len(account.day_mismatches))
+            for account in balance_reconciliation(store).accounts
+        ]
 
     items = []
-    for account in balance_reconciliation(store).accounts:
-        breaks = len(account.continuity_breaks)
-        mismatches = len(account.day_mismatches)
+    for ref, breaks, mismatches in held_reading(store, "balance breaks", counts):
         if not (breaks or mismatches):
             continue
         parts = []
@@ -866,10 +874,10 @@ def _balance_items(store: Store, label_of: Callable[[str], str]) -> list[Attenti
             AttentionItem(
                 kind="balance",
                 severity=NOW,
-                message=f"{label_of(account.account_id)}: " + " and ".join(parts) + ".",
+                message=f"{label_of(ref)}: " + " and ".join(parts) + ".",
                 remedy=_KINDS["balance"][1],
                 href="/balance-reconciliation",
-                accounts=(account.account_id,),
+                accounts=(ref,),
             )
         )
     return items

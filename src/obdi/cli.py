@@ -158,6 +158,7 @@ from .verify.review_settlement import settle_review_flags
 from .verify.standing_data import (
     AccountStanding,
     KeyedMemo,
+    held_reading,
     movement_key,
     standing_key,
     standings_for,
@@ -939,7 +940,7 @@ def _canonical_for_ref(account_map: AccountMap, ref: str) -> str:
 
 def _silent_feed_findings(
     store: Store,
-    held: Sequence[Transaction],
+    held: Sequence[SourceCoverage],
     watched: set[str],
     now: datetime,
 ) -> list[Finding]:
@@ -973,7 +974,7 @@ def _silent_feed_findings(
     return [
         silent_feed_finding(feed)
         for feed in silent_feeds(
-            coverage(held), landed, watched=watched, now=now, account_for_ref=translate
+            held, landed, watched=watched, now=now, account_for_ref=translate
         )
         if feed.account_id not in closed
     ]
@@ -1002,11 +1003,18 @@ def _push_refusal_findings(db_path: Path, store: Store) -> list[Finding]:
                 "no bindings to push through"
             )
         ]
-    try:
-        build_push_envelope(store, Path(map_path))
-    except DuplicateImportedIdError as refusal:
-        return [push_refused_finding(refusal.public)]
-    return []
+
+    def refused() -> str | None:
+        try:
+            build_push_envelope(store, Path(map_path))
+        except DuplicateImportedIdError as refusal:
+            return refusal.public
+        return None
+
+    # Two rows that share an identity are a fact of the rows and of the accounts they are bound
+    # to; the envelope's other contents (labels, categories) cannot cause this refusal.
+    said = held_reading(store, "push refusal", refused, account_map_stamp())
+    return [] if said is None else [push_refused_finding(said)]
 
 
 def _stale_apply_findings(db_path: Path, now: datetime) -> list[Finding]:
@@ -1070,7 +1078,7 @@ def collect_alert_findings(db_path: Path, *, now: datetime | None = None) -> lis
     # `process` is given `DERIVED_FINDING_PREFIXES` as deferred, so nothing skipped reads as
     # cleared.
     hold = hold_for(db_path, now)
-    held: list[Transaction] = []
+    held: list[SourceCoverage] = []
     silent: list[Finding] = []
     refused: list[Finding] = []
     shared: list[Finding] = []
@@ -1080,14 +1088,18 @@ def collect_alert_findings(db_path: Path, *, now: datetime | None = None) -> lis
         rebuilds = store.recent_rebuild_runs(limit=1)
         watched = _scheduled_sources()
         if hold is None:
-            held = store.transactions_by_sighting()
+            held = held_reading(
+                store, "coverage", lambda: coverage(store.transactions_by_sighting())
+            )
             silent = _guarded(
                 "silent-feeds", lambda: _silent_feed_findings(store, held, watched, now)
             )
             refused = _guarded("push-build", lambda: _push_refusal_findings(db_path, store))
             shared = _guarded(
                 "shared-identity",
-                lambda: shared_identity_findings(identity_health(store).shared),
+                lambda: shared_identity_findings(
+                    held_reading(store, "identity health", lambda: identity_health(store)).shared
+                ),
             )
             protections = _guarded("protections", lambda: _protection_findings(store))
     # First, because an empty derived layer makes every finding below it
@@ -1102,7 +1114,7 @@ def collect_alert_findings(db_path: Path, *, now: datetime | None = None) -> lis
     if watched and hold is None:
         findings += [
             Finding(f"stale-feed:{stale.account_id}:{stale.source}", stale.describe())
-            for stale in stale_feeds(coverage(held), watched=watched)
+            for stale in stale_feeds(held, watched=watched)
         ]
     findings += silent
     findings += refusal_trends(attempts)

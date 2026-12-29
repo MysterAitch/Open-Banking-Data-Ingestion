@@ -200,10 +200,48 @@ _CHECKS_LOCK = threading.Lock()
 _CHECKS: dict[str, tuple[tuple[int, int, int], dict[str, dict[str, StatementChecks]]]] = {}
 
 
+def _identity(store: Store) -> tuple[int, int, int]:
+    """What says the store at this path still holds what it held: its epoch, and the file's own
+    identity beside it, since another copy of the store put at the same path has its own
+    modification time. RESIDUE: a copy that keeps the original's time and size (`copy2`) and
+    reached the same epoch by a different write is not told apart, which needs a restore without a
+    restart of the process."""
+    epoch = store.standing_epoch()
+    try:
+        seen = store.path.stat()
+    except OSError:
+        return (epoch, 0, 0)
+    return (epoch, seen.st_mtime_ns, seen.st_size)
+
+
+_READINGS_LOCK = threading.Lock()
+_READINGS: dict[tuple[str, str], tuple[object, object]] = {}
+
+
+def held_reading(store: Store, name: str, read: Callable[[], T], *also: object) -> T:
+    """`read()`, held under `name` while the store is unchanged and `also` is equal.
+
+    For a reading of the rows that is wanted beside something judged by the clock: the clock's
+    part is asked for each time and the rows' part is not. `read` must depend on nothing but the
+    tables that move the standing epoch (`store.EPOCH_TABLES`) and `also`, and what it gives is
+    shared, so nobody may change it. An error is not held.
+    """
+    where, key = (str(store.path), name), (_identity(store), also)
+    with _READINGS_LOCK:
+        held = _READINGS.get(where)
+    if held is not None and held[0] == key:
+        return cast(T, held[1])
+    found = read()
+    # Never from inside a transaction, for the reason `_checks_of_store` gives.
+    if not _writing(store):
+        with _READINGS_LOCK:
+            _READINGS[where] = (key, found)
+    return found
+
+
 def _checks_of_store(store: Store, families: Families) -> dict[str, StatementChecks]:
     from .statement_listing_measure import statement_checks_all
 
-    epoch = store.standing_epoch()
     spaces = repr(
         (
             sorted(families.parents.items()),
@@ -211,15 +249,7 @@ def _checks_of_store(store: Store, families: Families) -> dict[str, StatementChe
         )
     )
     where = str(store.path)
-    # The file's own identity beside the epoch: another copy of the store put at the same path
-    # has its own modification time. RESIDUE: a copy that keeps the original's time and size
-    # (`copy2`) and reached the same epoch by a different write is not told apart, which needs a
-    # restore without a restart of the process.
-    try:
-        seen = store.path.stat()
-        identity = (epoch, seen.st_mtime_ns, seen.st_size)
-    except OSError:
-        identity = (epoch, 0, 0)
+    identity = _identity(store)
     with _CHECKS_LOCK:
         held = _CHECKS.get(where)
         if held is not None and held[0] == identity and spaces in held[1]:

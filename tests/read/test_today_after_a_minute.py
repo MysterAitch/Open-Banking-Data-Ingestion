@@ -1,0 +1,77 @@
+"""Today opened after a minute's rest costs no more than one opened at once.
+
+THE FAULT AS MET. Today and Position took five seconds on the owner's store whenever nobody had
+opened either for a minute, which is most of the times anybody opens them. What they share is put
+together again after a minute (`overview.OVERVIEW_CACHE_SECONDS`), because some of it is judged by
+the clock, and every transaction in the store was read again with it though none had changed.
+
+The other speed tests hold that minute still (`large_store_pages.serving`), so none of them could
+see this. Here it passes.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from datetime import date
+
+import pytest
+
+from large_store_corpus import MAIN, cached_large_store
+from large_store_pages import copy_of, serving
+from obdi.ingest.pipeline import reconcile_batch
+from obdi.ingest.store import Store
+from test_ledger import txn
+
+#: Measured below 0.3 s on the build host, where it was 1.3-1.6 s.
+SECONDS = 1.0
+AGED = 61.0
+
+#: The readings of every row that neither page may make again while no row has changed.
+WHOLE_STORE = ("transactions_by_sighting", "all_transactions")
+
+
+@pytest.fixture
+def read(monkeypatch) -> Counter[str]:
+    """How many times each whole-store reading was made."""
+    made: Counter[str] = Counter()
+
+    def counted(name):
+        real = getattr(Store, name)
+
+        def reading(self, *args, **kwargs):
+            made[name] += 1
+            return real(self, *args, **kwargs)
+
+        return reading
+
+    for name in WHOLE_STORE:
+        monkeypatch.setattr(Store, name, counted(name))
+    return made
+
+
+@pytest.mark.parametrize("page", ["/", "/position"])
+def test_Page_OpenedAfterAMinuteWithNothingChanged_ReadsNoRowAgainAndIsQuick(page, tmp_path, read):
+    now = [0.0]
+    with serving(cached_large_store(), tmp_path, clock=lambda: now[0]) as pages:
+        first = pages.get(page)
+        read.clear()
+        now[0] += AGED
+        later = pages.get(page)
+
+    assert (first.status, later.status) == (200, 200)
+    assert read == Counter()
+    assert later.seconds < SECONDS, later.seconds
+
+
+def test_Page_OpenedAfterTheStoreChanged_ReadsTheRowsAgain(tmp_path, read):
+    """The control: what is held is dropped by a change, and the count above can count."""
+    large = copy_of(cached_large_store(), tmp_path / "copy")
+    with serving(large, tmp_path) as pages:
+        pages.get("/")
+        with Store(large.path) as store:
+            late = txn(MAIN, "starling", "late-3", date(2026, 9, 29), -777, "LATE ARRIVAL")
+            reconcile_batch(store, [late], digest="late")
+        read.clear()
+        pages.get("/")
+
+    assert read["transactions_by_sighting"] == 1

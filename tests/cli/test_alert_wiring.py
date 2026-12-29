@@ -140,6 +140,35 @@ class TestASilentSingleSourceFeedReachesTheAlert:
             findings, "silent-feed:truelayer:card-3:truelayer"
         )
 
+    def test_Alert_WhenOnlyTimeHasPassed_NamesAFeedThatHasSinceGoneSilent(
+        self, tmp_path, monkeypatch, land_transaction
+    ):
+        """What is read from the rows is held while no row changes; the clock is not."""
+        _schedule_truelayer(tmp_path, monkeypatch)
+        with Store(_db(tmp_path)) as store:
+            _three_cards(store, land_transaction)
+        healthy = "silent-feed:truelayer:card-1:truelayer"
+
+        before = collect_alert_findings(_db(tmp_path), now=NOW)
+        after = collect_alert_findings(_db(tmp_path), now=NOW + timedelta(days=5))
+
+        assert healthy not in _keys(before, SILENT)
+        assert healthy in _keys(after, SILENT)
+
+    def test_Alert_WhenARowArrivesBetweenTwoLooks_IsReadFromTheNewRows(
+        self, tmp_path, monkeypatch, land_transaction
+    ):
+        _schedule_truelayer(tmp_path, monkeypatch)
+        with Store(_db(tmp_path)) as store:
+            _three_cards(store, land_transaction)
+        before = collect_alert_findings(_db(tmp_path), now=NOW)
+        with Store(_db(tmp_path)) as store:
+            _row(store, land_transaction, "truelayer:card-4", tag="card-4")
+        after = collect_alert_findings(_db(tmp_path), now=NOW)
+
+        added = set(_keys(after, SILENT)) - set(_keys(before, SILENT))
+        assert added == {"silent-feed:truelayer:card-4:truelayer"}
+
     def test_Alert_WhenTheLastGoodAskIsBuriedUnderThousandsOfNewerAsks_StillReadsItsRealDate(
         self, tmp_path, monkeypatch, land_transaction
     ):

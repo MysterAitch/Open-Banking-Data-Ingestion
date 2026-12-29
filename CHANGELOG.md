@@ -26,6 +26,16 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.421] - 2026-12-29
+
+### Fixed
+
+- **Today and Position are quick after a minute's rest, not only within one.** What the two share
+  is put together again each minute, because part of it is judged by the clock, and every
+  transaction held was read again with it: five seconds, for whoever opened a page next. What is
+  read from the transactions is now held until one changes. What the clock judges, such as a feed
+  that has gone silent, is still judged each time.
+
 ## [0.4.420] - 2026-12-29
 
 ### Added
