@@ -134,6 +134,8 @@ def gap_lines(gap: FetchGap) -> tuple[str, str, str]:
             f"Export {span}.",
             "Another source holds transactions in these months and the export holds none.",
         )
+    if gap.spaces_unclear:
+        return (span, f"State the balance on a day from {span}.", gap.why)
     if kind is GapKind.NO_BALANCE:
         return (
             span,

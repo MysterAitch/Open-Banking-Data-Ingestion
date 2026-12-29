@@ -17,7 +17,8 @@ SECTION_STYLES = r"""
  .hub-row { padding: var(--s3) 0; border-bottom: var(--rule-weight) solid var(--rule-2); }
  .hub-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
              gap: var(--s1) var(--s3); }
- .hub-head .hub-name { font: 600 var(--text-lg)/var(--leading-tight) var(--serif); }
+ .hub-head .hub-name { font: 600 var(--text-lg)/var(--leading-tight) var(--serif);
+                       min-width: 0; overflow-wrap: anywhere; }
  /* A row that needs a person carries a rail in the colour of what it says; a row in order is
     left calm, so the eye is taken to the rows that are not. */
  .hub-row-bad { padding-left: var(--s3); border-left: var(--rail) solid var(--bad); }

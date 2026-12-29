@@ -185,6 +185,9 @@ class AccountStanding:
     newest_row: date | None = None
     #: The statements held, which say when the next is due (`statement_span.next_statement`).
     statements: tuple[StatementPeriod, ...] = ()
+    #: Balances are held and none is used, because nothing shows whether they include the
+    #: account's Spaces (`balance_meaning`).
+    spaces_unclear: bool = False
 
 
 #: The statement checks of the whole store, held for as long as nothing they read has changed:
@@ -287,6 +290,7 @@ def standings_for(
             record is not None and not check_span(store, record).intact,
             max((r.value_date for r in rows if not r.status.is_history), default=None),
             tuple(statements.get(ref, ())),
+            bool(opening.meanings) and not any(m.adopted for m in opening.meanings),
         )
     return found
 

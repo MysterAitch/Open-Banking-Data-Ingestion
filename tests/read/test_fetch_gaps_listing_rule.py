@@ -21,14 +21,17 @@ from fetch_gaps_world import (
 )
 from landing import import_file
 from obdi.ingest.accounts import AccountRecord, AccountRef
-from obdi.ingest.family_anchors import families_of
+from obdi.ingest.family_anchors import Families, families_of
 from obdi.ingest.store import Store
 from obdi.ingest.synthetic_pdf import build_pdf
 from obdi.read.fetch_gaps import GapKind, fetch_report, gather_evidence
+from obdi.read.fetch_reasons import gap_lines
+from obdi.read.todo import gap_todos
 from obdi.verify.standing_data import standings_for
 from test_family_anchors import STATEMENT, feed_rows, import_statement
 from test_space_attribution import MAIN, MAP
 from test_space_attribution import Household as FamilyHousehold
+from test_statement_listing_measure import starling_statement
 
 D = date
 TODAY = D(2026, 10, 5)
@@ -175,6 +178,41 @@ def _asked_of_the_main_account(tmp_path: Path, *, feed_of_main: bool) -> list:
             gather_evidence(store, space_parents=families.parents), standings, TODAY
         )
     return [(g.kind, g.first_day, g.last_day) for g in report.gaps if g.account == MAIN]
+
+
+def _balance_wanted(tmp_path: Path, families: Families | None):
+    """The one thing wanted for a main account whose statement adds up, whose declared Space has
+    never had a transfer, read with or without knowing of the Space."""
+    db = tmp_path / "store.sqlite3"
+    with Store(db) as store:
+        for ref in ("main", "main-space"):
+            _declare(store, ref)
+        starling_statement(
+            store, tmp_path, "main", D(2026, 8, 1), D(2026, 8, 31), 50000,
+            [(D(2026, 8, 5), "Listed Zeppelin", 1500), (D(2026, 8, 20), "Second Zeppelin", 2500)],
+        )
+        standings = standings_for(store, ["main"], families=families, movement=None)
+        report = fetch_report(gather_evidence(store), standings, TODAY)
+    return [g for g in report.gaps if g.account == "main"]
+
+
+def test_AccountWithAnUnusedSpace_WhenAStatementIsHeld_IsNotToldToUploadOne(tmp_path):
+    """Nothing held shows whether the statement's balance includes the Space, so the balance is
+    used for nothing (`balance_meaning`). Another statement would be no clearer, and "no known
+    balance is held" is not how it looks to somebody who uploaded one."""
+    (gap,) = _balance_wanted(tmp_path, Families({"main-space": "main"}, {}, {}))
+    (todo,) = gap_todos(gap)
+    said = " ".join([gap.why, *gap_lines(gap), todo.why])
+
+    assert gap.kind is GapKind.NO_BALANCE
+    assert "do not show whether their balances include this account's Spaces" in todo.why
+    assert "without its Spaces" in todo.why
+    assert "upload" not in said.casefold() and "Fetch a statement" not in said
+    assert "No known balance" not in said
+
+
+def test_AccountWithNoSpace_WhenTheSameStatementIsHeld_IsAskedForNothing(tmp_path):
+    assert _balance_wanted(tmp_path, None) == []
 
 
 def test_AccountWithSpaces_WhenItsStatementListsEveryTransactionHeld_IsAskedForNothing(tmp_path):

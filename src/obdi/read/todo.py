@@ -244,7 +244,9 @@ def gap_todos(gap: FetchGap) -> list[Todo]:
                 kind="confirm-balance",
                 title=f"Confirm the balance for {gap.last_day.isoformat()}",
                 account=gap.account,
-                why=(
+                why=gap.why
+                if gap.spaces_unclear
+                else (
                     "Nothing yet checks these transactions: read the balance from the bank and "
                     "state it, or upload a statement."
                 ),

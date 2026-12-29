@@ -102,6 +102,14 @@ class Basis(StrEnum):
     INFERRED = "inferred"
 
 
+#: Said where `FetchGap.spaces_unclear`.
+SPACES_UNCLEAR = (
+    "The files held do not show whether their balances include this account's Spaces, so nothing "
+    "yet checks these transactions. Read this account's own balance, without its Spaces, from the "
+    "bank and state it."
+)
+
+
 @dataclass(frozen=True)
 class FetchGap:
     """One thing to fetch, for one account, covering the days `first_day` to `last_day`."""
@@ -143,6 +151,9 @@ class FetchGap:
     reminder: str = ""
     #: For a `PARTY_UNSTATED` want, how many transactions in it the description alone names.
     described_rows: int = 0
+    #: For `NO_BALANCE`, that balances are held and nothing shows whether they include the
+    #: account's Spaces, so another statement would settle nothing and a stated balance would.
+    spaces_unclear: bool = False
 
 
 @dataclass(frozen=True)
@@ -433,6 +444,7 @@ def _outlook(
             automatic_only = not (evidence.sources.get(ref, frozenset()) & FILE_SOURCES) and not (
                 statements
             )
+            unclear = standing is not None and standing.spaces_unclear and not automatic_only
             found.append(
                 FetchGap(
                     ref,
@@ -441,12 +453,15 @@ def _outlook(
                     newest_row,
                     Basis.STATED,
                     source,
-                    "No known balance is held, so nothing tests these transactions. A statement, "
-                    "or a balance you state, would let them be tested."
+                    SPACES_UNCLEAR
+                    if unclear
+                    else "No known balance is held, so nothing tests these transactions. A "
+                    "statement, or a balance you state, would let them be tested."
                     if not automatic_only
                     else "Only the bank's feed and the aggregator feed this account and no "
                     "known balance is held, so nothing tests its transactions. A statement, or a "
                     "balance you state, would let them be tested.",
+                    spaces_unclear=unclear,
                 )
             )
         elif own.known_from is not None and not own.listing_tested:

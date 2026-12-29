@@ -50,6 +50,7 @@ from obdi.pages.web_empty import empty_section, plan_from_audit
 from obdi.pages.web_sections import render_actual
 from test_period_reconciliation import World as PeriodWorld
 from test_period_reconciliation import build_world as build_period_world
+from wider_face import rule_for
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -361,6 +362,25 @@ def test_Page_At320PixelsWithTextEnlargedToTwoHundredPercent_DoesNotScrollSidewa
         page.goto(f"{corpus_base}{route}", wait_until="load")
         page.add_style_tag(content="html { font-size: 200%; }")
         page.evaluate("() => document.querySelectorAll('details').forEach(d => d.open = true)")
+        _assert_fits(_measure(page))
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("route", ["/checks", "/ledger?ref=synthetic-current"])
+def test_Page_InAWideTypefaceAt320PixelsWithTextEnlarged_DoesNotScrollSideways(
+    browser: object, corpus_base: str, route: str
+) -> None:
+    """A phone's typeface can be wider than this machine's. Verdana is, and so is what Linux gives
+    in its place; in it one long word on Checks made the page 333 px wide, and the date in the
+    account's verdict 325 px."""
+    page = browser.new_page(  # type: ignore[attr-defined]
+        viewport={"width": REFLOW_WIDTH, "height": PHONE_HEIGHT}
+    )
+    try:
+        page.add_init_script(rule_for("Verdana, 'DejaVu Sans'"))
+        page.goto(f"{corpus_base}{route}", wait_until="load")
+        page.add_style_tag(content="html { font-size: 200%; }")
         _assert_fits(_measure(page))
     finally:
         page.close()

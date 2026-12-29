@@ -7,6 +7,9 @@ it; the ruling then lives where the thing itself is described.
 
 | Date | Chosen | Passed over, and why | To change it |
 |------|--------|----------------------|--------------|
+| 2026-12-29 | Where nothing shows whether a statement's balance includes the Spaces, the account asks for its own balance to be stated | Assuming one reading: a wrong guess would mark the account as adding up, or as broken, on no evidence | `SPACES_UNCLEAR` in `src/obdi/read/fetch_gaps.py` for the words; `src/obdi/verify/balance_meaning.py` for the rule |
+| 2026-12-29 | Identity health still says "row" | Rewording it with the other six reports: there "row" means a stored transaction in some sentences and a line of an export in others, so each needs reading | `ROWS_STILL_SAID_ON` in the page-words test lists it |
+| 2026-12-29 | The check on GitHub's scheduled workflows (homelab-ansible, `roles/scheduled_workflows`) alerts when GitHub gives no answer, as well as when a run failed | Staying quiet without an answer: silence is how eighteen failed weeks were missed | The role's script; three tries are made before it counts as no answer |
 | 2026-12-28 | An account fed by statements alone is asked for its next one after the same 45 days as every other account | Asking as soon as a closing day passes: a bank can take days to issue one, and Today would ask before it exists | `STALE_AGREEMENT_DAYS` in `src/obdi/read/overview.py`, which moves every account together |
 | 2026-12-28 | An account with fewer than three statements, or a quarterly one, is never said to be due | Guessing a rhythm from two closings, which could be a coincidence | `cadence_of` in `src/obdi/verify/statement_span.py` |
 | 2026-12-28 | 0.4.413 keeps its tag though it has no image, and 0.4.414 carries its changes | Moving the tag: a published tag that changes meaning is worse than a gap | Nothing to change; recorded so the gap is not a puzzle |

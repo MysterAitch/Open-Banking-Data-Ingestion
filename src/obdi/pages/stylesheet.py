@@ -181,6 +181,11 @@ SHARED_STYLES = """
     three lines in a narrow table cell. Only the date or figure itself is
     wrapped in this, never a sentence. */
  .nowrap { white-space: nowrap; word-break: normal; }
+ /* In a sentence it stays whole wherever it fits a line, and breaks at a hyphen or a space only
+    when it alone is wider than the line: set never to break, a date in the account page's
+    verdict and a step's time each made a 320px page with text at 200% scroll sideways. Not in
+    a table, where a cell would shrink to the shortest piece and break every date. */
+ :is(p, li) .nowrap { display: inline-block; max-width: 100%; white-space: normal; }
  .warn { color: var(--warn); font-weight: 600; }
  .bad, .alarm { color: var(--bad); font-weight: 600; }
  /* A good result is said quietly: ordinary size and weight, a small --ok tick, no coloured
