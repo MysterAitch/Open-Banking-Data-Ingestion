@@ -107,16 +107,68 @@ function parseEmptyAccounts(raw) {
   return { ...raw };
 }
 
+const KINDS = new Set(['push', 'audit', 'prune', 'empty', 'marker', 'align', 'categories']);
+
+/** The envelope version a request to send categories carries. */
+export const CATEGORIES_VERSION = 4;
+
+/** Actual account id -> what obdi says its rows were for. A row that is malformed is refused with
+ * the request: one dropped here would read as a row obdi names no category for, and be cleared. */
+function parseCategories(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('categories must map an account to a list of rows');
+  }
+  for (const [account, rows] of Object.entries(raw)) {
+    const sound =
+      Array.isArray(rows) &&
+      rows.every(
+        (row) =>
+          row &&
+          typeof row.imported_id === 'string' &&
+          row.imported_id &&
+          (typeof row.category === 'string') !== Array.isArray(row.parts),
+      );
+    if (!sound) throw new Error(`categories for ${account} hold a row that cannot be read`);
+  }
+  return raw;
+}
+
+/** How many rows may change, or null for a request that only counts. */
+function parseCeiling(raw) {
+  if (raw === null || raw === undefined) return null;
+  if (!Number.isInteger(raw) || raw < 0) {
+    throw new Error(`confirmed must be a count or absent, not ${JSON.stringify(raw)}`);
+  }
+  return raw;
+}
+
 export function parseEnvelope(payload) {
   const declared =
     payload && typeof payload === 'object' && !Array.isArray(payload)
       ? payload.version
       : undefined;
-  if (declared !== undefined && declared !== 2 && declared !== 3) {
+  if (declared !== undefined && ![2, 3, CATEGORIES_VERSION].includes(declared)) {
     throw new Error(
       `unsupported envelope version ${JSON.stringify(declared)} ` +
-        '(this applier reads 2 and 3) - applier and store are out of step',
+        `(this applier reads 2, 3, and ${CATEGORIES_VERSION}) - applier and store are out of step`,
     );
+  }
+  if (declared !== undefined && payload.kind !== undefined && !KINDS.has(payload.kind)) {
+    throw new Error(
+      `unknown request kind ${JSON.stringify(payload.kind)} - applier and store are out of step`,
+    );
+  }
+  // A version of its own, because an applier from before unknown kinds were refused reads one as
+  // a push: it refuses the version instead.
+  if ((declared === CATEGORIES_VERSION) !== (payload?.kind === 'categories')) {
+    throw new Error(`categories are sent under envelope version ${CATEGORIES_VERSION} alone`);
+  }
+  if (declared === CATEGORIES_VERSION) {
+    return {
+      kind: 'categories',
+      categories: parseCategories(payload.categories),
+      confirmed: parseCeiling(payload.confirmed),
+    };
   }
   if (declared === 2 || declared === 3) {
     const provision = Array.isArray(payload.provision) ? payload.provision : [];

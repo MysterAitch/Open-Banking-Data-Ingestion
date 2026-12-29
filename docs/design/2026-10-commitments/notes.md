@@ -237,7 +237,7 @@ The split is declared state on the transaction and never alters the source row. 
 marks a split and its fold lists the parts. The projection to Actual sends a split transaction.
 A split whose parts do not sum to the amount is refused where it is made.
 
-## Sending categories to Actual: measured, designed, not built
+## Sending categories to Actual: measured, designed, and the first slice built (0.4.428)
 
 MEASURED on the pinned library (26.10.0), one temporary offline budget, 2026-12-29:
 
@@ -277,8 +277,13 @@ DESIGNED, in two slices:
    name changes when the price does, so the category must be found by something other than its
    name, which needs a binding kept as an account's is.
 
-The request takes a NEW envelope version. The applier reads a kind it does not know as a push, so
-an older one handed this request under version 3 would import instead of refusing it.
+The request takes a NEW envelope version. An applier before 0.4.428 reads a kind it does not know
+as a push, so one handed this request under version 3 would import instead of refusing it.
+
+Slice 1 AS BUILT differs in two ways. The count is a request of its own and not part of the audit,
+so an audit stays a question about rows and balances. And a row carrying a category the owner set
+by hand in Actual takes obdi's, counted beforehand as such; only where obdi has no category is
+theirs left. `applier/categories.request.json` is one request both languages are tested on.
 
 Rejected: adding the category to the push's rows (above); sending the bank's own category where
 the owner has none, since a bank's category is evidence and would arrive looking like a decision.

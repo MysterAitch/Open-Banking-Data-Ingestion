@@ -23,7 +23,7 @@ conversation.
 |---|---|---|
 | NF-SCOPE-01 | One owner, one household, one instance on one host on a private network. Several instances may run side by side (live, a restore target, a scratch copy) and must be told apart: a non-production instance carries a banner on every page; an unidentified one says so; the live one shows nothing, deliberately. | DONE - `tests/pages/test_instance_identity.py` |
 | NF-SCOPE-02 | Writes are rare and small (a trickle after the back-fill); the tolerance between an event at a bank and its appearance in obdi is days. Design follows from that. The owner, 2026-10-06. | DONE (a rule of design) |
-| NF-SCOPE-03 | obdi is the master record; a downstream tool is a disposable read-only view. The owner, 2026-10-02: no hand work lives in Actual. | PARTIAL - rows pushed; categories, commitments, and targets not yet projected |
+| NF-SCOPE-03 | obdi is the master record; a downstream tool is a disposable read-only view. The owner, 2026-10-02: no hand work lives in Actual. | PARTIAL - rows pushed, and categories and splits sent when asked (FR-RECUR-08); commitments and targets not yet projected |
 
 ## Speed (SPEED)
 

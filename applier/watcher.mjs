@@ -28,6 +28,7 @@ import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 
 import { auditAccounts, pruneAccounts } from './audit.mjs';
+import { sendCategories } from './categories.mjs';
 import { leaseHeld, releaseLease, takeLease } from './lease.mjs';
 import { byQueuedStamp, mergeBindings, parseEnvelope } from './envelope.mjs';
 import { emptyBudget } from './empty.mjs';
@@ -78,14 +79,16 @@ export function failedResult(name, error) {
 // the marker kind writes it alone, an audit only reads it (an audit changes
 // nothing, and the page says so), a prune neither reads nor writes it, an
 // empty deletes it with every other account (the next push writes it again),
-// and an align writes it only when every one of its steps ran.
+// an align writes it only when every one of its steps ran, and a categories
+// request only when it changed some rows and every one read back.
 //
 // Which kinds then refresh the server's snapshot (lib.mjs, refreshSnapshot,
 // says why) is decided here too, always as a job's last step: a push and the
 // marker kind, a prune that removed something and stopped nowhere, an empty
-// that completed. Never an audit, and never a job that threw, since a throw
-// leaves before the refresh is reached. A refresh that fails is a field of the
-// result, not a failure of the job.
+// that completed, a categories request that wrote the marker. Never an audit,
+// and never a job that threw, since a throw leaves before the refresh is
+// reached. A refresh that fails is a field of the result, not a failure of the
+// job.
 export async function processRequest(
   name,
   onProgress = () => {},
@@ -109,7 +112,33 @@ export async function processRequest(
     empty_accounts,
     history,
     scope,
+    categories,
   } = parseEnvelope(payload);
+
+  if (kind === 'categories') {
+    const { outcome, marker, snapshot } = await run(async (client, session) => {
+      const sent = await sendCategories(client, categories, {
+        confirmed,
+        onProgress: ({ done, total }) => onProgress({ phase: 'categorising', done, total }),
+      });
+      if (!sent.counts.changed || sent.counts.failed) return { outcome: sent };
+      return {
+        outcome: sent,
+        marker: await writeMarker(client, now()),
+        snapshot: await refresh(session),
+      };
+    });
+    return {
+      ok: true,
+      kind: 'categories',
+      request: name,
+      finished_at: now().toISOString(),
+      only_counted: confirmed === null,
+      ...outcome,
+      ...(marker ? { marker } : {}),
+      ...(snapshot ? { snapshot } : {}),
+    };
+  }
 
   if (kind === 'empty') {
     const { outcome, snapshot } = await run(async (client, session) => {

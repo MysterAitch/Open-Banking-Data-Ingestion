@@ -392,6 +392,7 @@ def render_actual(
     empty_actual: Callable[..., str] | None = None,
     marker_actual: Callable[[], str] | None = None,
     align_actual: Callable[..., str] | None = None,
+    categories_actual: Callable[[int | None], str] | None = None,
     actual_configured: Callable[[], bool] | None = None,
     now: datetime | None = None,
 ) -> bytes:
@@ -415,6 +416,7 @@ def render_actual(
         empty_available=empty_actual is not None,
         marker_available=marker_actual is not None,
         align_available=align_actual is not None,
+        categories_available=categories_actual is not None,
         configured=configured,
         now=now,
     )
@@ -622,6 +624,7 @@ class SectionPages:
             empty_actual=config.empty_actual,
             marker_actual=config.marker_actual,
             align_actual=config.align_actual,
+            categories_actual=config.categories_actual,
             actual_configured=config.actual_configured,
             actual_heartbeat=timer.wrap("actual_heartbeat", config.actual_heartbeat),
             rebuild_status=timer.wrap("rebuild_status", config.rebuild_status),

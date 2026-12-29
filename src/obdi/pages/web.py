@@ -122,7 +122,7 @@ from ..verify.review_flags import FlagQueue, Outcome
 from ..verify.standing_data import AccountStanding
 from ..verify.statement_listing_measure import StatementListingReport
 from ..verify.statement_sections import section_token
-from . import values_sitting
+from . import values_sitting, web_actual_categories
 from .bind_form import bind_form
 from .callback import render_page
 from .navigation import answering, current_route, page_name
@@ -780,6 +780,9 @@ class WebConfig:
     #: called with `scope` and `confirmed` as `web_prune.align_plan` judged them from the
     #: newest audit. Raises ValueError, with a sentence the page shows, when it refuses to queue.
     align_actual: Callable[..., str] | None = None
+    #: Queue a count of the categories Actual would take from obdi (called with None), or the
+    #: sending of them, called with the most transactions that may change.
+    categories_actual: Callable[[int | None], str] | None = None
     #: Empty the whole Actual budget, called with the Actual account id -> rows
     #: the person was shown. Raises ValueError, with a sentence the page shows,
     #: when it refuses to queue (a rebuild in flight, another job in the queue).
@@ -1965,6 +1968,8 @@ def _progress_sentence(raw: object) -> str:
     done, total = f"{progress['done']:,}", f"{progress['total']:,}"
     if progress["phase"] == "removing":
         return f"removed {done} of {total} transactions so far, in the account being worked on"
+    if progress["phase"] == "categorising":
+        return f"set the category of {done} of {total} transactions so far"
     return f"worked through {done} of {total} transfer pairs so far"
 
 
@@ -3083,6 +3088,7 @@ _RESULT_ROWS: dict[str, Callable[[dict[str, object]], str]] = {
     "empty": empty_result_row,
     "marker": marker_result_row,
     "align": _align_result_row,
+    "categories": web_actual_categories.categories_result_row,
 }
 
 
@@ -3199,6 +3205,7 @@ def _actual_rows(
     align_available: bool = False,
     configured: bool = True,
     now: datetime | None = None,
+    categories_available: bool = False,
 ) -> str:
     """The Actual page's body; `web_actual.actual_rows` builds it."""
     from .web_actual import actual_rows
@@ -3216,6 +3223,7 @@ def _actual_rows(
         align_available,
         configured,
         now,
+        categories_available,
     )
 
 
@@ -6820,6 +6828,9 @@ class ConnectionHandler(
         if route == "/align-actual":
             self._align_actual(self._read_form())
             return
+        if route == web_actual_categories.ROUTE:
+            self._categories_actual(self._read_form())
+            return
         if route == "/empty-actual":
             self._empty_actual(self._read_form())
             return
@@ -7597,6 +7608,58 @@ class ConnectionHandler(
             "<p>Read-only: the applier reads each bound account back "
             "from Actual and reports differences on the Actual sync "
             "page - nothing is changed on either side.</p>",
+        )
+
+    def _categories_actual(self, form: dict[str, list[str]]) -> None:
+        hook = self.bound_config.categories_actual
+        if hook is None:
+            self._respond(
+                404, error_page("Not available", "<p>Not wired.</p>", BACK_TO_ACTUAL)
+            )
+            return
+        ceiling: int | None = None
+        if form.get(web_actual_categories.STEP) == [web_actual_categories.SEND]:
+            # The number is read from the newest count as it is now, never from the form.
+            results: list[dict[str, object]] = []
+            status_hook = self.bound_config.actual_status
+            if status_hook is not None:
+                with contextlib.suppress(Exception):
+                    results = status_hook()
+            ceiling = web_actual_categories.confirmable(results)
+            if form.get("confirm") != ["yes"] or not ceiling:
+                self._respond(
+                    400,
+                    error_page(
+                        "Nothing was queued",
+                        "<p>Count what would change first, then tick the box beside that "
+                        "count.</p>",
+                        BACK_TO_ACTUAL,
+                    ),
+                )
+                return
+        elif form.get(web_actual_categories.STEP) != [web_actual_categories.COUNT]:
+            self._respond(
+                400,
+                error_page(
+                    "Nothing was queued", "<p>The press was not understood.</p>", BACK_TO_ACTUAL
+                ),
+            )
+            return
+        try:
+            summary = hook(ceiling)
+        except Exception as exc:
+            self._respond(
+                500,
+                error_page(
+                    "Could not queue", f"<p>{html.escape(str(exc))}</p>", BACK_TO_ACTUAL
+                ),
+            )
+            return
+        print(f"actual categories queued via page: {summary}", file=sys.stderr)
+        self._queue_answer(
+            summary,
+            "Count queued" if ceiling is None else "Categories queued",
+            "<p>The result appears on the Actual sync page.</p>",
         )
 
     def _marker_actual(self) -> None:

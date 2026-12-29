@@ -41,6 +41,7 @@ _KINDS = (
     ("push", "push", "pushes"),
     ("align", "alignment", "alignments"),
     ("marker", "sync marker", "sync markers"),
+    ("categories", "count or sending of categories", "counts or sendings of categories"),
     ("prune", "removal of orphaned imports", "removals of orphaned imports"),
     ("empty", "emptying of an account", "emptyings of accounts"),
 )

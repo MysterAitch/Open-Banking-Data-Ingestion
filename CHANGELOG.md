@@ -26,6 +26,22 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.428] - 2026-12-29
+
+### Added
+
+- Categories and split payments can be sent to Actual. Until now what a payment was for lived only
+  in obdi, so a budget in Actual had to be categorised again by hand. The Actual page has a press
+  that counts what would change and changes nothing, and then a second that changes no more than
+  that number. It says how many would lose a category set in Actual by hand, and what it leaves
+  alone and why. No amount, date, or balance changes, and the scheduled push never sends any: it
+  runs with nobody watching and promises that what is already in Actual wins.
+
+### Fixed
+
+- The applier refuses a request of a kind it does not know. It used to carry one out as a push, so
+  an older applier beside a newer obdi would have done something nobody asked for.
+
 ## [0.4.427] - 2026-12-29
 
 ### Added

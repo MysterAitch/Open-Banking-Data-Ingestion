@@ -1,0 +1,22 @@
+{
+  "version": 4,
+  "kind": "categories",
+  "categories": {
+    "act-main": [
+      {
+        "imported_id": "e15adf4ea190131b223eaeb7fbbf592c387f2ee478f5b52aecee2bf5956f80ce:0",
+        "category": "Food"
+      }
+    ],
+    "act-pot": [
+      {
+        "imported_id": "420573a6c6634efafe5e909b62d212ab8e77f451c60c08a7ff95e559852b8fe8:0",
+        "parts": [
+          { "amount": -119900, "category": "House", "note": "paint" },
+          { "amount": -100, "category": "Gifts", "note": "" }
+        ]
+      }
+    ]
+  },
+  "confirmed": 2
+}

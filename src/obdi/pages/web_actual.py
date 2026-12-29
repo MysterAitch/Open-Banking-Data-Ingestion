@@ -40,6 +40,7 @@ from ..export.actual_verdict import (
 from ..export.orphan_plan import counts_from_audit
 from ..read.account_names import AccountShown
 from . import web
+from .web_actual_categories import categories_section
 from .web_empty import empty_section
 from .web_marker import (
     DIFFERS,
@@ -64,6 +65,7 @@ _KIND_LABELS = {
     "align": "Bring into line",
     "prune": "Removal of orphaned imports",
     "empty": "Empty",
+    "categories": "Categories",
 }
 
 #: How each state of a step is drawn: the chip's class, and the word the chip carries.
@@ -637,6 +639,7 @@ def actual_rows(
     align_available: bool = False,
     configured: bool = True,
     now: datetime | None = None,
+    categories_available: bool = False,
 ) -> str:
     """The budget sync, visible and pressable.
 
@@ -693,6 +696,7 @@ def actual_rows(
     return (
         f'<div class="actual-layout"><div class="actual-main">{main}</div>'
         f'<div class="actual-side">{_results_column(results)}</div></div>'
+        + (categories_section(results) if categories_available and configured else "")
         + _how_it_works()
         + _danger_zone(prune_html, empty_html)
     )

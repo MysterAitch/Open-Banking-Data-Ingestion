@@ -124,6 +124,7 @@ SECTION_OF_ROUTE: dict[str, str] = {
     "/marker-actual": "connections",
     "/prune-actual": "connections",
     "/align-actual": "connections",
+    "/categories-actual": "connections",
     "/empty-actual": "connections",
     # Bring in: every way data enters from a file.
     "/bring-in": "bring-in",

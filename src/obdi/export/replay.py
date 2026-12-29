@@ -29,12 +29,13 @@ categorisation - which is what makes replaying safe to do casually.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date
 
 from ..core.models import Transaction, TransactionStatus
 from ..core.namespaces import CASH_LEG_SOURCE, UNITEMISED_SOURCE
+from ..ingest.split_records import Split
 from ..read.actual_sendable import ReplayError, unsendable_reason, withheld_reason
 
 
@@ -280,6 +281,40 @@ def build_payload(
     for transaction, actual_account in _sendable(transactions, bindings):
         payload[actual_account].append(to_actual_transaction(transaction, cleared=cleared))
     return dict(payload)
+
+
+def build_category_rows(
+    transactions: list[Transaction],
+    bindings: list[ActualAccountBinding],
+    categories: Mapping[str, str],
+    splits: Mapping[str, Split],
+) -> dict[str, list[dict[str, object]]]:
+    """What each row in Actual was for, by Actual account: `categories` by the row's entity id,
+    and a split's parts in place of the category its row had, as every page reads it.
+
+    Every bound account is listed, one with nothing categorised as an empty list: the applier
+    clears what obdi once sent and no longer says, and can only do that in an account it is told
+    about. A split is sent as it was declared even where the payment has since changed amount;
+    the applier refuses parts that do not add up, and counts them.
+    """
+    found: dict[str, list[dict[str, object]]] = {b.actual_account_id: [] for b in bindings}
+    for transaction, actual_account in _sendable(transactions, bindings):
+        named: dict[str, object] = {
+            "imported_id": f"{transaction.content_key}:{transaction.occurrence}"
+        }
+        split = splits.get(transaction.entity_id)
+        if split is not None:
+            sign = -1 if transaction.amount_minor < 0 else 1
+            named["parts"] = [
+                {"amount": sign * p.amount_minor, "category": p.category, "note": p.note}
+                for p in split.parts
+            ]
+        elif categories.get(transaction.entity_id, "").strip():
+            named["category"] = categories[transaction.entity_id]
+        else:
+            continue
+        found[actual_account].append(named)
+    return found
 
 
 def build_transfer_pairs(

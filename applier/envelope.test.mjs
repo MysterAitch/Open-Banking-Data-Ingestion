@@ -69,7 +69,7 @@ test('version 2 and the legacy flat shape still parse, with no transfers', () =>
 });
 
 test('an unknown declared version is refused, never read as a map of accounts', () => {
-  for (const version of [1, 4, 99, '3', null]) {
+  for (const version of [1, 5, 99, '3', null]) {
     assert.throws(
       () => parseEnvelope({ version, provision: [], accounts: {} }),
       /unsupported envelope version/,
@@ -92,11 +92,38 @@ test('minted bindings merge with pending ones, newest winning per canonical', ()
   ]);
 });
 
-test('an audit envelope is recognised; unknown kinds stay pushes', () => {
+test('an audit envelope is recognised; an unknown kind is refused, never read as a push', () => {
   assert.equal(parseEnvelope({ version: 2, kind: 'audit', accounts: {} }).kind, 'audit');
   assert.equal(parseEnvelope({ version: 2, accounts: {} }).kind, 'push');
-  assert.equal(parseEnvelope({ version: 2, kind: 'surprise', accounts: {} }).kind, 'push');
+  assert.throws(
+    () => parseEnvelope({ version: 2, kind: 'surprise', accounts: {} }),
+    /unknown request kind "surprise"/,
+  );
   assert.equal(parseEnvelope({ 'act-1': [] }).kind, 'push');
+});
+
+test('categories are read under their own version alone', () => {
+  const categories = { 'act-1': [{ imported_id: 'k:0', category: 'Food' }] };
+  const kind = 'categories';
+  assert.deepEqual(parseEnvelope({ version: 4, kind, categories }), {
+    kind,
+    categories,
+    confirmed: null,
+  });
+  assert.equal(parseEnvelope({ version: 4, kind, categories, confirmed: 7 }).confirmed, 7);
+  assert.throws(() => parseEnvelope({ version: 3, kind, categories }), /version 4 alone/);
+  assert.throws(() => parseEnvelope({ version: 4, accounts: {} }), /version 4 alone/);
+});
+
+test('a categories request that cannot be read whole is refused, never read in part', () => {
+  const read = (rows, confirmed) => () =>
+    parseEnvelope({ version: 4, kind: 'categories', categories: rows, confirmed });
+  assert.throws(read(undefined), /must map an account/);
+  assert.throws(read({ a: 'x' }), /cannot be read/);
+  assert.throws(read({ a: [{ category: 'Food' }] }), /cannot be read/);
+  assert.throws(read({ a: [{ imported_id: 'k:0' }] }), /cannot be read/);
+  assert.throws(read({ a: [] }, '5'), /must be a count/);
+  assert.throws(read({ a: [] }, -1), /must be a count/);
 });
 
 test('the queue drains in the order things were pressed, not the alphabet', async () => {
@@ -294,7 +321,7 @@ test('the history list is read on an audit, drops what is not an id, and is abse
 });
 
 test('the empty counts are read only on an empty, so a stray key cannot widen another kind', () => {
-  for (const kind of ['push', 'audit', 'prune', 'anything-else']) {
+  for (const kind of ['push', 'audit', 'prune', 'marker']) {
     const parsed = parseEnvelope({ version: 3, kind, accounts: {}, empty_accounts: { 'act-1': 5 } });
     assert.equal('empty_accounts' in parsed, false, kind);
     assert.notEqual(parsed.kind, 'empty', kind);

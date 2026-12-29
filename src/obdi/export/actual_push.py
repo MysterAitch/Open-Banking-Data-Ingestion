@@ -32,6 +32,7 @@ from ..verify.clearing import cleared_entity_ids
 from .replay import (
     ActualAccountBinding,
     OpeningBalance,
+    build_category_rows,
     build_opening_entries,
     build_payload,
     build_transfer_pairs,
@@ -385,7 +386,7 @@ def applier_heartbeat(actual_dir: Path) -> str:
 
 
 #: The phases the applier reports, and nothing else is believed.
-PROGRESS_PHASES = ("removing", "linking", "emptying")
+PROGRESS_PHASES = ("removing", "linking", "emptying", "categorising")
 
 
 def valid_progress(raw: object) -> dict[str, object]:
@@ -667,6 +668,26 @@ def build_align_envelope(
         "history": audit["history"],
         "confirmed": dict(confirmed),
         "scope": dict(scope),
+    }
+
+
+#: The version a request to send categories carries (applier/envelope.mjs says why it has its own).
+CATEGORIES_VERSION = 4
+
+
+def build_categories_envelope(
+    store: Store, bindings: list[ActualAccountBinding], *, confirmed: int | None
+) -> dict[str, object]:
+    """What obdi says each payment was for, for the applier to count (`confirmed` None) or to
+    set, where no more than `confirmed` rows would change (applier/categories.mjs)."""
+    categories = {ref: value for ref, (value, _by) in store.annotations("category").items()}
+    return {
+        "version": CATEGORIES_VERSION,
+        "kind": "categories",
+        "categories": build_category_rows(
+            store.all_transactions(), bindings, categories, store.splits()
+        ),
+        "confirmed": confirmed,
     }
 
 

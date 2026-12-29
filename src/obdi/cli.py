@@ -1530,6 +1530,33 @@ def queue_actual_marker(db_path: Path) -> str:
     return f"queued {queued.name}: the sync marker will be renamed to the time it is written"
 
 
+def queue_actual_categories(db_path: Path, confirmed: int | None) -> str:
+    """Ask the applier what categories Actual would take from obdi (`confirmed` None), or to set
+    them where no more than `confirmed` transactions would change. Only ever from a press."""
+    from .export.actual_push import build_categories_envelope, queue_push, waiting_of_kind
+
+    if not actual_configured():
+        return NothingQueued(ACTUAL_NOT_CONFIGURED)
+    held_up = _held_up(db_path)
+    if held_up is not None:
+        return held_up
+    bindings = _actual_bindings()
+    if not bindings:
+        return NothingQueued("Nothing queued: no account is linked to Actual yet - push first.")
+    with Store(db_path) as store:
+        envelope = build_categories_envelope(store, bindings, confirmed=confirmed)
+    actual_dir = _actual_dir(db_path)
+    waiting = waiting_of_kind(envelope, actual_dir, "categories")
+    if waiting.identical is not None:
+        return NothingQueued(
+            f"Nothing queued: the same request ({waiting.identical}) is already waiting."
+        )
+    queued = queue_push(envelope, actual_dir, prefix="categories")
+    if confirmed is None:
+        return f"queued {queued.name}: Actual is read and nothing in it changes"
+    return f"queued {queued.name}: up to {plural(confirmed, 'transaction')} in Actual may change"
+
+
 def queue_actual_audit(db_path: Path) -> str:
     """Ask the applier to read Actual back and report differences.
 
@@ -2826,6 +2853,9 @@ def build_web_config(db_path: Path) -> WebConfig | None:
 
     def align_actual_hook(scope: Mapping[str, str], confirmed: Mapping[str, int]) -> str:
         return queue_actual_align(db_path, scope, confirmed)
+
+    def categories_actual_hook(confirmed: int | None) -> str:
+        return queue_actual_categories(db_path, confirmed)
 
     def empty_actual_hook(shown: Mapping[str, int]) -> str:
         return queue_actual_empty(db_path, shown)
@@ -5483,6 +5513,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         actual_configured=actual_configured,
         prune_actual=prune_actual_hook,
         align_actual=align_actual_hook,
+        categories_actual=categories_actual_hook,
         empty_actual=empty_actual_hook,
         actual_history=actual_history,
         actual_heartbeat=actual_heartbeat,

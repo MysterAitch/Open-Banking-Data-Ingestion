@@ -103,7 +103,7 @@ test('A marker request with a stray prune ceiling does not read it, so a stray k
   assert.equal('clear_empty' in parsed, false);
 });
 
-test('A request naming a kind the applier does not know is still not read as the marker kind', () => {
-  assert.notEqual(parseEnvelope({ version: 3, kind: 'markers' }).kind, 'marker');
-  assert.notEqual(parseEnvelope({ version: 3, kind: 'Marker' }).kind, 'marker');
+test('A request naming a kind the applier does not know is refused, not read as the marker kind', () => {
+  assert.throws(() => parseEnvelope({ version: 3, kind: 'markers' }), /unknown request kind/);
+  assert.throws(() => parseEnvelope({ version: 3, kind: 'Marker' }), /unknown request kind/);
 });

@@ -102,6 +102,7 @@ _KIND_NAMES = {
     "align": "bring into line",
     "prune": "removal of orphaned imports",
     "empty": "emptying of Actual",
+    "categories": "count or sending of categories",
 }
 
 #: A kind whose name in a list does not stand as a noun after "a" when it is the only request.
