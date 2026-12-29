@@ -171,6 +171,7 @@ SECTION_OF_ROUTE: dict[str, str] = {
     "/recurring-restore": "more",
     "/recurring-edit": "more",
     "/recurring-end": "more",
+    "/recurring-undo": "more",
     "/recurring-remove": "more",
     "/entities": "more",
     "/entities-merge": "more",

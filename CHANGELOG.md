@@ -26,6 +26,15 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.432] - 2026-12-29
+
+### Added
+
+- The last change to a commitment can be undone, in its fold on Recurring: an end pressed by
+  mistake, or new terms with a wrong amount or day. Until now a mistyped amount could only be
+  followed by another set of terms, leaving the wrong one in the history, or the whole commitment
+  removed.
+
 ## [0.4.431] - 2026-12-29
 
 ### Fixed

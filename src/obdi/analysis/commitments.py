@@ -51,9 +51,10 @@ ACT_CONFIRM = "confirm"
 ACT_PRICE = "price"
 ACT_DISMISS = "dismiss"
 ACT_RESTORE = "restore"
-#: These three name a commitment and not a series, which a commitment may have none of.
+#: These name a commitment and not a series, which a commitment may have none of.
 ACT_EDIT = "edit"
 ACT_END = "end"
+ACT_UNDO = "undo"
 ACT_REMOVE = "remove"
 
 
@@ -577,6 +578,9 @@ def apply_press(
     if action == ACT_END:
         end(store, form)
         return "Ended. Nothing more is expected of it after that day."
+    if action == ACT_UNDO:
+        store.undo_commitment_change(_named_commitment(store, form).id, _field(form, "last"))
+        return "Undone. The terms are as they were before the last change."
     if action == ACT_REMOVE:
         store.remove_commitment(_named_commitment(store, form).id)
         return "Removed. The payment is back among those to look at."

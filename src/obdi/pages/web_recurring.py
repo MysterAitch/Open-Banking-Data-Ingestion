@@ -84,6 +84,7 @@ DISMISS_ROUTE = "/recurring-dismiss"
 RESTORE_ROUTE = "/recurring-restore"
 EDIT_ROUTE = "/recurring-edit"
 END_ROUTE = "/recurring-end"
+UNDO_ROUTE = "/recurring-undo"
 REMOVE_ROUTE = "/recurring-remove"
 
 _WEEKDAYS = ("Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays")
@@ -352,6 +353,19 @@ def _change_forms(commitment: Commitment, *, unmasked: bool) -> str:
             END_ROUTE,
             _typed("on_day", "Ended on", "the last day anything is expected of it", kind="date"),
             "End it",
+        )
+    if window is not None and commitment.last_change:
+        said = (
+            f"It is kept as ended on {commitment.ended.isoformat()}."
+            if commitment.ended
+            else f"The terms from {window.from_day.isoformat()} are taken away, and the ones "
+            "before them run on."
+        )
+        forms += form(
+            UNDO_ROUTE,
+            f'<input type="hidden" name="last" value="{_esc(commitment.last_change)}">'
+            f'<p class="muted">{said}</p>',
+            "It has not ended" if commitment.ended else "Undo the last change",
         )
     return (
         "<details><summary>Change, end, or remove</summary>"

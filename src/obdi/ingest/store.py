@@ -5911,14 +5911,7 @@ class Store:
         ):
             raise CommitmentRefused("There is no such entity; it may have been removed.")
         self._refuse_window(from_day, to_day, terms)
-        duplicate = self.connection.execute(
-            "SELECT 1 FROM commitments c JOIN commitment_windows w ON w.commitment_id = c.id "
-            "WHERE c.removed_at IS NULL AND c.name_key = ? AND c.account = ? AND c.direction = ? "
-            "AND w.cadence = ? AND w.amount_minor = ? AND w.to_day IS NULL",
-            (name_key, account, direction, terms.cadence, terms.amount_minor),
-        ).fetchone()
-        if duplicate is not None:
-            raise CommitmentRefused("That payment is already a commitment.")
+        self._refuse_second_running(name_key, account, direction, terms.cadence, terms.amount_minor)
         stamp = (now or datetime.now(UTC)).isoformat()
         try:
             cursor = self.connection.execute(
@@ -6384,6 +6377,45 @@ class Store:
         )
         self.connection.commit()
 
+    def undo_commitment_change(self, commitment: int, last_change: str) -> None:
+        """Take back the newest change to a commitment's terms, and commit: the day it ended, or
+        else its newest window, the one before it being open again. A window taken back is
+        deleted and not kept as history, since it says what was mistyped and not what was paid.
+
+        `last_change` is the change the owner was shown (`Commitment.last_change`). Refused,
+        with nothing written, where that is no longer the newest, so a press sent twice does not
+        go back twice; where it is running on its first terms; and where another commitment is
+        running on the terms it would go back to."""
+        self._refuse_missing_commitment(commitment)
+        (held,) = [c for c in self.commitments() if c.id == commitment]
+        current = held.current
+        if current is None or not held.last_change:
+            raise CommitmentRefused("There is nothing to undo: it is running on its first terms.")
+        if last_change != held.last_change:
+            raise CommitmentRefused("That is no longer the last change; look again before undoing.")
+        reopened = current
+        if current.to_day is None:
+            reopened = max(
+                (w for w in held.windows if w.id != current.id), key=lambda w: w.from_day
+            )
+        # What was ended or replaced may have been confirmed afresh since.
+        self._refuse_second_running(
+            held.name_key, held.account, held.direction, reopened.cadence, reopened.amount_minor,
+            besides=commitment,
+        )
+        try:
+            if current.to_day is None:
+                self.connection.execute(
+                    "DELETE FROM commitment_windows WHERE id = ?", (current.id,)
+                )
+            self.connection.execute(
+                "UPDATE commitment_windows SET to_day = NULL WHERE id = ?", (reopened.id,)
+            )
+        except BaseException:
+            self.connection.rollback()
+            raise
+        self.connection.commit()
+
     def edit_commitment(
         self, commitment: int, *, name: str | None = None, kind: str | None = None
     ) -> None:
@@ -6804,6 +6836,21 @@ class Store:
         ).fetchone()
         if taken is not None:
             raise GoalRefused("That account already has a goal of that name.")
+
+    def _refuse_second_running(
+        self, name_key: str, account: str, direction: str, cadence: str, amount_minor: int,
+        *, besides: int = 0,
+    ) -> None:
+        """Refuse terms another commitment (than `besides`) is running on: one payment would be
+        counted twice a month."""
+        running = self.connection.execute(
+            "SELECT 1 FROM commitments c JOIN commitment_windows w ON w.commitment_id = c.id "
+            "WHERE c.removed_at IS NULL AND c.name_key = ? AND c.account = ? AND c.direction = ? "
+            "AND w.cadence = ? AND w.amount_minor = ? AND w.to_day IS NULL AND c.id <> ?",
+            (name_key, account, direction, cadence, amount_minor, besides),
+        ).fetchone()
+        if running is not None:
+            raise CommitmentRefused("That payment is already a commitment.")
 
     def _refuse_missing_commitment(self, commitment: int) -> None:
         found = self.connection.execute(

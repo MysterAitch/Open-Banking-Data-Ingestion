@@ -179,3 +179,13 @@ class Commitment:
         """The day the commitment ended, or None while a window is open."""
         current = self.current
         return None if current is None else current.to_day
+
+    @property
+    def last_change(self) -> str:
+        """What `Store.undo_commitment_change` would take back, named so that a press can say
+        which it was shown: the window in force and the day it ended. Empty where the commitment
+        is running on its first terms; one confirmed as ended already has an end to take back."""
+        current = self.current
+        if current is None or (current.to_day is None and len(self.windows) == 1):
+            return ""
+        return f"{current.id}/{current.to_day.isoformat() if current.to_day else ''}"

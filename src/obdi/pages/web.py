@@ -47,6 +47,7 @@ from ..analysis.categorise import GROUP_STEPS
 from ..analysis.commitments import ACT_CONFIRM, ACT_DISMISS, ACT_END, ACT_PRICE, ACT_RESTORE
 from ..analysis.commitments import ACT_EDIT as COMMITMENT_EDIT
 from ..analysis.commitments import ACT_REMOVE as COMMITMENT_REMOVE
+from ..analysis.commitments import ACT_UNDO as COMMITMENT_UNDO
 from ..analysis.entities import EntitiesView, EntityPage, RuleTrial
 from ..analysis.free_position import FreeFigures
 from ..analysis.goals import ACT_ADD, ACT_EDIT, ACT_REMOVE, GoalsView
@@ -6689,6 +6690,9 @@ class ConnectionHandler(
             return
         if route == "/recurring-end":
             self._recurring_press_post(ACT_END)
+            return
+        if route == "/recurring-undo":
+            self._recurring_press_post(COMMITMENT_UNDO)
             return
         if route == "/recurring-remove":
             self._recurring_press_post(COMMITMENT_REMOVE)

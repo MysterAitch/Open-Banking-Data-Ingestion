@@ -15,6 +15,8 @@ months, and an unrelated purchase yesterday so the account is known to be read t
   - Moved to yearly, no series matches its current terms: it stays listed, and the monthly series
     still says what it was confirmed as and is not offered to be confirmed again.
   - Ended, it says the day. Removed, the series is offered to be confirmed as if it never was.
+  - The last change can be undone: an end, or else the newest terms, whose place the terms before
+    them take again. One press takes back the one change its page showed, never the one before.
   - Whatever cannot be done is refused with nothing written, a change of name sent with it
     included.
   - Masked, neither the name nor an amount is anywhere in the page, attributes included, and the
@@ -28,6 +30,7 @@ from datetime import timedelta
 import httpx
 import pytest
 
+from obdi.ingest.commitment_records import Commitment, CommitmentRefused, WindowTerms
 from obdi.ingest.store import Store
 from page_dom import Node, elements, parse
 from recurring_press_support import (
@@ -198,7 +201,11 @@ class TestEndingAndTakingBack:
         assert the_commitment(db).ended == days[5]
         fold = kept(response.text)
         assert f"ended {days[5].isoformat()}" in fold.text()
-        assert [f["action"] for f in forms_of(fold)] == ["/recurring-edit", "/recurring-remove"]
+        assert [f["action"] for f in forms_of(fold)] == [
+            "/recurring-edit",
+            "/recurring-undo",
+            "/recurring-remove",
+        ]
 
     def test_End_WithoutADay_IsRefused(self, confirmed):
         base, db, _days = confirmed
@@ -248,7 +255,175 @@ class TestEndingAndTakingBack:
         assert the_commitment(db).ended is None
 
 
+class TestUndoingTheLastChange:
+    def test_Undo_OfMistypedTerms_PutsBackTheTermsBeforeThem(self, confirmed):
+        base, db, days = confirmed
+        before = the_commitment(db)
+        send(base, "/recurring-edit", amount="451.00", from_day=days[5].isoformat())
+
+        response = send(base, "/recurring-undo")
+
+        assert response.status_code == 200
+        assert the_commitment(db) == before
+        assert "451.00" not in kept(response.text).text()
+
+    def test_Undo_OfAnEnd_LeavesItRunningOnTheTermsItHad(self, confirmed):
+        base, db, days = confirmed
+        before = the_commitment(db)
+        send(base, "/recurring-end", on_day=days[5].isoformat())
+
+        response = send(base, "/recurring-undo")
+
+        assert response.status_code == 200
+        assert the_commitment(db) == before
+        assert "ended" not in kept(response.text).text().casefold().split("change,")[0]
+
+    def test_Undo_WhenChangedThenEnded_TakesBackOneAtATimeNewestFirst(self, confirmed):
+        base, db, days = confirmed
+        send(base, "/recurring-edit", amount="45.10", from_day=days[5].isoformat())
+        changed = the_commitment(db)
+        send(base, "/recurring-end", on_day=today().isoformat())
+
+        send(base, "/recurring-undo")
+
+        assert the_commitment(db) == changed
+
+    def test_Undo_KeepsANewNameGivenWithTheTerms(self, confirmed):
+        base, db, days = confirmed
+        send(
+            base,
+            "/recurring-edit",
+            name="Films at home",
+            amount="45.10",
+            from_day=days[5].isoformat(),
+        )
+
+        send(base, "/recurring-undo")
+
+        after = the_commitment(db)
+        assert (after.name, len(after.windows)) == ("Films at home", 1)
+
+    def test_Undo_PressedTwiceFromOnePage_TakesBackOnlyTheChangeItNamed(self, confirmed):
+        base, db, days = confirmed
+        send(base, "/recurring-edit", amount="45.10", from_day=days[4].isoformat())
+        once = the_commitment(db)
+        send(base, "/recurring-edit", amount="46.10", from_day=days[5].isoformat())
+        page = shown(base)
+        send(base, "/recurring-undo", page=page)
+
+        again = send(base, "/recurring-undo", page=page)
+
+        assert again.status_code == 400
+        assert "That is no longer the last change" in again.text
+        assert the_commitment(db) == once
+
+    def test_Undo_WhenNothingHasChangedSinceItWasConfirmed_IsNotOffered(self, confirmed):
+        base, _db, _days = confirmed
+
+        assert "/recurring-undo" not in shown(base)
+
+    def test_Undo_SentWithNothingToTakeBack_IsRefusedAndWritesNothing(self, confirmed):
+        base, db, _days = confirmed
+        before = the_commitment(db)
+
+        response = httpx.post(
+            f"{base}/recurring-undo",
+            data={"commitment": str(before.id), "last": f"{before.windows[0].id}/"},
+            timeout=60,
+        )
+
+        assert response.status_code == 400
+        assert "nothing to undo" in response.text
+        assert the_commitment(db) == before
+
+
+class TestUndoingWhenThePaymentIsACommitmentAgain:
+    """Ended and then declared afresh on the same terms, the payment has a commitment that is
+    running. Taking back the end, or terms that replaced those, would leave two for one payment
+    and count it twice a month."""
+
+    @staticmethod
+    def again(store: Store, first: Commitment) -> None:
+        old = first.windows[0]
+        store.declare_commitment(
+            "Films again",
+            kind=first.kind,
+            account=first.account,
+            direction=first.direction,
+            entity_id=first.entity_id,
+            name_key=first.name_key,
+            from_day=today(),
+            to_day=None,
+            terms=WindowTerms(
+                old.amount_minor, old.currency, old.cadence, old.usual_day, old.usual_month,
+                old.tolerance_days, "confirmed",
+            ),
+        )
+
+    def test_Undo_OfAnEnd_WhenItWasConfirmedAfresh_IsRefusedAndWritesNothing(self, confirmed):
+        base, db, days = confirmed
+        first = the_commitment(db)
+        send(base, "/recurring-end", on_day=days[5].isoformat())
+        with Store(db) as store:
+            self.again(store, first)
+            before = store.commitments()
+            with pytest.raises(CommitmentRefused, match="already a commitment"):
+                store.undo_commitment_change(first.id, before[0].last_change)
+
+            assert store.commitments() == before
+
+    def test_Undo_OfNewTerms_WhenTheOldOnesAreConfirmedAfresh_IsRefusedAndWritesNothing(
+        self, confirmed
+    ):
+        base, db, days = confirmed
+        first = the_commitment(db)
+        send(base, "/recurring-edit", amount="45.10", from_day=days[5].isoformat())
+        with Store(db) as store:
+            self.again(store, first)
+            before = store.commitments()
+            with pytest.raises(CommitmentRefused, match="already a commitment"):
+                store.undo_commitment_change(first.id, before[0].last_change)
+
+            assert store.commitments() == before
+
+
+class TestUndoingAPaymentConfirmedAsEnded:
+    def test_Undo_WhenItWasConfirmedAsOneThatHadEnded_LeavesItRunning(self, confirmed):
+        """Pressed "Ended" for a stopped payment that was only late."""
+        base, db, days = confirmed
+        first = the_commitment(db)
+        send(base, "/recurring-remove")
+        old = first.windows[0]
+        with Store(db) as store:
+            store.declare_commitment(
+                first.name, kind=first.kind, account=first.account, direction=first.direction,
+                entity_id=None, name_key=first.name_key, from_day=old.from_day, to_day=days[5],
+                terms=WindowTerms(
+                    old.amount_minor, old.currency, old.cadence, old.usual_day, old.usual_month,
+                    old.tolerance_days, "confirmed as ended",
+                ),
+            )
+
+        response = send(base, "/recurring-undo")
+
+        assert response.status_code == 200
+        assert the_commitment(db).ended is None
+
+
 class TestTheMaskedPage:
+    def test_Undo_PressedOnTheMaskedPage_IsAnsweredMasked(self, confirmed):
+        base, db, days = confirmed
+        send(base, "/recurring-edit", amount="45.10", from_day=days[5].isoformat())
+        masked = httpx.get(f"{base}/recurring", timeout=60).text
+
+        response = send(base, "/recurring-undo", page=masked)
+
+        assert response.status_code == 200
+        assert len(the_commitment(db).windows) == 1
+        for page in (masked, response.text):
+            assert "quokka" not in page.casefold()
+            assert not any(figure in page for figure in ("45.10", "4510", "41.37", "4137"))
+
     def test_Page_WhenMasked_HoldsNeitherTheNameNorAnAmountAnywhere(self, confirmed):
         base, _db, _days = confirmed
 
