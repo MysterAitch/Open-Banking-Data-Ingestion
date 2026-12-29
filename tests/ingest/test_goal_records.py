@@ -348,4 +348,4 @@ class TestAStoreFromTheReleaseBeforeThisOne:
                 "SELECT value FROM obdi_meta WHERE key = 'schema_version'"
             ).fetchone()[0]
 
-        assert stamped == str(SCHEMA_VERSION) == "35"
+        assert stamped == str(SCHEMA_VERSION) == "36"

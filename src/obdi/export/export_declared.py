@@ -73,6 +73,7 @@ WRITTEN_WHOLE = (
 WRITTEN_SHAPED = (
     "annotations",
     "declared_accounts",
+    "payment_labels",
     "review_queue",
     "splits",
     "statement_sections",

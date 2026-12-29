@@ -64,7 +64,7 @@ class TestTheSchema:
             ).fetchone()[0]
             goals = store.goals()
 
-        assert stamped == str(SCHEMA_VERSION) == "35"
+        assert stamped == str(SCHEMA_VERSION) == "36"
         assert goals == [], "the goals table the snapshot carries is read without a fault"
 
     def test_RebuildFromRaw_LeavesTheRecordsAsTheyWere(self, tmp_path):
