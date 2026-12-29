@@ -26,6 +26,20 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.422] - 2026-12-29
+
+### Fixed
+
+- **An account bound under another name keeps what was declared about it.** Its transactions,
+  categories, and stated balances moved, while its goals, commitments and how their money moves,
+  owners, account numbers, protections, record scope, fetch marks, disregarded balances, and what
+  is owed on its payments stayed under the old name, where no page looks. They now move together,
+  from one list that a test holds against the schema. What an earlier rename left behind is not
+  moved by this; binding the account again moves what is still under the name it was bound from.
+- **"Owed to you" follows its payment** when two copies of it become one, or its statement is moved
+  to another account.
+- **The first Today after a pull is worked out beforehand**, as Position already was.
+
 ## [0.4.421] - 2026-12-29
 
 ### Fixed

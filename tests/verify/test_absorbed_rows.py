@@ -226,6 +226,13 @@ class TestWhatMovesToTheKeptRow:
         store.append_event("test_event", absorbed, {"note": "carried"})
         store.record_inferred_links([(absorbed, "starling:uid-planted", "planted opening")])
         store.replace_transfer_pairs([(absorbed, partner.entity_id)])
+        store.declare_receivable(
+            account=MAIN,
+            row_ref=absorbed,
+            day=partner.value_date,
+            debtor=store.create_empty_entity("A friend"),
+            amount_minor=1,
+        )
         # A sighting that states a coded word, whichever source made the row.
         held = next(t for t in store.transactions_for_account(MAIN) if t.entity_id == absorbed)
         store.record_source(

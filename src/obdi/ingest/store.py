@@ -3208,8 +3208,34 @@ class Store:
         )
         self._move_account_balances(old_account_id, new_account_id)
         self._move_statement_sections(old_account_id, new_account_id)
+        self._move_declared_of_account(old_account_id, new_account_id)
         self.connection.commit()
         return cursor.rowcount
+
+    def _move_declared_of_account(self, old_account_ref: str, new_account_ref: str) -> None:
+        """Carry what the owner declared of an account across its renaming, from one registry
+        (`namespaces.ACCOUNT_KEYED_TABLES`).
+
+        Where the new name already holds an answer only one of which can stand (a protection, a
+        record scope, a set of owners adding up to the whole), that answer is kept and the old
+        one stays under the old name, as for a stated balance.
+        """
+        from ..core.namespaces import ACCOUNT_KEYED_TABLES
+
+        owned = self.connection.execute(
+            "SELECT 1 FROM account_owners WHERE account = ? AND removed_at IS NULL",
+            (new_account_ref,),
+        ).fetchone()
+        for table, columns in ACCOUNT_KEYED_TABLES.items():
+            if table == "account_owners" and owned:
+                continue
+            for column in columns:
+                if not (table.isidentifier() and column.isidentifier()):
+                    raise ValueError(f"unsafe identifier: {table}.{column}")
+                self.connection.execute(
+                    f"UPDATE OR IGNORE {table} SET {column} = ? WHERE {column} = ?",  # noqa: S608
+                    (new_account_ref, old_account_ref),
+                )
 
     def _move_statement_sections(self, old_account_ref: str, new_account_ref: str) -> None:
         """Carry the sections a person assigned across an account's renaming.
@@ -3583,6 +3609,10 @@ class Store:
         self._apply_entity_moves(moves)
         self.connection.executemany(
             "UPDATE transactions SET account_id = ? WHERE entity_id = ?",
+            [(new_account_id, new_id) for new_id, _old in moves],
+        )
+        self.connection.executemany(
+            "UPDATE receivables SET account = ? WHERE row_ref = ?",
             [(new_account_id, new_id) for new_id, _old in moves],
         )
         for new_id, old_id in moves:

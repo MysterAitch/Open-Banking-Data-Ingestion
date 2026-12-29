@@ -123,7 +123,7 @@ class TestTheRegistryDescribesTheSchema:
             r"CREATE TABLE IF NOT EXISTS (\w+) \((.*?)\n\);", schema, re.S
         ):
             columns = set(
-                re.findall(r"^\s*(\w*entity_id)\s+TEXT", block.group(2), re.M)
+                re.findall(r"^\s*(\w*entity_id|row_ref)\s+TEXT", block.group(2), re.M)
             )
             if columns:
                 found[block.group(1)] = columns

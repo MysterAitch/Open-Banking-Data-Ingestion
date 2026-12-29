@@ -305,5 +305,25 @@ ENTITY_KEYED_TABLES: dict[str, tuple[str, ...]] = {
     "annotations": ("entity_id",),
     "events": ("entity_id",),
     "inferred_links": ("entity_id",),
+    "receivables": ("row_ref",),
     "transfer_pairs": ("debit_entity_id", "credit_entity_id"),
+}
+
+#: Every table in which the owner's own decisions name an account, and the columns that do it: a
+#: rename moves them all, since nothing could derive them again. A test reads the schema and fails
+#: for a column that names an account and is neither here nor given a reason.
+ACCOUNT_KEYED_TABLES: dict[str, tuple[str, ...]] = {
+    "declared_accounts": ("ref", "parent"),
+    "account_identifiers": ("ref",),
+    "account_owners": ("account",),
+    "commitments": ("account",),
+    "commitment_legs": ("from_account", "to_account"),
+    "series_dismissals": ("account",),
+    "goals": ("account",),
+    "receivables": ("account",),
+    "disregarded_balances": ("account",),
+    "record_scopes": ("account",),
+    "fetch_marks": ("account",),
+    "protections": ("account",),
+    "protection_history": ("account",),
 }
