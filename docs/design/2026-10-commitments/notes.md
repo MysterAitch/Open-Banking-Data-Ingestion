@@ -237,6 +237,44 @@ The split is declared state on the transaction and never alters the source row. 
 marks a split and its fold lists the parts. The projection to Actual sends a split transaction.
 A split whose parts do not sum to the amount is refused where it is made.
 
+## Sending categories to Actual: measured, designed, not built
+
+MEASURED on the pinned library (26.10.0), one temporary offline budget, 2026-12-29:
+
+| What was done | What Actual did |
+|---|---|
+| Import a new row with a category | Kept it |
+| Import the same id again with another category | Kept the FIRST; nothing says so |
+| Import the same id again with a category, the row having none | Filled it |
+| Update an existing row's category | Changed it |
+| Update an existing row with parts | Made it a split; the account's balance did not move |
+| Import a new row with parts | Made a split |
+| Import an existing row again with parts, or a split row again without | Ignored; the row stayed as it was |
+| Create a group or a category whose name exists | Refused; a category's name ignores case |
+
+So a category added to the ordinary push would fill gaps and never correct one, silently. What
+was not measured: a reconciled row, a split that is also a leg of a transfer, and turning a split
+back into an ordinary row.
+
+DESIGNED, in two slices:
+
+1. **Categories and splits as declared.** A request of its own kind, made by a press and never by
+   the schedule: the scheduled push promises that a value already in Actual wins, and it runs with
+   nobody watching. The press says how many rows would change, which only a reading of the budget
+   can tell, so the audit compares categories first and the press is offered on its answer, with
+   that count as the ceiling, as the alignment does. Each row is found by its imported id, updated
+   only where it differs, and read back. Categories go in a group named for obdi; a category the
+   owner made by hand in another group is left alone.
+2. **A category per commitment**, named with its amount and day as the owner's own budget was. The
+   name changes when the price does, so the category must be found by something other than its
+   name, which needs a binding kept as an account's is.
+
+The request takes a NEW envelope version. The applier reads a kind it does not know as a push, so
+an older one handed this request under version 3 would import instead of refusing it.
+
+Rejected: adding the category to the push's rows (above); sending the bank's own category where
+the owner has none, since a bank's category is evidence and would arrive looking like a decision.
+
 ## R1 as built: confirming a series (schema 29)
 
 Declared tables `commitments` and `commitment_windows` (a window per price, one open at most) and
