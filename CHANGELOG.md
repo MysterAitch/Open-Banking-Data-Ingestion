@@ -26,6 +26,23 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.421] - 2026-12-29
+
+### Added
+
+- **One payment can repay several things at once.** An organisation that pays a month's expenses in
+  one transfer left every one of them owed, because a transfer closed one debt or none. It now
+  closes the debts it adds up to, to the penny. Where two different sets add up to it, the older is
+  closed, so what is still owed is right either way, and the page says that others would fit.
+- **This month says what has been paid back.** A debt that was met left the page without a word,
+  though the transaction's own link says "See whether it has been paid". "Paid back this year"
+  lists each payment, its day, and what it was for.
+
+### Fixed
+
+- **A debt nothing can be matched to says why.** Where no payment is attributed to whoever owes it,
+  or they are no longer on the Entities page, the reason was worked out and shown nowhere.
+
 ## [0.4.420] - 2026-12-29
 
 ### Added

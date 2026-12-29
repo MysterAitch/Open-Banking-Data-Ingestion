@@ -9,6 +9,8 @@ paid 4.20 at a coffee shop on 10-03 and says the organisation he volunteers for 
   - 4.20 from the organisation on 10-15 closes it: nothing is owed and the label's year says 4.20
     reimbursed, 0.00 owed. The same amount from anyone else closes nothing.
   - Closed by hand it needs a reason, which is kept, and it cannot be closed twice.
+  - With the 3.20 at a bakery on 10-04 owed too, 7.40 from the organisation on 10-15 closes both,
+    and This month says what the one payment was for.
 """
 
 from __future__ import annotations
@@ -54,6 +56,7 @@ def served(
     *,
     today: date = TODAY,
     transfer_from: str = "",
+    transfer_of: str = "4.20",
     known_entity: bool = True,
 ) -> Iterator[tuple[str, Path, str, str]]:
     """Yields the address, the store, and the anchors of the coffee and of money received."""
@@ -65,7 +68,7 @@ def served(
         (date(2026, 10, 6), "Brindlewick Payroll", "250.00"),
     ]
     if transfer_from:
-        rows.append((date(2026, 10, 15), transfer_from, "4.20"))
+        rows.append((date(2026, 10, 15), transfer_from, transfer_of))
     with Store(db) as store:
         store.declare_account(
             AccountRecord(ref=AccountRef(ACCOUNT), kind="current", label="Everyday")
@@ -266,6 +269,32 @@ class TestMetByATransfer:
 
         assert "The entity is new" in text_of(response.text)
         assert f"{CHARITY} owes £4.20" in page
+        assert "No payment is attributed to that entity yet" in page
+
+    def test_ThisMonth_WhenOnePaymentCoversTwoExpenses_ClosesBothAndSaysWhatItWasFor(
+        self, tmp_path, monkeypatch
+    ):
+        with served(
+            tmp_path, monkeypatch, transfer_from=CHARITY, transfer_of="7.40"
+        ) as (base, db, coffee, _income):
+            with Store(db) as store:
+                (bakery,) = (
+                    row_anchor(t.entity_id)
+                    for t in store.all_transactions()
+                    if t.description == "Corner Bakery"
+                )
+            declare(base, coffee)
+            declare(base, bakery, label="travel")
+            page, sealed = month_shown(base), month_masked(base)
+
+        assert "Owed to you" not in page
+        assert (
+            f"Paid back this year: 1 {CHARITY} paid £7.40 on 2026-10-15, for volunteering on "
+            "2026-10-03 and travel on 2026-10-04."
+        ) in page
+        assert "Paid back this year: 1" in sealed
+        for value in (CHARITY, "7.40", "volunteering", "travel"):
+            assert value not in sealed
 
 
 class TestClosingByHand:

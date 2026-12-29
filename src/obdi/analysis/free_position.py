@@ -231,6 +231,8 @@ class OwedLine:
     source: Structural[str]
     #: The receivable's id for the press that closes it by hand; 0 for a leg.
     receivable: Structural[int] = 0
+    #: Why no transfer can meet it yet, or "".
+    why: Structural[str] = ""
 
 
 @dataclass(frozen=True)

@@ -38,7 +38,7 @@ its day passes. A leg has no end date of its own: it follows its commitment's wi
 from __future__ import annotations
 
 import calendar
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -148,6 +148,8 @@ class FlowReading:
     #: What became of each receivable declared on a transaction, and the labels' years.
     receivables: Structural[tuple[ReceivableState, ...]] = ()
     labels: Structural[tuple[LabelLine, ...]] = ()
+    #: The transfers of this year that met a receivable, newest first.
+    repaid: Structural[tuple[RepaidLine, ...]] = ()
 
 
 NOTHING = FlowReading((), (), (), Money(0, CURRENCY), 0)
@@ -353,6 +355,29 @@ class ReceivableState:
     overdue: Structural[bool]
     #: Why nothing can meet it yet (the debtor has no payments attributed), or "".
     why: Structural[str]
+    #: Whether the transfer that met it with others would also have met a different set of what its
+    #: debtor owed (`_adding_up_to`).
+    others_fit: Structural[bool] = False
+
+
+@dataclass(frozen=True)
+class RepaidItem:
+    """One receivable a transfer met: its label, or what it was where it has none, and the day it
+    was spent."""
+
+    what: str
+    spent: Structural[str]
+
+
+@dataclass(frozen=True)
+class RepaidLine:
+    """One transfer that met what was owed: from whom, on which day, how much, and for what."""
+
+    who: str
+    on: Structural[str]
+    amount: Total[Money]
+    items: Structural[tuple[RepaidItem, ...]]
+    others_fit: Structural[bool]
 
 
 @dataclass(frozen=True)
@@ -369,6 +394,43 @@ class LabelLine:
     has_written_off: Structural[bool] = False
 
 
+def _sums(amounts: Sequence[int], target: int) -> int:
+    """Which totals up to `target` some of `amounts` add up to, as an integer whose nth bit is set
+    where n is one of them. The totals are walked and never the sets, of which forty amounts have
+    a million million."""
+    reached, within = 1, (1 << (target + 1)) - 1
+    for amount in amounts:
+        reached |= (reached << amount) & within
+    return reached
+
+
+def _adding_up_to(debts: Sequence[Receivable], target: int) -> tuple[list[Receivable], bool]:
+    """The debts that add up to `target` exactly, and whether a different set would too; none where
+    no set does. `debts` are oldest first, and of several sets the one with the oldest is taken:
+    what is still owed is the same whichever is, and equal debts are one set."""
+    amounts = [debt.amount_minor for debt in debts]
+    if not _sums(amounts, target) >> target & 1:
+        return [], False
+    # What the debts from each one on can reach, so that a debt is taken only where the rest can
+    # make up what it leaves.
+    onward = [1]
+    for amount in reversed(amounts):
+        onward.append(onward[-1] | (onward[-1] << amount) & ((1 << (target + 1)) - 1))
+    onward.reverse()
+    chosen: list[Receivable] = []
+    left = target
+    for place, debt in enumerate(debts):
+        if debt.amount_minor <= left and onward[place + 1] >> (left - debt.amount_minor) & 1:
+            chosen.append(debt)
+            left -= debt.amount_minor
+    # A different set of the same total has fewer debts of some amount this one took.
+    others_fit = False
+    for amount, count in Counter(debt.amount_minor for debt in chosen).items():
+        fewer = [a for a in amounts if a != amount] + [amount] * (count - 1)
+        others_fit = others_fit or bool(_sums(fewer, target) >> target & 1)
+    return chosen, others_fit
+
+
 def settle_receivables(
     receivables: Sequence[Receivable],
     movers: Sequence[Mover],
@@ -382,9 +444,12 @@ def settle_receivables(
     A receivable is met by money IN, from its debtor (the entity its payments are gathered
     under), within the detector's tolerance of its amount, on or after the day it was spent. Oldest
     first, each takes the nearest-priced such transfer not already taken, so one transfer closes
-    the older of two receivables from one entity and never both, and a transfer from another
-    entity closes nothing however well its amount fits. A receivable closed by hand takes no
-    transfer."""
+    the older of two equal receivables from one entity, and a transfer from another entity closes
+    nothing however well its amount fits. A receivable closed by hand takes no transfer.
+
+    A transfer that met none on its own then meets the receivables it adds up to, those spent by
+    its day: exactly, to the penny, since several debts make so many totals that a tolerance would
+    find one by chance (`_adding_up_to`)."""
     taken = set(used or ())
     seen = {m.party for m in movers if m.party}
     ordered = sorted(
@@ -409,6 +474,23 @@ def settle_receivables(
         if chosen is not None:
             taken.add(chosen.row)
             met[item.id] = chosen
+    loose: set[int] = set()
+    debtors = {item.debtor for item in ordered if item.id not in met}
+    for mover in sorted(movers, key=lambda m: (m.day, m.row)):
+        if mover.row in taken or mover.amount_minor <= 0 or mover.party not in debtors:
+            continue
+        candidates = [
+            item
+            for item in ordered
+            if item.id not in met and item.debtor == mover.party and item.day <= mover.day
+        ]
+        together, others_fit = _adding_up_to(candidates, mover.amount_minor)
+        for item in together:
+            met[item.id] = mover
+            if others_fit:
+                loose.add(item.id)
+        if together:
+            taken.add(mover.row)
     states = []
     for item in receivables:
         paid_by = met.get(item.id)
@@ -436,6 +518,7 @@ def settle_receivables(
                     reason="",
                     overdue=False,
                     why="",
+                    others_fit=item.id in loose,
                 )
             )
         else:
@@ -457,6 +540,38 @@ def settle_receivables(
                 )
             )
     return states
+
+
+def _repaid(
+    receivables: Sequence[Receivable],
+    states: Sequence[ReceivableState],
+    movers: Sequence[Mover],
+    names: Mapping[int, str],
+    today: date,
+) -> tuple[RepaidLine, ...]:
+    """This year's transfers that met a receivable, newest first, each with everything it met."""
+    by_id = {r.id: r for r in receivables}
+    met: dict[str, list[ReceivableState]] = defaultdict(list)
+    for state in states:
+        if state.state == REIMBURSED:
+            met[state.closed_by].append(state)
+    lines = []
+    for mover in sorted(movers, key=lambda m: (m.day, m.row), reverse=True):
+        if mover.row not in met or mover.day.year != today.year:
+            continue
+        items = sorted((by_id[s.id] for s in met[mover.row]), key=lambda r: (r.day, r.id))
+        lines.append(
+            RepaidLine(
+                who=names.get(items[0].debtor, "someone"),
+                on=mover.day.isoformat(),
+                amount=Money(mover.amount_minor, CURRENCY),
+                items=tuple(
+                    RepaidItem(item.label or "an expense", item.day.isoformat()) for item in items
+                ),
+                others_fit=any(s.others_fit for s in met[mover.row]),
+            )
+        )
+    return tuple(lines)
 
 
 def label_lines(
@@ -630,6 +745,7 @@ def read_flows(
             overdue=state.overdue,
             source=TRANSACTION,
             receivable=state.id,
+            why=state.why,
         )
         for state in states
         if state.state == OPEN
@@ -655,4 +771,5 @@ def read_flows(
         missing=sum(item.state == MISSING for item in instances),
         receivables=tuple(states),
         labels=tuple(label_lines(receivables, states, today)),
+        repaid=_repaid(receivables, states, movers, names, today),
     )

@@ -298,9 +298,14 @@ def _close_forms(line: Any, *, unmasked: bool) -> str:
     return f"<details><summary>Close it</summary>{''.join(forms)}</details>"
 
 
+def _repaid_items(items: Any) -> str:
+    said = [f"{_esc(str(item.what))} on {_esc(str(item.spent))}" for item in items]
+    return said[0] if len(said) == 1 else f"{', '.join(said[:-1])} and {said[-1]}"
+
+
 def _receivables_section(view: Any, *, unmasked: bool) -> str:
-    """Money owed to the household, by who owes it, and what each label comes to this year.
-    Silent when nothing is owed and no label is in use."""
+    """Money owed to the household, by who owes it, what has been paid back this year, and what
+    each label comes to. Silent when nothing is owed or paid back and no label is in use."""
     owed = view.flows.owed
     parts = []
     if owed:
@@ -308,6 +313,7 @@ def _receivables_section(view: Any, *, unmasked: bool) -> str:
             f"<li>{_esc(str(line.who))} owes {_figure('', line.amount)} for "
             f"{_esc(str(line.what))}, expected by {_esc(str(line.due))}"
             + (' <span class="pill pill-bad">late</span>' if line.overdue else "")
+            + (f' <span class="muted">{_esc(str(line.why))}</span>' if line.why else "")
             + _close_forms(line, unmasked=unmasked)
             + "</li>"
             for line in owed
@@ -315,6 +321,23 @@ def _receivables_section(view: Any, *, unmasked: bool) -> str:
         parts.append(
             f'<h2>Owed to you</h2><p class="muted">In all {_figure("", view.flows.owed_total)}.'
             f'</p><ul class="keylist">{items}</ul>'
+        )
+    if view.flows.repaid:
+        paid = "".join(
+            f"<li>{_esc(str(line.who))} paid {_figure('', line.amount)} on {_esc(str(line.on))}, "
+            f"for {_repaid_items(line.items)}."
+            + (
+                ' <span class="muted">Other things they owed come to the same, so it may have '
+                "been for those.</span>"
+                if line.others_fit
+                else ""
+            )
+            + "</li>"
+            for line in view.flows.repaid
+        )
+        parts.append(
+            f"<details><summary>Paid back this year: {len(view.flows.repaid)}</summary>"
+            f'<ul class="keylist">{paid}</ul></details>'
         )
     if view.flows.labels:
         lines = "".join(

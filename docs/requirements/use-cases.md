@@ -225,9 +225,9 @@ categories, and outliers; every proposal is a suggestion with its basis until co
 
 ## UC-RECUR-02 A purchase that is also a reclaimable expense
 
-**Status:** PARTIAL - the main path is built (`tests/cli/test_receivables_pages.py`); one
-transfer closing several receivables that sum to it is NOT YET (a transfer closes one
-receivable, the older first: `tests/analysis/test_receivables.py`). FR-RECUR-12.
+**Status:** DONE - the main path (`tests/cli/test_receivables_pages.py`), and from 0.4.421 one
+transfer closing several receivables that sum to it
+(`tests/analysis/test_one_transfer_for_several_debts.py`). FR-RECUR-12.
 
 **Main path.** The owner buys a coffee while volunteering. On the ledger row he presses
 "reclaimable from …", names the organisation (the last one used is offered), and the row gains
