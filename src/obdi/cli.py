@@ -98,6 +98,7 @@ from .ingest.pipeline import (
     unconfirmed_transfers,
 )
 from .ingest.probing import StepRefused, sca_note, walk_history
+from .ingest.provider_accounts import ProviderStatement, provider_statements
 from .ingest.pull import STARLING_CONNECTION, PullResult, pull_starling, pull_truelayer
 from .ingest.rebuild_hold import (
     RebuildEpoch,
@@ -115,7 +116,7 @@ from .ingest.store import Store, StoreIsNewer, request_meta_and_provenance
 from .ingest.valuations import Asset, AssetKind, record_observation
 from .pages.web import ExtendableAccount, Report, WebConfig
 from .pages.web import serve as serve_web
-from .read.account_about import AccountAbout, facts_from_readings, read_about
+from .read.account_about import AccountAbout, StatedText, facts_from_readings, read_about
 from .read.account_names import AccountsShown, accounts_shown
 from .read.alerts import Finding
 from .read.balance_chart import BalanceChart
@@ -3413,6 +3414,10 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             )
         return held[key]
 
+    provider_words_memo: KeyedMemo[dict[str, tuple[ProviderStatement, ...]]] = KeyedMemo(
+        mark_world_key, name="what providers call accounts", epoch=rebuild_epoch
+    )
+
     def about_account(store: Store, ref: str, names: AccountsShown) -> AccountAbout:
         """What the account's About fold says, with what the flows expect of it where a commitment
         declares a leg that starts or ends there. The flows are read from the month's held inputs
@@ -3420,6 +3425,15 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         from .analysis.flows import expected_for
 
         about = read_about(store, ref, names)
+        said = provider_words_memo.get(
+            store, lambda: provider_statements(store, _account_map(store))
+        ).get(ref, ())
+        if said and not about.unread:
+            texts = tuple(
+                StatedText(s.what, s.value, s.source, s.day, day_words="first seen", private=True)
+                for s in said
+            )
+            about = replace(about, facts=replace(about.facts, texts=about.facts.texts + texts))
         if not store.account_has_legs(ref):
             return about
         flows = month_memo.get(store, month_inputs)[4]

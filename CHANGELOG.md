@@ -26,6 +26,17 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.420] - 2026-12-29
+
+### Added
+
+- **An account's page says what its bank calls it.** Every pull brings the bank's own list of
+  accounts, and only the ids were read from it: the name, the type, the currency, the brand, and a
+  card's network and last digits stayed in the payload. "About this account" now says each, with
+  the connection it came through and the day it was first seen. A name the bank changed is said
+  beside the one before it, since the store cannot always tell which was sent last. The digits are
+  masked until values are shown, and the person's name printed on a card is not read at all.
+
 ## [0.4.419] - 2026-12-29
 
 ### Added

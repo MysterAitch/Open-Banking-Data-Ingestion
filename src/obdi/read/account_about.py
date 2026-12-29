@@ -168,9 +168,9 @@ def read_about(store: Store, ref: str, names: AccountsShown) -> AccountAbout:
     caller already holds open, in a fixed number of reads however many statements it holds.
 
     What is not read is deliberate: the issuer names found in statement text need every document
-    extracted, and a provider's name for the account needs every connection scanned, which a page
-    view must not do. A read that fails is said in the answer and the log, never as an account
-    with nothing declared.
+    extracted, which a page view must not do; and what a provider calls the account is read from
+    every list landed, so it is held and added by the caller (`cli.about_account`).
+    A read that fails is said in the answer and the log, never as an account with nothing declared.
     """
     try:
         record = store.declared_account(AccountRef(ref))

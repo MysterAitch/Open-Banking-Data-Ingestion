@@ -319,8 +319,8 @@ Left by 0.4.394 and 0.4.395 (2026-12-25), none of it read on the real store:
 
 Of the roadmap at the end: "Everything known about an account" is built as the About this
 account fold and the edit page's list (0.4.353, 0.4.355), except what is not a rate, a limit, a
-date, or the parent - the issuer's name, the statement's period, and a provider's product name,
-currency, and identifiers are not shown (FR-READER-07). The Halifax to Lloyds capabilities are
+date, or the parent. A provider's name, type, and currency for the account are shown from 0.4.420;
+the issuer's name a statement prints and the statement's period are not (FR-READER-07). The Halifax to Lloyds capabilities are
 not built and wait for the first real document; by hand, the bind box (0.4.393) joins a new
 reference to a named account and a connection can be retired (0.4.392).
 
