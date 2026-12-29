@@ -3430,7 +3430,9 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         ).get(ref, ())
         if said and not about.unread:
             texts = tuple(
-                StatedText(s.what, s.value, s.source, s.day, day_words="first seen", private=True)
+                StatedText(
+                    "Listed as", ", ".join(s.words), s.source, s.day, "first seen", private=True
+                )
                 for s in said
             )
             about = replace(about, facts=replace(about.facts, texts=about.facts.texts + texts))

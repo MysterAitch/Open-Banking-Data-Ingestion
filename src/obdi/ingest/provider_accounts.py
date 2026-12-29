@@ -32,25 +32,26 @@ _LISTS = {
     "starling-spaces": ("savingsGoals", "starling", "savingsGoalUid"),
 }
 
-#: What is said of an account: the heading a page gives it, and the fields it is read from, the
-#: first one stated being the one used. A dotted name reaches into a nested record.
+#: What is said of an account, in the order it is said: how the words are put (the bank, its name
+#: for the account, the type, a card's network and last digits, the currency), and the fields they
+#: are read from, the first one stated being the one used. A dotted name reaches into a nested
+#: record.
 _STATED = (
-    ("Bank", ("provider.display_name",)),
-    ("Name", ("display_name", "name")),
-    ("Type", ("account_type", "card_type", "accountType")),
-    ("Card network", ("card_network",)),
-    ("Card number", ("partial_card_number",)),
-    ("Currency", ("currency", "target.currency")),
+    ("{}", ("provider.display_name",)),
+    ("{}", ("display_name", "name")),
+    ("{}", ("account_type", "card_type", "accountType")),
+    ("{}", ("card_network",)),
+    ("ending {}", ("partial_card_number",)),
+    ("{}", ("currency", "target.currency")),
 )
 
 
 @dataclass(frozen=True)
 class ProviderStatement:
-    """One thing a provider says of an account, in its own words: what it is, the words, the
-    connection it came through, and the day it was first seen saying so."""
+    """What one list says of an account that no earlier list of its connection had said: the
+    provider's own words, the connection they came through, and the day they were first seen."""
 
-    what: str
-    value: str
+    words: tuple[str, ...]
     source: str
     day: date
 
@@ -76,13 +77,13 @@ def _records(payload: object, key: str) -> Iterator[dict[str, object]]:
 def provider_statements(
     store: Store, account_map: AccountMap
 ) -> dict[str, tuple[ProviderStatement, ...]]:
-    """What each account's providers say of it, by its canonical name, in the order of `_STATED`
-    and then of the day first seen. One select over every list landed, so a page holds the answer
-    and does not ask per view.
+    """What each account's providers say of it, by its canonical name, oldest first. One select
+    over every list landed, so a page holds the answer and does not ask per view.
 
     A list that does not read is passed over: it is evidence beside the account and never what the
     account is made from, and the pull that landed it has already said so."""
-    first: dict[tuple[str, str, str, str], date] = {}
+    seen: set[tuple[str, str, int, str]] = set()
+    said: dict[str, list[ProviderStatement]] = {}
     marks = ",".join("?" for _ in _LISTS)
     for row in store.connection.execute(
         "SELECT source, account_ref, payload, fetched_at FROM raw_artefacts "  # noqa: S608
@@ -97,15 +98,12 @@ def provider_statements(
             if not reference:
                 continue
             ref = str(account_map.resolve(provider, reference))
-            for what, paths in _STATED:
+            fresh = []
+            for place, (put, paths) in enumerate(_STATED):
                 value = next((v for v in (_at(record, p) for p in paths) if v), "")
-                if value:
-                    first.setdefault((ref, what, value, through), day)
-    order = {what: index for index, (what, _paths) in enumerate(_STATED)}
-    said: dict[str, list[ProviderStatement]] = {}
-    for (ref, what, value, through), day in first.items():
-        said.setdefault(ref, []).append(ProviderStatement(what, value, through, day))
-    return {
-        ref: tuple(sorted(items, key=lambda s: (order[s.what], s.day, s.value)))
-        for ref, items in said.items()
-    }
+                if value and (ref, through, place, value) not in seen:
+                    seen.add((ref, through, place, value))
+                    fresh.append(put.format(value))
+            if fresh:
+                said.setdefault(ref, []).append(ProviderStatement(tuple(fresh), through, day))
+    return {ref: tuple(items) for ref, items in said.items()}

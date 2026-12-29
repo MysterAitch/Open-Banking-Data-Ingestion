@@ -152,30 +152,50 @@ def _environment(base: str, root: Path, monkeypatch: pytest.MonkeyPatch) -> None
 class TestWhatTheBankCallsAnAccount:
     def test_Fold_OfAnAccountTwoProvidersFeed_SaysWhatEachCallsItAndSinceWhen(self, base):
         assert said_on(shown(base, EVERYDAY)) == [
-            "Bank INVENTED BANK - invented-bank, first seen 2026-03-01",
-            "Name Club Current - invented-bank, first seen 2026-03-01",
-            "Name Personal - starling, first seen 2026-04-01",
-            "Name Plus Current - invented-bank, first seen 2026-05-01",
-            "Type TRANSACTION - invented-bank, first seen 2026-03-01",
-            "Type PRIMARY - starling, first seen 2026-04-01",
-            "Currency GBP - invented-bank, first seen 2026-03-01",
-            "Currency GBP - starling, first seen 2026-04-01",
+            "Listed as INVENTED BANK, Club Current, TRANSACTION, GBP - invented-bank, "
+            "first seen 2026-03-01",
+            "Listed as Personal, PRIMARY, GBP - starling, first seen 2026-04-01",
+            "Listed as Plus Current - invented-bank, first seen 2026-05-01",
         ]
 
     def test_Fold_OfACard_MasksItsNumberUntilValuesAreShown(self, base):
-        assert "Card number 9999 - invented-bank, first seen 2026-03-01" in said_on(
-            masked(base, PLASTIC)
-        )
+        line = "Listed as Everyday Card, CREDIT, VISA, ending {}, GBP - invented-bank, first seen "
+
+        assert said_on(masked(base, PLASTIC)) == [line.format("9999") + "2026-03-01"]
         assert "4321" not in masked(base, PLASTIC)
-        assert "Card number 4321 - invented-bank, first seen 2026-03-01" in said_on(
-            shown(base, PLASTIC)
-        )
+        assert said_on(shown(base, PLASTIC)) == [line.format("4321") + "2026-03-01"]
 
     def test_Fold_OfACard_NeverSaysTheNamePrintedOnIt(self, base):
         assert HOLDER not in shown(base, PLASTIC) and HOLDER not in masked(base, PLASTIC)
 
     def test_Fold_OfAnAccountNoBankFeeds_SaysNothingOfOne(self, base):
         assert stated_of(shown(base, PLAIN)) == []
+
+
+class TestANameThatArrivesLater:
+    def test_Fold_WhenAPullLandsANewNameAfterThePageWasRead_SaysItOnTheNextLoad(
+        self, tmp_path, monkeypatch
+    ):
+        def build(store: Store) -> None:
+            _rows(store, EVERYDAY)
+            binding = {
+                "source": "truelayer",
+                "provider_account_id": "tl-1",
+                "canonical_id": EVERYDAY,
+            }
+            (tmp_path / "accounts.json").write_text(
+                json.dumps({"bindings": [binding]}), encoding="utf-8"
+            )
+
+        with served_store(tmp_path, build, bound=()) as address:
+            set_environment(tmp_path, monkeypatch)
+            assert stated_of(shown(address, EVERYDAY)) == []
+
+            with Store(tmp_path / "store.sqlite3") as store:
+                day = date(2026, 7, 1)
+                land(store, "truelayer-accounts", "invented-bank", day, bank_list("Gold Current"))
+
+            assert any("Gold Current" in line for line in stated_of(shown(address, EVERYDAY)))
 
 
 class TestListsThatDoNotRead:
