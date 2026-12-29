@@ -66,6 +66,11 @@ pythonpath = ["src", "tests", "tests/core", "tests/ingest", "tests/verify", "tes
 # the name of the directory it lives in under tests/, applied once in tests/conftest.py, and
 # the directories mirror the packages of src/obdi; docs/BUILDING.md says how to select them.
 addopts = "--strict-markers"
+# A test's folder is kept only where it failed, and only for the newest run. A whole run writes
+# about 4 GB of them, and pytest's own rule keeps three runs: 12 GB on the build host, whose /tmp
+# is memory, which its other projects' tests share.
+tmp_path_retention_count = 1
+tmp_path_retention_policy = "failed"
 markers = [
     "core: records, money, masking, logs, errors, the clock, and the shared page vocabulary",
     "ingest: providers, parsers, the store, rebuild, extraction, matching, identity",
