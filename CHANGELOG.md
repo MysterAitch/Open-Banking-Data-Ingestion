@@ -42,6 +42,13 @@ transcription would add no reasoning that the subjects do not already carry.
   This month and Goals read a held one; with a commitment confirmed it also searched every
   transaction for what recurs. Both are now held until something they are made from changes. On the
   large invented store a repeat load of Position goes from 802 statements to 27.
+- **The pages are worked out before somebody opens one, after every change to the store.** The
+  first Today after a deploy took 17.7 s on the real store. The server did work pages out as it
+  started, but a deploy starts a rebuild at the same moment, so it found the store held, did
+  nothing, and never looked again; and it left out the files still to fetch, the slowest part. It
+  now looks every 20 seconds (every 2 during a rebuild), and works out Today's files, the position,
+  and what recurs once the store has changed and gone quiet, which covers a scheduled pull too.
+  Somebody who opens a page during that work still waits for it to finish.
 
 ## [0.4.417] - 2026-12-29
 

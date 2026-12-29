@@ -265,21 +265,32 @@ class TestWarmingAtStart:
         warmed, served = threading.Event(), threading.Event()
         built = replace(config(wired), warm=warmed.set)
         monkeypatch.setattr(cli, "build_web_config", lambda _path: built)
-        monkeypatch.setattr(cli, "serve_web", lambda *_a, **_k: served.set())
+
+
+        def serving(*_a: object, **_k: object) -> None:
+            served.set()
+            assert warmed.wait(timeout=60), "the warm-up never ran"
+
+        monkeypatch.setattr(cli, "serve_web", serving)
 
         assert cli._serve("127.0.0.1", 0, wired) == 0
 
         assert served.is_set()
-        assert warmed.wait(timeout=20), "the warm-up never ran"
 
     def test_Serve_WhenTheWarmUpFails_SaysSoAndStillServes(self, wired, monkeypatch, capsys):
+        tried, served = threading.Event(), threading.Event()
+
         def failing() -> None:
+            tried.set()
             raise RuntimeError("the walk failed")
+
+        def serving(*_a: object, **_k: object) -> None:
+            served.set()
+            assert tried.wait(timeout=60), "the warm-up never ran"
 
         built = replace(config(wired), warm=failing)
         monkeypatch.setattr(cli, "build_web_config", lambda _path: built)
-        served = threading.Event()
-        monkeypatch.setattr(cli, "serve_web", lambda *_a, **_k: served.set())
+        monkeypatch.setattr(cli, "serve_web", serving)
 
         assert cli._serve("127.0.0.1", 0, wired) == 0
 

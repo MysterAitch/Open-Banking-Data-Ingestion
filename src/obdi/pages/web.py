@@ -901,8 +901,11 @@ class WebConfig:
     #: against (`fetch_marks`), and a door that runs one write against the store and that world.
     fetch_marks_read: Callable[[date], tuple[MarkWorld, MarkSet]] | None = None
     fetch_marks_write: Callable[[Callable[[Store, MarkWorld], str]], str] | None = None
-    #: Work out what the first page would otherwise pay for; run once in the background at start.
+    #: Work out what the next page would otherwise pay for, and what the store looks like, which
+    #: differs whenever that has to be done again and is None while a rebuild holds the store. Run
+    #: in the background from the start (`cli._keep_warm`).
     warm: Callable[[], None] | None = None
+    warm_state: Callable[[], object | None] | None = None
     #: Protect an account through a date: (ref, through). Raises a DataError whose
     #: text never quotes a figure (`protection`).
     protect: Callable[[str, str], None] | None = None

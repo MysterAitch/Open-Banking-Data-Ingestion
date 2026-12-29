@@ -3350,16 +3350,33 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             return action(store, mark_world(store))
 
     def warm_memos() -> None:
-        """Work out both memos, so the first person after a start does not pay for them.
+        """Work out what the pages opened every day are made from, so nobody who opens one waits.
 
         A request that arrives while this runs waits on the same computation
         (`standing_data.KeyedMemo`).
 
-        Computes nothing while a rebuild holds the derived layer: the first page after the
-        rebuild pays for it instead, over the finished layer.
+        Computes nothing while a rebuild holds the derived layer: `_keep_warm` waits for its end.
         """
         with contextlib.suppress(RebuildInProgress):
-            account_standings()
+            fetch_gaps_report(datetime.now(UTC).date())
+            position_data()
+            recurring_data()
+
+    def warm_state() -> object | None:
+        """What `warm_memos` works from, for `_keep_warm` to see it change: the store's standing
+        epoch, the account map, and the dates the position (UTC) and what recurs (the owner's
+        clock) are read against. What the owner says of a payee is not here: it is one reading,
+        and is made on its next view."""
+        if hold_for(db_path) is not None:
+            return None
+        now = datetime.now(UTC)
+        with Store(db_path) as store:
+            return (
+                store.standing_epoch(),
+                *account_map_stamp(),
+                now.date().isoformat(),
+                local_day(now).isoformat(),
+            )
 
     def openings_key(store: Store) -> tuple[object, ...]:
         """The standings' key, and the provider-request log that a reading's unheld-Space note
@@ -5419,6 +5436,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         fetch_marks_read=fetch_marks_read,
         fetch_marks_write=fetch_marks_write,
         warm=warm_memos,
+        warm_state=warm_state,
         protect=protect,
         protect_withdraw=protect_withdraw,
         protect_accept=protect_accept,
@@ -5518,10 +5536,57 @@ def _serve(host: str, port: int, db_path: Path) -> int:
             "can begin a bank authorisation.",
             file=sys.stderr,
         )
-    if config.warm is not None:
-        threading.Thread(target=_warm, args=(config.warm,), name="warm-memos", daemon=True).start()
-    serve_web(config, host=host, port=port)
+    stopping = threading.Event()
+    if config.warm is not None and config.warm_state is not None:
+        threading.Thread(
+            target=_keep_warm,
+            args=(config.warm, config.warm_state, stopping.wait),
+            name="warm-memos",
+            daemon=True,
+        ).start()
+    try:
+        serve_web(config, host=host, port=port)
+    finally:
+        stopping.set()
     return 0
+
+
+#: How often the server looks whether the store has changed. A change is worked out at the second
+#: look that finds it the same, so between one and two of these after the last write.
+WARM_CHECK_SECONDS = 20.0
+#: The same while a rebuild holds the store: a deploy is when somebody is most likely to look, and
+#: the look is one read of a lease file.
+WARM_CHECK_SECONDS_WHILE_HELD = 2.0
+
+
+def _keep_warm(
+    warm: Callable[[], None],
+    state: Callable[[], object | None],
+    wait: Callable[[float], bool],
+) -> None:
+    """Work the pages out at the start and after each change to the store, until `wait` says stop.
+
+    READS ARE OPTIMISED AT THE EXPENSE OF WRITES: a deploy's rebuild and each scheduled pull make
+    everything held out of date, and the first person to open a page then waited 17.7 s for it.
+
+    A store that is still changing is left until two looks agree, so a pull's many writes, or a
+    person pressing buttons, are worked out once. The start and the end of a rebuild (`state` was
+    None) are not waited on. A failure is said and not retried until the store changes again.
+    """
+    worked_out: object | None = None
+    seen: object | None = None
+    while True:
+        try:
+            found = state()
+        except Exception as exc:
+            print(f"could not see whether the store changed: {exc}", file=sys.stderr, flush=True)
+            found = None
+        if found is not None and found != worked_out and seen in (None, found):
+            _warm(warm)
+            worked_out = found
+        seen = found
+        if wait(WARM_CHECK_SECONDS_WHILE_HELD if found is None else WARM_CHECK_SECONDS):
+            return
 
 
 def _warm(warm: Callable[[], None]) -> None:
