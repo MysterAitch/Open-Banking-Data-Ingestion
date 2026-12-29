@@ -539,8 +539,9 @@ class TestAnExcusedStatementRow:
         [outcome] = plan.outcomes
         [closing] = [c for c in outcome.closings if c.closing == self.CLOSING]
         assert closing.verdict is Verdict.FOLDED
-        assert closing.matched_excuses == ("matched to a row filed under other-card",)
-        assert closing.describe().count("excused: matched to a row filed under other-card") == 1
+        assert closing.matched_excuses == ("matched to a transaction filed under other-card",)
+        said = closing.describe()
+        assert said.count("excused: matched to a transaction filed under other-card") == 1
         [sibling] = store.transactions_for_account("other-card")
         assert sibling.entity_id not in plan.folds
 

@@ -217,7 +217,7 @@ class TestThePagesWhileARebuildRuns:
         assert PAUSED in page
         assert "listed" not in page.split("<pre", 1)[1]
         assert PAUSED not in after
-        assert "1 row of one size and direction listed, 0 held" in after
+        assert "1 transaction of one size and direction listed, 0 held" in after
 
     def test_Overview_OnTheHomePageDuringARebuild_SaysTheSentenceOnceAsTheVerdictAndPausesTheRest(
         self, served, household, monkeypatch

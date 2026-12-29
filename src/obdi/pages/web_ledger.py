@@ -43,6 +43,7 @@ from ..core.plural import agree, word
 from ..core.plural import plural as _plural
 from ..ingest.feed_item_shape import MIN_COMPARABLE, THRESHOLDS, differs
 from ..ingest.join_basis import COUNT_LABELS, count_sentence, how_words, moment_text, word_text
+from ..ingest.space_windows import CLOSED_SPACE_RETRY_DAYS
 from ..read.account_about import AccountAbout, ExpectedFold
 from ..read.account_names import AccountShown, code_html
 from ..read.balance_chart import OWN
@@ -1879,8 +1880,9 @@ def _family_html(family: Any, ref: str = "") -> str:
             body += (
                 f" The provider refused the request for the history of "
                 f"{_esc(str(family.unheld_refused))} of them on "
-                f'<span class="mono nowrap">{_esc(family.unheld_refused_on)}</span>, so they '
-                "cannot be fetched and recovering them will not help."
+                f'<span class="mono nowrap">{_esc(family.unheld_refused_on)}</span>. The '
+                f"pulls ask again by themselves within {CLOSED_SPACE_RETRY_DAYS} days, so there "
+                "is nothing to press."
             )
         if family.unheld_empty:
             body += (

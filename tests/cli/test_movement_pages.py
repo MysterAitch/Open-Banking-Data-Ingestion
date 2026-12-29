@@ -10,7 +10,7 @@ KNOWN ANSWERS:
     (i)   the household as landed
           the page names no fault, and the Overview raises nothing for it
     (ii)  the planted payment's sighting removed
-          the page says "1 row of one size and direction listed, 0 held" with
+          the page says "1 transaction of one size and direction listed, 0 held" with
           the date, account, and source, and shows neither the size nor the payee
           the Overview raises one item of the first band, linked to the page
     (iii) the check raising an error
@@ -122,7 +122,7 @@ class TestThePage:
 
         assert (
             f"2026-09-{DAY:02} starling-personal via {EXPORT} (out): "
-            "1 row of one size and direction listed, 0 held"
+            "1 transaction of one size and direction listed, 0 held"
         ) in page
         for hidden in (str(PRIVATE_MINOR), "42.17", PRIVATE_PAYEE, "Zebra"):
             assert hidden not in page

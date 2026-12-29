@@ -122,4 +122,4 @@ def test_Fault_WhenAnotherItemOfAnotherAmountIsListedAndNotHeld_IsStillReported(
 
     (line,) = says(store)
 
-    assert "1 row of one size and direction listed, 0 held" in line
+    assert "1 transaction of one size and direction listed, 0 held" in line

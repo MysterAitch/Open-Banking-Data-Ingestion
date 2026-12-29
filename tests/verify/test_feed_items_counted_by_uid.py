@@ -33,7 +33,8 @@ KNOWN ANSWERS, decided before the first run:
     two payments of one size on one day, each listed by a different changesSince fetch, either order
         two listed, two held, no fault
     a later WINDOW fetch over the day lists only a re-issue of the item
-        one fault: a row whose id the feed stopped listing ... possibly one payment held twice
+        one fault: a transaction whose id the feed stopped listing ... possibly one payment
+        held twice
     the same with a changesSince fetch
         no fault: it says nothing of an unchanged item
     the window ends before the day, or the later item is another recipient's
@@ -66,8 +67,8 @@ SHAPES = [(False, False), (False, True), (True, False), (True, True)]
 SHAPE_IDS = ["live", "live-again", "rebuilt", "rebuilt-again"]
 
 REISSUE = (
-    "a row whose id the feed stopped listing when another id of the same size and recipient "
-    "appeared: possibly one payment held twice"
+    "a transaction whose id the feed stopped listing when another id of the same size and "
+    "recipient appeared: possibly one payment held twice"
 )
 
 

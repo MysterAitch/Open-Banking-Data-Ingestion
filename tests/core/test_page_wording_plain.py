@@ -19,7 +19,7 @@ import re
 
 import httpx
 
-from obdi.core.page_words import RETIRED_ON_PAGES, ROWS_STILL_SAID_ON
+from obdi.core.page_words import RETIRED_ON_PAGES
 from obdi.core.plural import agree
 from page_dom import elements, parse
 from page_walk import household, household_served, invented, served, walked_pages  # noqa: F401
@@ -95,17 +95,8 @@ def routes_saying_rows(pages: dict[str, str]) -> dict[str, list[str]]:
 
 
 class TestATransactionIsNeverCalledARow:
-    def test_EveryPage_OutsideTheReportsStillToReword_SaysNoRow(self, walked_pages):  # noqa: F811
-        said = routes_saying_rows(walked_pages)
+    """The owner's word for the thing he recognises, where "row" names how it is stored. Read in
+    the states the invented store reaches; a sentence for any other state is not seen here."""
 
-        assert {route: said[route] for route in sorted(set(said) - set(ROWS_STILL_SAID_ON))} == {}
-
-    def test_EveryReportStillToReword_DoesSayRow_SoTheListCannotOutliveItsReason(
-        self, walked_pages  # noqa: F811
-    ):
-        assert sorted(set(ROWS_STILL_SAID_ON) - set(routes_saying_rows(walked_pages))) == []
-
-    def test_PagesOpenedEveryDay_AreNotAmongTheReportsStillToReword(self):
-        everyday = {"/", "/ledger", "/accounts", "/bring-in", "/position", "/connections", "/more"}
-
-        assert everyday & set(ROWS_STILL_SAID_ON) == set()
+    def test_EveryPage_SaysNoRow(self, walked_pages):  # noqa: F811
+        assert routes_saying_rows(walked_pages) == {}

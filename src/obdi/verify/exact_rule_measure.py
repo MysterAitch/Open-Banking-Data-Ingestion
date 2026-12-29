@@ -109,26 +109,26 @@ class AccountFigures:
             f"{self.unknown_id} carry an id that no landed feed item has.",
             f"{self.no_id} carry no id of this kind.",
             f"Of the {_pairs(joined)}, the store already holds {self.held_as_one_row} "
-            "as one stored row.",
+            "as one transaction.",
             f"Of the {_pairs(joined)}, the store holds {self.held_as_two_rows} as two different "
-            "rows, so a pair the id proves was not joined.",
-            f"Of the pairs held as two rows, {self.on_another_feed_uid} have the aggregator's "
-            "report on a stored row whose feed report has a different id, so the wrong "
-            "pair was joined.",
+            "transactions, so a pair the id proves was not joined.",
+            f"Of the pairs held as two transactions, {self.on_another_feed_uid} have the "
+            "aggregator's report on a transaction whose feed report has a different id, so the "
+            "wrong pair was joined.",
         ]
         if self.held_nowhere:
             lines.append(
                 f"Of the {_pairs(joined)}, {self.held_nowhere} could not be found "
-                "on any stored row."
+                "on any transaction held."
             )
         lines += [
-            f"The export listed {_rows(self.export_rows)} in all.",
+            f"The export listed {plural(self.export_rows, 'line')} in all.",
             f"{self.settled_one + self.settled_several} have a feed item of the same size and "
             "direction that settled on the export's date, in UTC or London time.",
             f"{self.settled_several} have several such feed items.",
             f"{self.settled_none} have none.",
             "Of those with exactly one, the store already holds "
-            f"{self.settled_one_held_as_one_row} as one row.",
+            f"{self.settled_one_held_as_one_row} as one transaction.",
         ]
         return lines
 
@@ -139,10 +139,6 @@ def _items(count: int) -> str:
 
 def _pairs(count: int) -> str:
     return f"{count} joined pair" if count == 1 else f"{count} joined pairs"
-
-
-def _rows(count: int) -> str:
-    return f"{count} row" if count == 1 else f"{count} rows"
 
 
 def _days(count: int) -> str:
@@ -186,7 +182,7 @@ class PairFigures:
 
 
 def _pairs_of_rows(count: int) -> str:
-    return "1 pair of stored rows" if count == 1 else f"{count} pairs of stored rows"
+    return "1 pair of transactions" if count == 1 else f"{count} pairs of transactions"
 
 
 def _candidate_pairs(count: int) -> str:
@@ -256,7 +252,7 @@ class SettlementFigures:
             + self.sets_of_another_payee
         )
         return [
-            f"This reads {_rows(self.export_rows)} the export listed, each once however many "
+            f"This reads {plural(self.export_rows, 'line')} of the export, each once however many "
             "files list it.",
             f"{self.one_candidate} name exactly one stored transaction by its settlement day.",
             f"Of those, {self.on_that_transaction} sit on that transaction and "
@@ -265,9 +261,9 @@ class SettlementFigures:
             f"feed report states a different settlement day, {self.on_another_no_feed} sit on "
             f"one with no feed report at all, and {self.on_another_other} sit on one of "
             "another kind.",
-            f"{self.on_none} of those one-candidate rows sit on no transaction.",
+            f"{self.on_none} of those one-candidate lines sit on no transaction.",
             f"{self.sharing_one_candidate} of those share their one transaction with another "
-            "export row of the same size and date, so the settlement rule leaves them to the "
+            "line of the same size and date, so the settlement rule leaves them to the "
             "existing order.",
             f"{self.several_candidates} name several stored transactions by their settlement "
             f"day: {self.candidates_two} name two, {self.candidates_three} name three, and "
@@ -281,17 +277,17 @@ class SettlementFigures:
             f"settlement time, {self.none_on_no_feed} sit on one with no feed report, "
             f"{self.none_on_other} sit on one of another kind, and {self.none_on_none} sit on "
             "no transaction.",
-            f"Taking the export rows of one size and date as a set, {self.sets_assignable} sets "
-            "could be assigned in order, each row to a transaction of its own, and "
+            f"Taking the export's lines of one size and date as a set, {self.sets_assignable} sets "
+            "could be assigned in order, each line to a transaction of its own, and "
             f"{sets_refused} could not "
-            f"({self.sets_fewer_rows_than_candidates} have fewer rows than transactions, "
+            f"({self.sets_fewer_rows_than_candidates} have fewer lines than transactions, "
             f"{self.sets_more_rows_than_candidates} have more, and "
             f"{self.sets_of_another_payee} name a payee that differs or a transaction another "
             "set names).",
-            f"The settlement rule would move {_rows(self.moved)} from one stored transaction "
-            "to another.",
+            f"The settlement rule would move {plural(self.moved, 'line')} from one stored "
+            "transaction to another.",
             f"{_transactions(self.dates_changed)} would carry another date as a result, counted "
-            "by moving those rows over the stored reports and giving each transaction the "
+            "by moving those lines over the stored reports and giving each transaction the "
             "date of its latest report.",
             f"{_days(self.days_changed)} would then hold a different total of counted "
             "transactions.",
@@ -320,7 +316,7 @@ class SettlementFigures:
             f"five, and {self.groups_of_more} of more.",
             f"{plural(self.groups_safe, 'group')} {agree(self.groups_safe, 'changes')} no "
             f"day's total; of those, {self.groups_safe_balance_changed} would still change the "
-            "rows a known balance is tested against.",
+            "transactions a known balance is tested against.",
             f"{plural(self.moves_safe, 'move')} {agree(self.moves_safe, 'is')} in groups that "
             f"change no day's total, and would re-date {plural(self.redated_safe, 'transaction')}"
             f"; {plural(self.moves_unsafe, 'move')} {agree(self.moves_unsafe, 'is')} in groups "
@@ -329,16 +325,18 @@ class SettlementFigures:
             f"Of the {plural(unsafe_groups, 'group')} that {agree(unsafe_groups, 'changes')} a "
             "day's total, "
             f"{self.unsafe_open_refused} {agree(self.unsafe_open_refused, 'is')} an open chain "
-            "that an export row the plan refuses would have closed, "
+            "that a line of the export the plan refuses would have closed, "
             f"{self.unsafe_open_unclosed} {agree(self.unsafe_open_unclosed, 'is')} an open chain "
-            f"that no export row would close, and {self.unsafe_other} "
+            f"that no line of the export would close, and {self.unsafe_other} "
             f"{agree(self.unsafe_other, 'is')} of another kind.",
         ]
 
     def _no_feed_sentences(self) -> list[str]:
         days = sorted(self.none_no_feed_days)
         if not days:
-            return ["No export row that names no transaction sits on one with no feed report."]
+            return [
+                "No line of the export that names no transaction sits on one with no feed report."
+            ]
         if self.feed_span is None:
             before, after, inside = len(days), 0, 0
             span = "the feed holds no item for this account"
@@ -349,7 +347,7 @@ class SettlementFigures:
             inside = len(days) - before - after
             span = f"the feed's items run from {first.isoformat()} to {last.isoformat()}"
         return [
-            f"The {plural(len(days), 'row')} on a transaction with no feed report "
+            f"The {plural(len(days), 'line')} on a transaction with no feed report "
             f"{agree(len(days), 'is')} dated from {days[0].isoformat()} to "
             f"{days[-1].isoformat()}; {span}, and {before} {agree(before, 'is')} dated before "
             f"it, {after} after it, and {inside} inside it."
@@ -375,14 +373,14 @@ class NoRowStatusFigures:
         if not self.rows:
             return [
                 "No stored transaction that is not history has, as the newest landed status of "
-                "its own feed item, a status that makes no row."
+                "its own feed item, a status that makes no transaction."
             ]
         pending = sum(1 for r in self.rows if r.row.status is TransactionStatus.PENDING)
         lines = [
             f"{_transactions(len(self.rows))} that {'is' if len(self.rows) == 1 else 'are'} "
             "not history "
             f"{'has' if len(self.rows) == 1 else 'have'}, as the newest landed status of "
-            "its own feed item, a status that makes no row.",
+            "its own feed item, a status that makes no transaction.",
             f"Of those, still pending: {pending}. Still booked: {len(self.rows) - pending}.",
             "Also reported by a source other than the bank's feed: "
             f"{sum(1 for r in self.rows if r.corroborated)}.",
@@ -431,20 +429,20 @@ class ExactRuleReport:
             )
         lines.append("")
         lines.append(
-            "Where the stored transactions hold the export's rows, against the settlement day "
-            "each row's date is, read from the stored transactions and the sources' reports "
+            "Where the stored transactions hold the export's lines, against the settlement day "
+            "each line's date is, read from the stored transactions and the sources' reports "
             "without changing them:"
         )
         if not self.settlement:
-            lines.append("  No account has export rows landed, so there is nothing to place.")
+            lines.append("  No account has an export landed, so there is nothing to place.")
         for placed in self.settlement:
             lines.append(f"{placed.account}:")
             lines.extend(f"  {sentence}" for sentence in placed.sentences())
         lines.append("")
         lines.append(
             "Stored transactions whose own feed item the bank's newest landed feed gives a "
-            "status that makes no row, read from the landed feeds and the stored transactions "
-            "without changing them:"
+            "status that makes no transaction, read from the landed feeds and the stored "
+            "transactions without changing them:"
         )
         if not self.no_row_status:
             lines.append(
@@ -456,11 +454,11 @@ class ExactRuleReport:
             lines.extend(f"  {sentence}" for sentence in declined.sentences())
         lines.append("")
         lines.append(
-            "Stored rows one record's exact rules name twice, read from the stored rows and "
-            "the sources' reports without changing them:"
+            "Transactions one record's exact rules name twice, read from the stored transactions "
+            "and the sources' reports without changing them:"
         )
         if not self.pairs:
-            lines.append("  No account holds a record whose id names one row and whose "
+            lines.append("  No account holds a record whose id names one transaction and whose "
                          "settlement day names another.")
         for found in self.pairs:
             lines.append(f"{found.account}:")
@@ -689,9 +687,9 @@ def pair_figures(store: Store, account_map: AccountMap) -> list[PairFigures]:
                 else f"the id {source} states"
             )
             figures.joins.append(
-                f"{names} names the row dated {first.value_date.isoformat()} seen by "
-                f"{_seen_by(store, first)}; its settlement day and payee name the row dated "
-                f"{second.value_date.isoformat()} seen by {_seen_by(store, second)}"
+                f"{names} names the transaction dated {first.value_date.isoformat()} seen by "
+                f"{_seen_by(store, first)}; its settlement day and payee name the transaction "
+                f"dated {second.value_date.isoformat()} seen by {_seen_by(store, second)}"
             )
         figures.refused = Counter(reason for key, reason in refused if key not in joined)
         if figures.joins or figures.refused:

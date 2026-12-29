@@ -211,7 +211,7 @@ class TestWhatABreakSays:
     def test_Span_WhenARowIsAddedInsideIt_SaysOneRowAddedAndItsDate(self, store):
         found = self.broken(store, lambda: add_r6(store))
 
-        assert found == ("1 row added to the protected period (dated 2026-03-07)",)
+        assert found == ("1 transaction added to the protected period (dated 2026-03-07)",)
 
     def test_Span_WhenARowIsWithdrawnFromIt_SaysOneRowGone(self, store):
         everyday(store)
@@ -223,17 +223,17 @@ class TestWhatABreakSays:
 
         withdraw_typed_transaction(store, ACCOUNT, typed)
 
-        assert says(store) == ("1 row gone from it (dated 2026-03-06)",)
+        assert says(store) == ("1 transaction gone from it (dated 2026-03-06)",)
 
     def test_Span_WhenARowChangesSize_SaysItsSizeChanged(self, store):
         found = self.broken(store, lambda: amend_r3(store))
 
-        assert found == ("1 row's size changed (dated 2026-03-10)",)
+        assert found == ("1 transaction's size changed (dated 2026-03-10)",)
 
     def test_Span_WhenARowChangesDate_SaysWhichDayItMovedTo(self, store):
         found = self.broken(store, lambda: amend_r3(store, -2000, D(2026, 3, 9)))
 
-        assert found == ("1 row's date changed (2026-03-10 to 2026-03-09)",)
+        assert found == ("1 transaction's date changed (2026-03-10 to 2026-03-09)",)
 
     def test_Span_WhenARowChangesStatus_SaysFromAndTo(self, store):
         found = self.broken(
@@ -246,7 +246,7 @@ class TestWhatABreakSays:
             ),
         )
 
-        assert found == ("1 row's status changed (booked to void on 2026-03-10)",)
+        assert found == ("1 transaction's status changed (booked to void on 2026-03-10)",)
 
     def test_Span_WhenARowIsAddedAfterTheThroughDate_NothingBreaks(self, store):
         met_account(store)
@@ -313,7 +313,7 @@ class TestWhatABreakSays:
         assert found.state == "intact" and found.accepted_on == D(2026, 4, 3)
         events = store.protection_events(ACCOUNT)
         assert [e["event"] for e in events] == ["pressed", "broken", "accepted"]
-        assert "1 row's size changed" in events[-1]["detail"]
+        assert "1 transaction's size changed" in events[-1]["detail"]
         assert broken_protections(store) == []
 
     def test_Accept_WhenNothingChanged_IsRefused(self, store):
@@ -362,7 +362,8 @@ class TestEarlierHistoryIsNotABreak:
         assert found.state == "intact", "the protected rows themselves are unchanged"
         assert found.earlier_fits is False
         assert found.earlier_said == (
-            "1 row dated before the protected period arrives at a different balance from the one "
+            "1 transaction dated before the protected period arrives at a different balance "
+            "from the one "
             "it was verified from."
         )
         assert broken_protections(store) == []
@@ -426,7 +427,9 @@ class TestARebuildThatChangesNothing:
         assert store.transactions_for_account(ACCOUNT) == []
         found = view(store)
         assert found.state == "broken"
-        assert found.changes == ("3 rows gone from it (dated 2026-03-02, 2026-03-05, 2026-03-10)",)
+        assert found.changes == (
+            "3 transactions gone from it (dated 2026-03-02, 2026-03-05, 2026-03-10)",
+        )
         assert store.protection_record(ACCOUNT) is not None
 
 
@@ -452,7 +455,7 @@ class TestABrokenProtectionIsLoud:
 
         found = [f for f in findings if f.key.startswith("protection-broken:")]
         assert [f.key for f in found] == [f"protection-broken:{ACCOUNT}"]
-        assert "1 row added to the protected period (dated 2026-03-07)" in found[0].message
+        assert "1 transaction added to the protected period (dated 2026-03-07)" in found[0].message
 
     def test_Alert_WhenNothingInAProtectedSpanChanged_HasNoSuchFinding(
         self, tmp_path, monkeypatch

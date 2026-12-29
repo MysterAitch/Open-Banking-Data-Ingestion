@@ -99,11 +99,11 @@ class IdentityHealth:
         for shared in self.shared:
             lines.append(
                 f"  {shared.account_id}: {plural(shared.identities, 'identity', 'identities')} "
-                f"shared by {plural(shared.rows, 'row')}"
+                f"shared by {plural(shared.rows, 'transaction')}"
             )
 
         lines.append("")
-        lines.append("Provider ids reported, against the rows that hold them:")
+        lines.append("Provider ids reported, against the transactions that hold them:")
         if not self.tallies:
             lines.append(
                 "  no provider ids are held, so there is nothing to compare - "
@@ -118,17 +118,17 @@ class IdentityHealth:
             if tally.folded:
                 apart = tally.folded - tally.folded_listed_together
                 line += (
-                    f" - {tally.folded} with no row of their own: "
+                    f" - {tally.folded} with no transaction of their own: "
                     f"{tally.folded_listed_together} listed in one response beside "
-                    "the id that holds the row, so a separate payment; "
+                    "the id that holds the transaction, so a separate payment; "
                     f"{apart} never listed beside it, as when a provider "
                     "renumbers one payment"
                 )
             if tally.surplus:
-                line += f" - {plural(tally.surplus, 'more row')} than ids"
+                line += f" - {plural(tally.surplus, 'more transaction')} than ids"
             if tally.absorbing_rows:
                 line += (
-                    f" ({plural(tally.absorbing_rows, 'row')} "
+                    f" ({plural(tally.absorbing_rows, 'transaction')} "
                     f"{agree(tally.absorbing_rows, 'has')} been sighted under "
                     "more than one id)"
                 )
@@ -137,21 +137,21 @@ class IdentityHealth:
             proven = self.folded_listed_together
             lines.append(
                 f"  TOTAL: {plural(self.folded, 'provider id')} "
-                f"{agree(self.folded, 'has')} no row of "
+                f"{agree(self.folded, 'has')} no transaction of "
                 f"{agree(self.folded, 'its')} own. "
                 f"{proven} {agree(proven, 'is')} proven separate payments folded into "
-                f"another row; {self.folded - proven} "
+                f"another transaction; {self.folded - proven} "
                 f"{agree(self.folded - proven, 'was')} never listed beside the id that holds "
-                "the row, which is what one payment given a new id looks like"
+                "the transaction, which is what one payment given a new id looks like"
             )
         else:
-            lines.append("  every provider id reported has a row of its own")
+            lines.append("  every provider id reported has a transaction of its own")
         if self.surplus:
             lines.append(
                 f"  TOTAL: {plural(self.surplus, 'payment')} {agree(self.surplus, 'is')} "
-                "held by more than one "
-                "row - the same provider id is the only id of two rows, so the "
-                "payment is counted twice"
+                "held as more than one "
+                "transaction - the same provider id is the only id of two transactions, so "
+                "the payment is counted twice"
             )
         return "\n".join(lines)
 

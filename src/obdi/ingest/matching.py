@@ -1117,10 +1117,10 @@ def second_row_named_by_exact_rules(
     return allowed[0].row if len(allowed) == 1 else None
 
 
-REFUSED_KIND = "a typed or history row"
-REFUSED_CONTRADICTED = "a row an id contradicts"
-REFUSED_OTHER_ID = "a row a source calls by another id"
-REFUSED_SAME_SOURCE = "a row the record's source already sighted"
+REFUSED_KIND = "a transaction typed by hand or kept as history"
+REFUSED_CONTRADICTED = "a transaction an id contradicts"
+REFUSED_OTHER_ID = "a transaction a source calls by another id"
+REFUSED_SAME_SOURCE = "a transaction the record's source already sighted"
 REFUSED_SEVERAL = "two or more settlement candidates"
 REFUSALS = (
     REFUSED_SEVERAL,

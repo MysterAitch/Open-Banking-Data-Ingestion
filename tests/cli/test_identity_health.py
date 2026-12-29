@@ -130,7 +130,8 @@ class TestProviderIdsAgainstTheRowsThatHoldThem:
         (tally,) = report.tallies
         assert (tally.folded, tally.folded_listed_together) == (1, 1)
         assert report.folded_listed_together == 1
-        assert "1 listed in one response beside the id that holds the row" in report.describe()
+        said = report.describe()
+        assert "1 listed in one response beside the id that holds the transaction" in said
 
     def test_Report_WhenTheIdsWereNeverListedTogether_TheFoldMayBeOnePaymentRenumbered(
         self, tmp_path
@@ -277,8 +278,8 @@ class TestProviderIdsAgainstTheRowsThatHoldThem:
         assert tally.surplus == 1
         assert tally.folded == 0
         assert report.surplus == 1
-        assert "1 more row than ids" in text
-        assert "held by more than one row" in text
+        assert "1 more transaction than ids" in text
+        assert "held as more than one transaction" in text
 
     def test_Report_WhenOnePaymentIsFoldedAndAnotherHeldTwice_NeitherHidesTheOther(
         self, tmp_path
@@ -325,7 +326,7 @@ class TestProviderIdsAgainstTheRowsThatHoldThem:
             report = identity_health(store)
 
         assert report.surplus == 0
-        assert "more row" not in report.describe()
+        assert "more transaction" not in report.describe()
 
     def test_Report_ForASourceThatCarriesNoIds_SaysNothingAboutIt(self, tmp_path):
         """An export with no provider ids offers nothing to count, and a row
@@ -394,7 +395,7 @@ class TestTheReportShowsCountsAndNothingElse:
             text = identity_health(store).describe()
 
         assert "no transactions share an identity" in text
-        assert "every provider id reported has a row of its own" in text
+        assert "every provider id reported has a transaction of its own" in text
 
     def test_Describe_OnAnEmptyStore_SaysThereIsNothingToCount(self, tmp_path):
         """Silence must not read as a pass."""

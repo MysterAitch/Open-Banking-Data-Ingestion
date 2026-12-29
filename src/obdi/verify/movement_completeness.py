@@ -159,17 +159,18 @@ class RowCountFault:
         where = f"{self.day.isoformat()} {self.account} via {self.source} ({self.direction})"
         if self.kind == REISSUED:
             return (
-                f"{where}: a row whose id the feed stopped listing when another id of the same "
-                f"size and recipient appeared: possibly one payment held twice ({self.explanation})"
+                f"{where}: a transaction whose id the feed stopped listing when another id of the "
+                "same size and recipient appeared: possibly one payment held twice "
+                f"({self.explanation})"
             )
         if self.kind in (DATED_LATER, DATED_EARLIER):
             when = "the next day" if self.kind == DATED_LATER else "the day before"
             return (
-                f"{where}: {_plural(self.listed, 'row')} of one size and direction "
+                f"{where}: {_plural(self.listed, 'transaction')} of one size and direction "
                 f"listed, held dated {when}"
             )
         line = (
-            f"{where}: {_plural(self.listed, 'row')} of one size and direction "
+            f"{where}: {_plural(self.listed, 'transaction')} of one size and direction "
             f"listed, {self.held} held"
         )
         clauses = [clause for clause in (self.explanation, *self.measured) if clause]
@@ -189,7 +190,7 @@ class RepeatedItems:
 
     def says(self) -> str:
         times = "twice" if self.twice else "more than once"
-        one = "it is one row" if self.items == 1 else "each is one row"
+        one = "it is one transaction" if self.items == 1 else "each is one transaction"
         return (
             f"{self.source} listed {_plural(self.items, 'item')} {times} in one artefact on "
             f"{self.day.isoformat()}; {one}"
@@ -683,28 +684,30 @@ def _explain(
                 same = sighting.stored_account == fault.account
                 elsewhere[(None if same else sighting.stored_account, sighting.observed)] = None
         if fault.listed == 1:
-            subject = "the listed row is"
+            subject = "the listed one is"
         elif fault.listed == 2:
-            subject = "both listed rows are"
+            subject = "both listed are"
         else:
-            subject = f"all {fault.listed} listed rows are"
+            subject = f"all {fault.listed} listed are"
         places = [
-            f"a stored row of another account, {account}, observed {day.isoformat()}"
+            f"a held transaction of another account, {account}, observed {day.isoformat()}"
             if account is not None
-            else f"a stored row of another day, observed {day.isoformat()}"
+            else f"a held transaction of another day, observed {day.isoformat()}"
             for account, day in sorted(elsewhere, key=lambda k: (k[1], k[0] or ""))
         ]
         if here:
-            rows = "one stored row" if len(here) == 1 else f"{len(here)} stored rows"
-            placed = f"{rows}, dated {_dates(s.value_date for s in here.values())}"
+            held_here = (
+                "one held transaction" if len(here) == 1 else f"{len(here)} held transactions"
+            )
+            placed = f"{held_here}, dated {_dates(s.value_date for s in here.values())}"
             if places:
-                subject = "the listed rows are"
+                subject = "the listed ones are"
                 placed += ", and on " + " and ".join(places)
             return f"{subject} sighted on {placed}"
         if places:
-            subject = "the listed row is" if fault.listed == 1 else "the listed rows are"
+            subject = "the listed one is" if fault.listed == 1 else "the listed ones are"
             return f"{subject} sighted on {' and '.join(places)}"
-        return f"{subject} sighted on no stored row"
+        return f"{subject} sighted on no held transaction"
 
     here_rows, ranked = _ranked_rows(fault, held, shape)
     surplus = ranked[fault.listed :]
@@ -713,13 +716,13 @@ def _explain(
     states = Counter(_status_word(here_rows[e][0].status) for e in surplus)
     named = " and ".join(f"{n} {word}" for word, n in sorted(states.items()))
     what = (
-        f"the surplus row is {next(iter(states))}"
+        f"the surplus transaction is {next(iter(states))}"
         if len(surplus) == 1
-        else f"the {len(surplus)} surplus rows are {named}"
+        else f"the {len(surplus)} surplus transactions are {named}"
     )
     artefacts = len({s.digest for s in others})
     if not artefacts:
-        return f"{what}, sighted by no artefact other than those that sight the listed row"
+        return f"{what}, sighted by no artefact other than those that sight the listed one"
     return (
         f"{what}, sighted by {_plural(artefacts, 'other artefact')} of {fault.source} "
         f"(observed {_dates(s.observed for s in others)})"
@@ -912,7 +915,7 @@ def _measure_balances(
     first, last = before[-1], after[0]
     change = (last.difference_minor or 0) - (first.difference_minor or 0)
     which = "surplus" if kind == SURPLUS else "missing"
-    rows = "row" if count == 1 else "rows"
+    rows = "transaction" if count == 1 else "transactions"
     between = (
         f"the known balances of {first.anchor.day.isoformat()} and {last.anchor.day.isoformat()}"
     )
@@ -921,12 +924,12 @@ def _measure_balances(
         word = "fewer" if kind == SURPLUS else "more"
         it = "it" if count == 1 else "them"
         return (
-            f"{between} are met by the rows as held, and with {count} {word} {rows} of that "
+            f"{between} are met by what is held, and with {count} {word} {rows} of that "
             f"size and direction they would differ by exactly {it}"
         )
     if change == (-signed if kind == SURPLUS else signed):
-        return f"{between} differ from the rows as held by exactly the {which} {rows}"
-    return f"{between} differ from the rows as held by an amount that is not the {which} {rows}"
+        return f"{between} differ from what is held by exactly the {which} {rows}"
+    return f"{between} differ from what is held by an amount that is not the {which} {rows}"
 
 
 def check_rows(

@@ -48,7 +48,7 @@ SHAPE_IDS = ["live", "rebuilt", "live-again", "rebuilt-again"]
 
 BETWEEN = f"the known balances of {FIRST_CLOSING.isoformat()} and {SECOND_CLOSING.isoformat()}"
 LINE = (
-    "2025-10-30 invented-card via truelayer (out): 1 row of one size and direction listed, "
+    "2025-10-30 invented-card via truelayer (out): 1 transaction of one size and direction listed, "
     "2 held"
 )
 
@@ -101,7 +101,9 @@ class TestWhichCountTheKnownBalancesSupport:
         (line,) = said(store)
 
         assert line.startswith(LINE)
-        assert line.endswith(f"; {BETWEEN} differ from the rows as held by exactly the surplus row")
+        assert line.endswith(
+            f"; {BETWEEN} differ from what is held by exactly the surplus transaction"
+        )
 
     def test_Fault_WhenTheStatementCountsTwoPayments_SaysTheBalancesAreMetAsHeld(
         self, made, order, again, rebuild
@@ -114,7 +116,7 @@ class TestWhichCountTheKnownBalancesSupport:
 
         assert line.startswith(LINE)
         assert line.endswith(
-            f"; {BETWEEN} are met by the rows as held, and with 1 fewer row of that size and "
+            f"; {BETWEEN} are met by what is held, and with 1 fewer transaction of that size and "
             "direction they would differ by exactly it"
         )
 
@@ -199,7 +201,7 @@ class TestWhatOneArtefactListsOfIds:
         try:
             (line,) = said(store)
 
-            assert "2 rows of one size and direction listed, 0 held" in line
+            assert "2 transactions of one size and direction listed, 0 held" in line
             assert "listed by 1 artefact, stating 2 distinct ids" in line
         finally:
             store.close()
@@ -214,7 +216,7 @@ class TestWhatOneArtefactListsOfIds:
             lines = [line for line in said(store) if "2025-10-30" in line]
 
             assert len(lines) == 1
-            assert "1 row of one size and direction listed, 0 held" in lines[0]
+            assert "1 transaction of one size and direction listed, 0 held" in lines[0]
             assert "listed by 2 artefacts, stating 1 distinct id" in lines[0]
         finally:
             store.close()
@@ -228,7 +230,7 @@ class TestWhatOneArtefactListsOfIds:
         try:
             lines = [line for line in said(store) if "2025-10-30" in line]
 
-            assert "1 row of one size and direction listed, 0 held" in lines[0]
+            assert "1 transaction of one size and direction listed, 0 held" in lines[0]
             assert "listed by 2 artefacts, stating 2 distinct ids" in lines[0]
         finally:
             store.close()

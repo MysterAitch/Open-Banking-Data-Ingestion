@@ -129,17 +129,18 @@ Of the loose ends below:
   (`overview.closings_awaited`). Not measured on the real store: an account still open whose
   bank issues no statement in a month with no transactions will be asked for one, and setting it
   aside is the answer to that. A quarterly or yearly statement is still never due.
-- Open, a rule change to be measured first: an aggregator transaction whose id names a different
-  feed payment is kept apart.
+- Measured on the real store on 2026-12-29, no rule change needed: an aggregator transaction whose
+  id names a different feed payment is kept apart, and there is none. All 4,517 the aggregator
+  listed carry the id of a feed payment and are held as one transaction with it, and no two
+  transactions share an identity. "Is any payment counted twice?" counts both; a shared identity
+  is a fault it names, and a pair held apart is only a count to be read there.
 - Open, waiting on the read-model trigger: the account page's first load reads every feed
   artefact's payload (`tests/read/test_ledger_speed.py`, the faithful class).
-- Open, presentation: "rows" on Identity health, the one report left in
-  `page_words.ROWS_STILL_SAID_ON`. There the word is a stored transaction in one sentence and a
-  line of an export in the next, so each needs its own noun. The other six were reworded in
-  0.4.415. Every other page is held to "transaction" by the page walk, in the states its invented store
-  reaches. Text written down before the change keeps the old word wherever it is shown: a kept
-  statement's masked shape, a lock's record of what changed ("1 row gone"), a rebuild's summary,
-  and the reasons a Space fold or the matcher gives.
+- Done, "rows" in the reports: six in 0.4.415 and Identity health, the last, in 0.4.417, where
+  what is held is a transaction and what an export prints is a line. Every page is now held to
+  it by the page walk, in the states its invented store reaches. Still said, and not planned: a
+  kept statement's masked shape, a rebuild's summary, the reasons a Space fold gives, the
+  command line, and text written down before the change ("1 row gone" in a lock's record).
 - Open, the owner's: "artefact" as a page word; whether to state a balance for the cash account
   and the credit union loan.
 
@@ -345,7 +346,7 @@ Seen on the real store the first time the rebuilt Today was read there (0.4.337,
   a stale id from the aggregator could show as a duplicate.
 - The main account's page still reads every source report for the account on each load
   (v0.4.336 speed work: 193 to 81 queries warm; the next cost is that read).
-- "Artefact" as a page word is undecided; "rows" remains in some reports.
+- "Artefact" as a page word is undecided.
 - (Done after 0.4.354.) Today shows times in London's clock, not UTC: every page time goes through
   `page_times` (`PAGE_ZONE`), and the "All times are UTC" line is gone. The scheduler's own record,
   the Actual results lists, the fetch attempts and timeline, and a bank's stated transaction times

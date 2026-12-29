@@ -276,7 +276,7 @@ class OpeningFigures:
         if self.unplaced:
             lines.append(
                 f"{plural(self.unplaced, 'opening balance')} cannot be placed: the statement "
-                "prints no start and lists no row."
+                "prints no start and lists no transaction."
             )
         if self.with_spaces:
             lines.append(
@@ -286,11 +286,11 @@ class OpeningFigures:
                 "figure, never the account's own. "
                 + (
                     f"{self.blind_held} of them {agree(self.blind_held, 'is')} already among "
-                    "the family's known balances, tested against the family's rows as closing "
-                    "balances are. "
+                    "the family's known balances, tested against the family's transactions as "
+                    "closing balances are. "
                     if self.family_read
                     else "No whole-account reading is held for the family, so none is tested "
-                    "against the family's rows yet. "
+                    "against the family's transactions yet. "
                 )
                 + "None is added to the account's own reading."
             )
@@ -303,14 +303,15 @@ class OpeningFigures:
         lines.append(
             f"Placed: {by_how[PlacedBy.DATED_BY_STATEMENT]} on the day the statement dates it, "
             f"{by_how[PlacedBy.DAY_BEFORE_START]} on the day before the start it prints, and "
-            f"{by_how[PlacedBy.DAY_BEFORE_FIRST_ROW]} on the day before its first listed row."
+            f"{by_how[PlacedBy.DAY_BEFORE_FIRST_ROW]} on the day before the first "
+            "transaction it lists."
         )
         contradicted = [p for p in self.placed if p.contradicted]
         if contradicted:
             lines.append(
                 f"{plural(len(contradicted), 'statement')} {agree(len(contradicted), 'lists')} a "
-                "row dated before the start it prints, so its opening balance is placed by the "
-                f"row (closing {_dates([p.closing for p in contradicted])})."
+                "transaction dated before the start it prints, so its opening balance is placed "
+                f"by that transaction (closing {_dates([p.closing for p in contradicted])})."
             )
         lines.append(
             f"Already a known balance of the same figure: {len(self.redundant)}. On a day with "
@@ -336,7 +337,7 @@ class OpeningFigures:
             f"Of the {len(self.new)} on a new day, {len(self.first)} "
             f"{agree(len(self.first), 'has')} no known balance before "
             f"{agree(len(self.first), 'it')}, {len(self.reproduced)} would be reproduced by "
-            "the rows held from the known balance before them, and "
+            "the transactions held from the known balance before them, and "
             f"{len(self.unreproduced)} would not"
             + (
                 " ("
@@ -354,10 +355,10 @@ class OpeningFigures:
         if self.doubted:
             lines.append(
                 f"{plural(len(self.doubted), 'opening balance')} {agree(len(self.doubted), 'has')}"
-                " rows held by another source in the days before it that no statement lists, "
-                "which contradicts the statement being complete: "
+                " transactions held by another source in the days before it that no statement "
+                "lists, which contradicts the statement being complete: "
                 + ", ".join(
-                    f"closing {p.closing.isoformat()} ({plural(count, 'row')})"
+                    f"closing {p.closing.isoformat()} ({plural(count, 'transaction')})"
                     for p, count in self.doubted
                 )
                 + "."
@@ -373,13 +374,13 @@ class OpeningFigures:
             f"{_days(self.newly_not_agreeing)}."
         )
         lines.append(
-            f"Rows before the first known balance, untested today, that the first statement's "
-            f"opening balance would test: {self.rows_now_tested}."
+            f"Transactions before the first known balance, untested today, that the first "
+            f"statement's opening balance would test: {self.rows_now_tested}."
         )
         lines.append(
-            "The opening figure the rows are counted from would change."
+            "The opening figure the transactions are counted from would change."
             if self.opening_changes
-            else "The opening figure the rows are counted from would not change."
+            else "The opening figure the transactions are counted from would not change."
         )
         return lines
 

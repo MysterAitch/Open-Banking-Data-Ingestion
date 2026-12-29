@@ -504,9 +504,11 @@ class TestWhatTheLedgerPageSaysOfAnUnheldSpace:
         shown = _family_html(masked)
         return re.sub(r"<[^>]+>", "", shown).replace("&#x27;", "'")
 
-    def test_Page_WhenTheProviderRefused_SaysSoWithTheDateAndNotToRecover(
+    def test_Page_WhenTheProviderRefused_SaysSoWithTheDateAndThatItWillBeAskedAgain(
         self, store, monkeypatch, tmp_path
     ):
+        """It once said the history "cannot be fetched", from one refusal, although the pulls ask
+        again: at the next one where the range was too long, and after a month otherwise."""
         Provider(monkeypatch, "refused")
         first_pull_names_the_space(store)
         pull(store)
@@ -515,7 +517,8 @@ class TestWhatTheLedgerPageSaysOfAnUnheldSpace:
 
         today = datetime.now(UTC).date().isoformat()
         assert f"The provider refused the request for the history of 1 of them on {today}" in text
-        assert "recovering them will not help" in text
+        assert "The pulls ask again by themselves within 30 days" in text
+        assert "cannot be fetched" not in text
         assert "the next pull fetches its history" not in text
 
     def test_Page_WhenTheProviderAnsweredEmpty_SaysSoWithTheDate(

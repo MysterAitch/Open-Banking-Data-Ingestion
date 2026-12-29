@@ -175,7 +175,7 @@ class TestAPaymentTheBankLaterDeclined:
         assert figures_of(store).rows == []
         assert describe(store) == (
             "No stored transaction that is not history has, as the newest landed status of "
-            "its own feed item, a status that makes no row."
+            "its own feed item, a status that makes no transaction."
         )
 
     def test_Measurement_WhenNothingWasDeclined_SaysNoneRatherThanNothing(self, stores, rebuild):

@@ -113,7 +113,7 @@ class PeriodKind(StrEnum):
 #: The excuse of a leftover that is a proven leg of an internal transfer.
 TRANSFER_EXCUSE = "a proven internal transfer"
 #: What an excuse for a row matched to a sibling account begins with; the account follows.
-SIBLING_EXCUSE = "matched to a row filed under "
+SIBLING_EXCUSE = "matched to a transaction filed under "
 
 
 @dataclass(frozen=True)
@@ -409,7 +409,7 @@ def _period_lines(period: Period, *, masked: bool) -> list[str]:
             )
         for single in period.single_rows:
             lines.append(
-                f"      held row: {single.row_date} {format_amount(single.amount_minor)} "
+                f"      held transaction: {single.row_date} {format_amount(single.amount_minor)} "
                 f"{single.description!r} ({' and '.join(single.holders)})"
             )
     return lines

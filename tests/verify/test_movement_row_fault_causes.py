@@ -24,8 +24,8 @@ sources landed in EVERY order and rebuilt. KNOWN ANSWERS, decided before the fir
           no fault
     (iii) a Coffee reissued by a later feed fetch under a new id (the same day and size), settled,
           the later fetch a WINDOW of transaction time
-          one fault, starling, day 3: "a row whose id the feed stopped listing when another id of
-          the same size and recipient appeared: possibly one payment held twice"
+          one fault, starling, day 3: "a transaction whose id the feed stopped listing when
+          another id of the same size and recipient appeared: possibly one payment held twice"
     (iv)  the same, the reissue pending, or reversed: the same fault
     (v)   the same, the later fetch a changesSince: no fault, because a changesSince fetch lists
           what changed and its silence about an unchanged item is not absence
@@ -33,9 +33,9 @@ sources landed in EVERY order and rebuilt. KNOWN ANSWERS, decided before the fir
     PLANTED, because the importer derives rows and sightings from the same bytes and cannot
     disagree with itself
     (vi)  the Taxi sighting removed
-          "the listed row is sighted on no stored row"
+          "the listed one is sighted on no held transaction"
     (vii) the Taxi sighting observed five days later
-          "the listed row is sighted on a stored row of another day, observed 2026-09-13"
+          "the listed one is sighted on a held transaction of another day, observed 2026-09-13"
     (viii) the same, and the stored row moved to the Bills Space
           "... of another account, starling-space-bills, observed 2026-09-13"
 """
@@ -125,8 +125,8 @@ class TestTwoListedRowsSightedOnOneStoredRow:
         # replayed after both other sources; replayed earlier, each row keeps its own.
         assert said(store) == (
             [
-                f"2026-09-06 {MAIN} via {EXPORT} (out): 2 rows of one size and direction "
-                "listed, 1 held: both listed rows are sighted on one stored row, dated 2026-09-06"
+                f"2026-09-06 {MAIN} via {EXPORT} (out): 2 transactions of one size and direction "
+                "listed, 1 held: both listed are sighted on one held transaction, dated 2026-09-06"
                 f"{BY_ONE_ARTEFACT}"
             ]
             if export_is_replayed_last(store)
@@ -171,10 +171,10 @@ class TestARowHeldTwiceWhereOneIsListed:
         store = reissued(status, export_last)
 
         assert said(store) == [
-            f"2026-09-03 {MAIN} via starling (out): a row whose id the feed stopped listing when "
-            "another id of the same size and recipient appeared: possibly one payment held twice "
-            "(its id is absent from the 1 later fetch that asks for its day, asking by "
-            "transaction-time window)"
+            f"2026-09-03 {MAIN} via starling (out): a transaction whose id the feed stopped "
+            "listing when another id of the same size and recipient appeared: possibly one "
+            "payment held twice (its id is absent from the 1 later fetch that asks for its day, "
+            "asking by transaction-time window)"
         ]
 
     @pytest.mark.parametrize("export_last", [False, True], ids=["export-first", "export-last"])
@@ -209,8 +209,9 @@ class TestAListedRowWhoseSightingIsElsewhere:
         drop_sighting(store, only["entity_id"])
 
         assert said(store) == [
-            f"2026-09-08 {MAIN} via {EXPORT} (out): 1 row of one size and direction listed, "
-            f"0 held: the listed row is sighted on no stored row{BY_ONE_ARTEFACT}"
+            f"2026-09-08 {MAIN} via {EXPORT} (out): 1 transaction of one size and direction "
+            "listed, "
+            f"0 held: the listed one is sighted on no held transaction{BY_ONE_ARTEFACT}"
         ]
 
     @pytest.mark.parametrize("order", CASES)
@@ -220,8 +221,9 @@ class TestAListedRowWhoseSightingIsElsewhere:
         move_sighting(store, only["entity_id"], "2026-09-13")
 
         assert said(store)[0] == (
-            f"2026-09-08 {MAIN} via {EXPORT} (out): 1 row of one size and direction listed, "
-            "0 held: the listed row is sighted on a stored row of another day, "
+            f"2026-09-08 {MAIN} via {EXPORT} (out): 1 transaction of one size and direction "
+            "listed, "
+            "0 held: the listed one is sighted on a held transaction of another day, "
             f"observed 2026-09-13{BY_ONE_ARTEFACT}"
         )
 
@@ -232,8 +234,9 @@ class TestAListedRowWhoseSightingIsElsewhere:
         move_sighting(store, only["entity_id"], "2026-09-13", account=BILLS)
 
         assert said(store)[0] == (
-            f"2026-09-08 {MAIN} via {EXPORT} (out): 1 row of one size and direction listed, "
-            f"0 held: the listed row is sighted on a stored row of another account, {BILLS}, "
+            f"2026-09-08 {MAIN} via {EXPORT} (out): 1 transaction of one size and direction "
+            "listed, "
+            f"0 held: the listed one is sighted on a held transaction of another account, {BILLS}, "
             f"observed 2026-09-13{BY_ONE_ARTEFACT}"
         )
 
@@ -248,6 +251,7 @@ class TestAListedRowWhoseSightingIsElsewhere:
         drop_sighting(store, only["entity_id"])
 
         assert said(store) == [
-            f"2026-09-08 {MAIN} via {EXPORT} (out): 1 row of one size and direction listed, "
-            f"0 held: the listed row is sighted on no stored row{BY_ONE_ARTEFACT}"
+            f"2026-09-08 {MAIN} via {EXPORT} (out): 1 transaction of one size and direction "
+            "listed, "
+            f"0 held: the listed one is sighted on no held transaction{BY_ONE_ARTEFACT}"
         ]

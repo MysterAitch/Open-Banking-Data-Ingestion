@@ -208,7 +208,7 @@ class TestABreakOnThePage:
         page = self.broken(lab)
 
         assert "The locked stretch, through 2026-03-20, has changed since" in page
-        assert "1 row added to the protected period (dated 2026-03-07)" in page
+        assert "1 transaction added to the protected period (dated 2026-03-07)" in page
         assert "Accept the change and lock in again" in page
         assert "Locked in to 2026-03-20, but that stretch has changed since." in said(page), (
             "the sentence says so too"

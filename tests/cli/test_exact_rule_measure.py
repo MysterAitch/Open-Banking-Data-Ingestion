@@ -269,8 +269,8 @@ class TestThePage:
         assert "The aggregator listed 6 items in all." in page
         assert "4 carry a provider id that is the own id of a landed feed item." in page
         assert "Of those, 1 agree on the instant to the second." in page
-        assert "Of the 4 joined pairs, the store already holds 4 as one stored row." in page
-        assert "The export listed 12 rows in all." in page
+        assert "Of the 4 joined pairs, the store already holds 4 as one transaction." in page
+        assert "The export listed 12 lines in all." in page
         for hidden in ("Bakery", "Hatter", "Locksmith", "5.20", "520", "f-bakery"):
             assert hidden not in page
 

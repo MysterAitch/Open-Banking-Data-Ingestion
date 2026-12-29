@@ -20,7 +20,7 @@ KNOWN ANSWERS, decided before the first run:
 
     a statement counting ONE payment, the aggregator listing it twice under one id in one artefact
         no fault; one sentence of information: "truelayer listed 1 item twice in one artefact on
-        2025-10-30; it is one row"; the account is in agreement through the second closing
+        2025-10-30; it is one transaction"; the account is in agreement through the second closing
     the aggregator listing two ids of one size on one day in one artefact, nothing derived yet
         a fault: 2 listed, 0 held; the account is held back from the day
 """
@@ -46,7 +46,7 @@ from obdi.verify.movement_completeness import check_rows, movement_completeness
 ORDERS = [("statements", "aggregator"), ("aggregator", "statements")]
 SHAPES = [(False, False), (False, True), (True, False), (True, True)]
 SHAPE_IDS = ["live", "live-again", "rebuilt", "rebuilt-again"]
-SAID_ONCE = "truelayer listed 1 item twice in one artefact on 2025-10-30; it is one row"
+SAID_ONCE = "truelayer listed 1 item twice in one artefact on 2025-10-30; it is one transaction"
 
 
 def canonical(ref: str) -> str:

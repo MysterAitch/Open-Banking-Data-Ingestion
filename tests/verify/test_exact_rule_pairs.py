@@ -63,8 +63,8 @@ FEED_LAST = [("export", "aggregator", "feed"), ("aggregator", "export", "feed")]
 SHAPES = [(False, False), (False, True), (True, False), (True, True)]
 SHAPE_IDS = ["live", "live-again", "rebuilt", "rebuilt-again"]
 LATE_PAIR = (
-    "starling's own id names the row dated 2026-09-14 seen by starling and truelayer; its "
-    "settlement day and payee name the row dated 2027-01-20 seen by starling-csv alone"
+    "starling's own id names the transaction dated 2026-09-14 seen by starling and truelayer; its "
+    "settlement day and payee name the transaction dated 2027-01-20 seen by starling-csv alone"
 )
 
 
@@ -150,7 +150,7 @@ class TestTheReport:
 
         text = exact_rule_report(store, MAP).describe()
 
-        assert "2 pairs of stored rows" in text
+        assert "2 pairs of transactions" in text
         assert LATE_PAIR in text
         assert len(store.all_transactions()) == rows
         assert store.connection.execute(count_sightings).fetchone()[0] == sightings
@@ -161,7 +161,7 @@ class TestTheReport:
 
         text = exact_rule_report(store, MAP).describe()
 
-        assert "No account holds a record whose id names one row and whose settlement day" in text
+        assert "No account holds a record whose id names one transaction and whose" in text
 
     def test_Page_WhenMoreThanFivePairs_NamesFiveAndCountsTheRest(self, stores):
         far = [
@@ -180,8 +180,8 @@ class TestTheReport:
 
         text = exact_rule_report(store, MAP).describe()
 
-        assert "7 pairs of stored rows" in text
-        assert text.count("starling's own id names the row dated") == NAMED_PAIRS
+        assert "7 pairs of transactions" in text
+        assert text.count("starling's own id names the transaction dated") == NAMED_PAIRS
         assert "  and 2 more" in text
 
     def test_Page_WhenMasked_NamesNoFigureDescriptionOrPayee(self, stores):

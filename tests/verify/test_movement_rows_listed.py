@@ -166,7 +166,7 @@ class TestARowListedIsHeldOnce:
             "out",
         )
         assert (fault.kind, fault.listed, fault.held) == (COLLAPSED, 2, 1)
-        assert "2 rows of one size and direction listed, 1 held" in fault.says()
+        assert "2 transactions of one size and direction listed, 1 held" in fault.says()
 
     @pytest.mark.parametrize("order", ORDER_CASES)
     def test_RowsListed_WhenARowsSightingIsAbsent_ReportsListedOneHeldNone(self, stores, order):
@@ -392,7 +392,7 @@ class TestTheCombinedReport:
 
         text = movement_completeness(store, canonical).describe()
 
-        assert "2 rows of one size and direction listed, 1 held" in text
+        assert "2 transactions of one size and direction listed, 1 held" in text
         for hidden in ("350", "3.50", "Coffee", "COFFEE", "1275"):
             assert hidden not in text
 

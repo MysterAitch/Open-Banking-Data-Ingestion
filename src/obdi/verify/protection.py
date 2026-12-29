@@ -291,7 +291,7 @@ class SpanChange:
 
 
 def _rows(count: int) -> str:
-    return f"{count} row" if count == 1 else f"{count} rows"
+    return f"{count} transaction" if count == 1 else f"{count} transactions"
 
 
 def _dated(days: tuple[date, ...]) -> str:

@@ -6100,7 +6100,7 @@ class ConnectionHandler(
                 "<p>Two facts could replace guesswork in matching: an aggregator item's own "
                 "id is a feed item's own id, and the export lists a card payment on the day the "
                 "feed says it settled. These count how often each holds, read from the "
-                "landed artefacts and not from the stored rows.</p>",
+                "landed artefacts and not from the transactions held.</p>",
                 exact,
             )
         )

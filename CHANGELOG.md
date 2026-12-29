@@ -26,6 +26,23 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.417] - 2026-12-29
+
+### Changed
+
+- **"Is any payment counted twice?" calls a transaction a transaction and not a "row"**, the last
+  report that did. There the word had two meanings, so there are two nouns: what obdi holds is a
+  transaction, and what an export prints is a line. The list of reports excused from the rule is
+  gone, and every page is now held to it. So are three sentences the invented store never reaches
+  and the check therefore never saw: what changed in a locked stretch, a statement check's held
+  transaction, and one excused as another account's.
+
+### Fixed
+
+- **A Space whose history the bank refused is no longer said to be beyond fetching.** The account
+  page said its transactions "cannot be fetched", from one refusal, while the pulls go on asking:
+  at the next one where the range was too long, and within 30 days otherwise. It now says that.
+
 ## [0.4.416] - 2026-12-29
 
 ### Changed
