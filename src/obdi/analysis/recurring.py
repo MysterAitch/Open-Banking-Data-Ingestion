@@ -177,6 +177,16 @@ _GRACE_DAYS = {
 
 
 @dataclass(frozen=True)
+class EarlierTerms:
+    """What a series was before its rhythm changed (`_joined`)."""
+
+    cadence: str
+    usual_minor: int
+    first_seen: date
+    last_seen: date
+
+
+@dataclass(frozen=True)
 class Series:
     """One recurring thing: what it is, how often, how much, and what is the matter with it."""
 
@@ -261,7 +271,7 @@ class Series:
     named_by: tuple[str, ...] = ()
     #: For a stopped series, the payments to the same payee after its last occurrence that are in
     #: no series found, and the newest one's day. A subscription moved from monthly to yearly has
-    #: stopped as a monthly one and is not cancelled, and until a third yearly payment nothing
+    #: stopped as a monthly one and is not cancelled, and until a fourth yearly payment nothing
     #: else says so.
     paid_since: int = 0
     paid_since_last: date | None = None
@@ -272,6 +282,14 @@ class Series:
     foreign_currency: str = ""
     foreign_minor: int = 0
     foreign_latest_minor: int = 0
+    #: The terms it was on before, oldest first, where its rhythm changed (`_joined`). Every other
+    #: field is of the terms it is on now, and `changed` is then set whatever its price did.
+    before: tuple[EarlierTerms, ...] = ()
+
+    @property
+    def price_changed(self) -> bool:
+        """Whether the latest amount is not the usual one, by more than the detector's tolerance."""
+        return self.steady and abs(self.drift_percent) > CHANGE_PERCENT
 
     @property
     def amount_repeats(self) -> bool:
@@ -747,7 +765,42 @@ def _series_in_group(
         found.append(
             replace(series, paid_since=len(since), paid_since_last=max(since, default=None))
         )
-    return found
+    return _joined(found)
+
+
+def _joined(found: list[Series]) -> list[Series]:
+    """One payee's series with those that ran strictly one after another in an account made one:
+    the newest, saying what it was before.
+
+    Only where EVERY series the payee has in the account follows the last, each stopped before the
+    next began and the next begun by the time the last was due again, and the rhythm changed. Two
+    that overlap are two things bought from one payee, and then nothing says which of them a third
+    one follows; one begun after a payment was missed was dropped and taken up again, or is
+    something else. A habit is never stopped or replaced."""
+    by_account: dict[str, list[Series]] = defaultdict(list)
+    for series in found:
+        by_account[series.account].append(series)
+    joined: list[Series] = []
+    for held in by_account.values():
+        held.sort(key=lambda s: s.first_seen)
+        *earlier, newest = held
+        follows = all(
+            one.stopped
+            and after.kind != HABIT
+            and one.last_seen
+            < after.first_seen
+            <= one.next_expected + timedelta(days=_GRACE_DAYS[one.cadence])
+            for one, after in pairwise(held)
+        )
+        if not follows or all(one.cadence == newest.cadence for one in earlier):
+            joined.extend(held)
+            continue
+        terms = tuple(
+            EarlierTerms(one.cadence, one.usual_minor, one.first_seen, one.last_seen)
+            for one in earlier
+        )
+        joined.append(replace(newest, changed=True, before=terms))
+    return joined
 
 
 #: What a group that does not fit as a whole is divided by, in turn: account, then exact amount.

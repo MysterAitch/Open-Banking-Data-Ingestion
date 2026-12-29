@@ -60,10 +60,12 @@ ACT_REMOVE = "remove"
 @dataclass(frozen=True)
 class PriceOffer:
     """A new window the series' newest payments ask for: the amount they are at, from the first
-    day of the run of payments at it."""
+    day of the run of payments at it. `rhythm` is the cadence they are at where the window is on
+    another, "" where only the price moved."""
 
     amount_minor: int
     from_day: date
+    rhythm: str = ""
 
 
 @dataclass(frozen=True)
@@ -151,8 +153,11 @@ def match_series(
     cadence, it leaves the same account in the same direction, and the payee is the same
     (`same_payee`). The nearest pairs by amount are taken first, so that the series and the
     commitment of two products to one payee meet their own match, and each side is taken once.
+    A series whose rhythm changed (`Series.before`) also belongs to the commitment still open on
+    what it was before, and is offered to it as new terms (`price_offer`), but only where no
+    commitment is on what it is now: recorded on the old one, that would make two of one thing.
     """
-    candidates: list[tuple[float, int, int]] = []
+    candidates: list[tuple[bool, float, int, int]] = []
     for si, series in enumerate(found):
         for ci, commitment in enumerate(commitments):
             window = commitment.current
@@ -161,15 +166,17 @@ def match_series(
                 or commitment.account != series.account
                 or commitment.direction != series.direction
                 or window.currency != series.currency
-                or window.cadence != series.cadence
                 or not same_payee(commitment.entity_id, commitment.name_key, series)
             ):
                 continue
-            candidates.append((_distance(series, window), si, ci))
+            if window.cadence == series.cadence:
+                candidates.append((False, _distance(series, window), si, ci))
+            elif _was_on(series, window):
+                candidates.append((True, _distance_before(series, window), si, ci))
     candidates.sort()
     matched: list[Confirmation | None] = [None] * len(found)
     used: set[int] = set()
-    for _nearness, si, ci in candidates:
+    for _was, _nearness, si, ci in candidates:
         if matched[si] is None and ci not in used:
             commitment = commitments[ci]
             matched[si] = Confirmation(
@@ -252,6 +259,25 @@ def match_dismissals(
     ]
 
 
+def _was_on(series: Series, window: Window) -> bool:
+    """Whether `window`, still open, is of the terms the series was on before its rhythm changed.
+    One the owner closed is over by their word, so what is paid now is asked about afresh."""
+    return (
+        window.to_day is None
+        and window.from_day < series.first_seen
+        and any(terms.cadence == window.cadence for terms in series.before)
+    )
+
+
+def _distance_before(series: Series, window: Window) -> float:
+    """`_distance`, of the series' earlier terms on the window's cadence."""
+    return min(
+        abs(terms.usual_minor - window.amount_minor) / window.amount_minor
+        for terms in series.before
+        if terms.cadence == window.cadence
+    )
+
+
 @dataclass(frozen=True)
 class Tally:
     """How the series found have been answered. The measured precision of the detector is
@@ -300,9 +326,16 @@ def price_offer(series: Series, commitment: Commitment) -> PriceOffer | None:
     every time (`steady` is false, so there is no price to move to), a stopped series (its last
     payment is old news), or a run of newest payments that began no later than the window did
     (the window was written after them, and is the owner's).
+
+    A window on the rhythm the series was on before is offered the one it is on now, from its
+    first payment on it, whatever the amounts are.
     """
     window = commitment.current
-    if window is None or window.to_day is not None or series.stopped or not series.steady:
+    if window is None or window.to_day is not None or series.stopped:
+        return None
+    if window.cadence != series.cadence:
+        return PriceOffer(series.usual_minor, series.first_seen, series.cadence)
+    if not series.steady:
         return None
     if abs(series.latest_minor - window.amount_minor) * 100 <= CHANGE_PERCENT * window.amount_minor:
         return None
@@ -359,9 +392,9 @@ def confirm(
 
 
 def change_price(store: Store, found: Sequence[Series], ref: str, *, today: date) -> None:
-    """Close the confirmed series' open window the day before its newest price began and open
-    another at that price from that day, and commit. The offer is worked out again here from
-    what is held, never taken from the form, so a press made on a page that has gone stale can
+    """Close the confirmed series' open window the day before its newest price (or rhythm) began
+    and open another on those terms from that day, and commit. The offer is worked out again here
+    from what is held, never taken from the form, so a press made on a page that has gone stale can
     only record what is true now. Refused where the series is not a commitment or has no new
     price to record, which includes a second press on one answered.
     """
@@ -370,6 +403,14 @@ def change_price(store: Store, found: Sequence[Series], ref: str, *, today: date
     if match is None or match.offer is None or match.window is None:
         raise CommitmentRefused("There is no new price to record for that payment.")
     old = match.window
+    if match.offer.rhythm:
+        since = f"{match.offer.rhythm} from {match.offer.from_day.isoformat()}"
+        store.change_commitment_window(
+            match.commitment.id,
+            match.offer.from_day,
+            terms_of(found[index], f"{since}, confirmed on {today.isoformat()}"),
+        )
+        return
     store.change_commitment_window(
         match.commitment.id,
         match.offer.from_day,

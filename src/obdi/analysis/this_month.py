@@ -182,12 +182,15 @@ def _state(
     """(state, the day it was paid or "", a sentence) for one due day of a window.
 
     `payments` are every one the payee had from the account (`commitments.payments_of`), read
-    where the series does not show the day paid: a commitment has no series until its third
-    payment, two years on for a yearly one, and one whose rhythm the owner changed no longer
+    where the series does not show the day paid: a commitment has no series until its fourth
+    payment, three years on for a yearly one, and one whose rhythm the owner changed no longer
     matches the series it was confirmed from. There an amount near the window's is asked for, so
     that some other purchase from the payee does not settle it."""
     tolerance = window.tolerance_days
-    seen = _seen_near(series.seen_days if series else (), due, tolerance, today)
+    # A series on another rhythm is the same thing on terms not yet recorded
+    # (`commitments.match_series`), and its payments are not of this window's amount.
+    days = series.seen_days if series and series.cadence == window.cadence else ()
+    seen = _seen_near(days, due, tolerance, today)
     if seen is None:
         near = [
             p.day for p in payments if amount_meets(abs(p.amount_minor), window.amount_minor)

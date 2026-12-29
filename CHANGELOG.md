@@ -26,6 +26,16 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.430] - 2026-12-29
+
+### Changed
+
+- A payment moved from monthly to yearly is one line on Recurring, marked "changed: was monthly",
+  with what it was before. It was two: the old one asked whether it had ended or was missing, and
+  the new one asked to be confirmed, so one subscription could become two commitments and the first
+  was overdue every month. One already confirmed is offered its new terms, and one press records
+  them.
+
 ## [0.4.429] - 2026-12-29
 
 ### Added

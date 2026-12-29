@@ -128,8 +128,12 @@ def habit_words(series: Series) -> str:
     return f"{cadence_words(series)} - {share}"
 
 
-def _needs_a_look(series: Series) -> bool:
-    return series.stopped or series.changed
+def _needs_a_look(line: _Line) -> bool:
+    """A changed rhythm needs one only while a commitment is still on the old terms: it never goes
+    from the series, and is otherwise history."""
+    offer = line.confirmation.offer if line.confirmation else None
+    series = line.series
+    return series.stopped or series.price_changed or bool(offer and offer.rhythm)
 
 
 #: How long after its last occurrence a stopped series moves from the main list to the fold at the
@@ -173,7 +177,11 @@ def _marks(series: Series, names: AccountsShown, today: date) -> str:
     marks: list[str] = []
     if series.stopped:
         marks.append('<span class="pill pill-warn">stopped</span>')
-    if series.changed:
+    if series.before:
+        marks.append(
+            f'<span class="pill">changed: was {_esc(series.before[-1].cadence)}</span>'
+        )
+    if series.price_changed:
         way = "up" if series.drift_percent > 0 else "down"
         marks.append(
             f'<span class="pill pill-warn">changed: {way} '
@@ -213,9 +221,9 @@ def _amount(series: Series, *, unmasked: bool) -> str:
     text = str(usual)
     if series.foreign_currency and series.steady:
         text = _foreign(series.foreign_minor, series.foreign_currency)
-        if series.changed:
+        if series.price_changed:
             text += f", now {_foreign(series.foreign_latest_minor, series.foreign_currency)}"
-    elif series.changed:
+    elif series.price_changed:
         text += f", now {Money(series.latest_minor, series.currency)}"
     if not series.amount_repeats:
         low, high = (
@@ -392,9 +400,10 @@ def _actions(line: _Line, *, unmasked: bool) -> str:
         if offer is None:
             return _confirmed(line.confirmation.commitment, unmasked=unmasked)
         price = str(Money(offer.amount_minor, line.series.currency)) if unmasked else MASKED_TOTAL
+        said = f"Now {offer.rhythm} at {price}," if offer.rhythm else f"Price changed to {price}"
         return (
             _confirmed(line.confirmation.commitment, unmasked=unmasked)
-            + f'<span class="recur-ask">Price changed to {_esc(price)} from '
+            + f'<span class="recur-ask">{_esc(said)} from '
             f"{_esc(offer.from_day.isoformat())}</span>"
             + _press(PRICE_ROUTE, line.ref, "Record it", unmasked=unmasked)
         )
@@ -413,7 +422,7 @@ def _actions(line: _Line, *, unmasked: bool) -> str:
 
 def _row(line: _Line, names: AccountsShown, today: date, *, unmasked: bool) -> str:
     series = line.series
-    klass = "recur-row recur-attn" if _needs_a_look(series) else "recur-row"
+    klass = "recur-row recur-attn" if _needs_a_look(line) else "recur-row"
     span = span_words(series.first_seen, series.last_seen)
     # A stopped series says when it was last seen, with its age, in place of how long it ran:
     # that is the date its absence is measured from.
@@ -447,6 +456,14 @@ def _row(line: _Line, names: AccountsShown, today: date, *, unmasked: bool) -> s
         # posting day because that is the one date the source states.
         kind += f", {_esc(series.dated_on)}"
     how = f'{rhythm} &middot; <span class="recur-kind">{kind}</span>'
+    if series.before:
+        was = "; ".join(
+            f"{t.cadence}, "
+            f"{Money(t.usual_minor, series.currency) if unmasked else MASKED_TOTAL}, "
+            f"{t.first_seen.isoformat()} to {t.last_seen.isoformat()}"
+            for t in series.before
+        )
+        how += f" &middot; Before: {_esc(was)}"
     if unmasked and series.shape and series.label.casefold() != series.shape.casefold():
         # The name is made from what is printed, so what was printed is beside it.
         how += (
@@ -577,7 +594,7 @@ def render_recurring(
                 by_account[ref],
                 key=lambda line: (
                     line.series.kind == HABIT,
-                    not _needs_a_look(line.series),
+                    not _needs_a_look(line),
                     _ORDER.index(line.series.cadence),
                     line.series.usual_day,
                     line.series.shape,

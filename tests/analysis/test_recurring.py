@@ -270,7 +270,7 @@ class TestChangeAndAbsence:
 
 class TestAStoppedSeriesWhosePayeeIsStillPaid:
     """A subscription that moves from monthly to yearly stops being taken monthly and is not
-    cancelled. The yearly payment is no series until there are three of them, so the stopped one
+    cancelled. The yearly payment is no series until there are four of them, so the stopped one
     is the only line that can say the payee was paid since.
 
     KNOWN ANSWERS: 9.99 on the 3rd of each of the five months to May 2026 is monthly and stopped.
@@ -310,7 +310,7 @@ class TestAStoppedSeriesWhosePayeeIsStillPaid:
 
         assert series.paid_since == 0
 
-    def test_YearlyThenMonthly_LeavesThePaymentsSinceToTheSeriesTheyAreIn(self):
+    def test_YearlyLapsedThenMonthly_LeavesThePaymentsSinceToTheSeriesTheyAreIn(self):
         rows = [
             *[tx(A, date(y, 1, 3), -9999, "STREAMING SERVICE") for y in (2022, 2023, 2024, 2025)],
             *monthly(A, [(2026, m) for m in range(5, 11)], 3, -999, "STREAMING SERVICE"),
