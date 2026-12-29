@@ -903,7 +903,15 @@ class TestAPushWhileAnEmptyIsPending:
 
     def test_Push_AfterAFailedEmpty_IsRefusedUntilAnAuditHasLookedAgain(self, actual_env):
         db, _map, actual_dir = actual_env
-        write_result(actual_dir, "empty-1.json", ok=False, error="could not download")
+        # A request that crashed is answered with its name and no kind (applier/watcher.mjs).
+        write_result(
+            actual_dir,
+            "empty-1.json",
+            ok=False,
+            error="could not download",
+            kind=None,
+            request="empty-1.json",
+        )
 
         said = cli.queue_actual_push(db)
 

@@ -258,11 +258,14 @@ MEASURED on the pinned library (26.10.0), one temporary offline budget, 2026-12-
 | Give parts that do not add up | The balance counted the parts and not the row |
 | Set a category on a leg of a transfer | Ignored |
 | Give parts to a leg of a transfer | THE LINK WAS BROKEN, and a row per part appeared in the other account |
+| Link a split row as a transfer | A FURTHER ROW APPEARED in the other account |
+| Delete the last part of a split of one | The row became an ordinary one; its balance, note, and cleared mark did not move |
 
 So a category added to the ordinary push would fill gaps and never correct one, silently. Three
 of these change money without an error, so the applier refuses them itself whatever it is sent:
 parts that do not add up to the row, no parts, and any change to a leg of a transfer. A split
-obdi no longer has becomes one part of the whole amount, which keeps the balance.
+obdi no longer has becomes one part of the whole amount, which keeps the balance, and then an
+ordinary row. A push refuses to link a split row, whoever split it.
 
 DESIGNED, in two slices:
 

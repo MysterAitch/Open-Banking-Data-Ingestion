@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
 
+from ..core.namespaces import result_kind
 from ..core.plural import plural as counted
 from .actual_audit import (
     accounts_of,
@@ -136,18 +137,13 @@ def when(value: object) -> str:
     return str(value or "")[:16].replace("T", " ")
 
 
-def kind_of(result: Mapping[str, object]) -> str:
-    """A result's kind; an unnamed one is a push, since push results predate the field."""
-    return str(result.get("kind", "")) or "push"
-
-
 def newest(
     results: Sequence[dict[str, object]], kind: str, *, ok: bool | None = None
 ) -> dict[str, object] | None:
     chosen = [
         r
         for r in results
-        if kind_of(r) == kind
+        if result_kind(r) == kind
         and (ok is None or bool(r.get("ok")) is ok)
         and moment(r.get("finished_at"))
     ]

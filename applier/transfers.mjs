@@ -64,9 +64,11 @@ function legRow(index, leg) {
  * leg that is not there ends the matter before anything else is weighed.
  *
  * Verdicts: leg_missing, leg_ambiguous, same_account, amounts_not_opposite,
- * reconciled, linked_elsewhere, linked, linkable, relinkable. A half-linked
- * pair (one row already pointing at the other) is linkable: completing it is
- * the point of the second update.
+ * reconciled, split, linked_elsewhere, linked, linkable, relinkable. A
+ * half-linked pair (one row already pointing at the other) is linkable:
+ * completing it is the point of the second update. A split leg is never linked:
+ * Actual then makes a further row in the other account, without an error
+ * (measured on the pinned library, 26.10.0).
  *
  * THE RE-LINK RULE, stated here and nowhere else. A leg linked to a row other
  * than the one the pair names is `relinkable` only when every row involved is
@@ -92,6 +94,7 @@ export function judgePair(pair, index) {
   const aLink = a.transfer_id ?? null;
   const bLink = b.transfer_id ?? null;
   if (aLink === b.id && bLink === a.id) return { verdict: 'linked', a, b };
+  if (a.is_parent || b.is_parent) return { verdict: 'split', a, b };
   if ((aLink && aLink !== b.id) || (bLink && bLink !== a.id)) {
     return judgeRelink(index, a, b);
   }

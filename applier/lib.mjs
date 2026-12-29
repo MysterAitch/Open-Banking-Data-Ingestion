@@ -560,6 +560,7 @@ const PAIR_REFUSALS = {
   same_account: 'both legs are in one Actual account',
   amounts_not_opposite: 'the amounts are not exact opposites; rows untouched',
   reconciled: 'a leg is reconciled, which the library will not change',
+  split: 'a leg is split in Actual, and linking a split row makes a further one',
   linked_elsewhere:
     'a leg is linked to a row obdi will not release (not an obdi import, split, linked onward, or not found), or to a row another pair of this push keeps; not overwritten',
   relink_stopped: 'an earlier re-link failed, so no further pair was re-linked',

@@ -24,10 +24,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from ..core.namespaces import QUEUE_KINDS
+from ..core.namespaces import QUEUE_KINDS, result_kind
 from ..core.plural import plural
 from ..export.actual_audit import accounts_of, differing_accounts
-from ..export.actual_verdict import kind_of, moment, when
+from ..export.actual_verdict import moment, when
 
 if TYPE_CHECKING:  # pragma: no cover - imported for types alone
     from .web import _ResultHistory
@@ -120,7 +120,7 @@ class _Line:
 def _line_of(result: dict[str, object]) -> _Line:
     from . import web
 
-    kind = kind_of(result)
+    kind = result_kind(result)
     stamp = when(result.get("finished_at"))
     if kind not in QUEUE_KINDS:
         row = _plain(web._result_row(result))

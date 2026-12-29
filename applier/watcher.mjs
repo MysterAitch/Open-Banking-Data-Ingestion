@@ -380,6 +380,11 @@ async function tick() {
           : `${name}: align STOPPED at ${result.stopped_at} - ${result.stopped}`;
       } else if (result.kind === 'marker') {
         line = `${name}: marker ${result.marker.action} as "${result.marker.name}"`;
+      } else if (result.kind === 'categories') {
+        line =
+          `${name}: categories ${result.only_counted ? 'counted' : 'sent'} ` +
+          `(${result.counts.would_change} would change, ${result.counts.changed} changed, ` +
+          `${result.counts.failed} failed${result.stopped ? `; stopped: ${result.stopped}` : ''})`;
       } else {
         line =
           `${name}: applied (${result.added} added, ${result.provisioned} provisioned, ` +

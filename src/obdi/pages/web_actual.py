@@ -19,6 +19,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from ..core.namespaces import result_kind
 from ..core.plural import plural as counted
 from ..export.actual_audit import (
     account_pairs,
@@ -31,7 +32,6 @@ from ..export.actual_verdict import (
     State,
     Verdict,
     actual_verdict,
-    kind_of,
     moment,
     newest,
     unreadable_verdict,
@@ -525,7 +525,7 @@ def _one_line(result: dict[str, object]) -> str:
     row = web._result_row(result)
     pill = _TEXT_PILL.search(row)
     stamp = html.escape(str(result.get("finished_at", ""))[:16].replace("T", " "))
-    label = _KIND_LABELS.get(kind_of(result), "Unknown kind")
+    label = _KIND_LABELS.get(result_kind(result), "Unknown kind")
     return (
         f'<li><details><summary><span class="mono nowrap">{stamp}Z</span> '
         f"<strong>{label}</strong> {pill.group(0) if pill else ''}</summary>{row}</details></li>"

@@ -60,6 +60,7 @@ from ..core.models import Transaction
 from ..core.namespaces import (
     QUEUE_KINDS,
     UNASSIGNED_ACCOUNT,
+    result_kind,
     validate_canonical_name,
     validate_connection_name,
 )
@@ -2648,10 +2649,10 @@ def _result_row(result: dict[str, object]) -> str:
     comparisons with a renderer on the end: a chain answers an unknown
     kind with whichever renderer sits in the fallback, so a destructive
     outcome this build cannot read would be announced as a successful
-    push. An unnamed kind is a push because push results predate the
-    kind field; a NAMED kind nobody renders is reported as such.
+    push. `result_kind` says what an unnamed kind is; a NAMED kind nobody
+    renders is reported as such.
     """
-    kind = str(result.get("kind", "")) or "push"
+    kind = result_kind(result)
     renderer = _RESULT_ROWS.get(kind)
     if renderer is None:
         return _unknown_kind_result_row(result, kind)
@@ -3243,8 +3244,8 @@ def _empty_plan(results: list[dict[str, object]]) -> tuple[EmptyPlan | None, str
 def _newest_of_kind(
     results: list[dict[str, object]], kind: str
 ) -> dict[str, object] | None:
-    """The newest result of one kind; an unnamed kind is a push, as in `_result_row`."""
-    matching = [r for r in results if (str(r.get("kind", "")) or "push") == kind]
+    """The newest result of one kind."""
+    matching = [r for r in results if result_kind(r) == kind]
     return max(matching, key=lambda r: str(r.get("finished_at", "")), default=None)
 
 
@@ -6828,7 +6829,7 @@ class ConnectionHandler(
         if route == "/align-actual":
             self._align_actual(self._read_form())
             return
-        if route == web_actual_categories.ROUTE:
+        if route == "/categories-actual":
             self._categories_actual(self._read_form())
             return
         if route == "/empty-actual":

@@ -39,6 +39,11 @@ REASONS: dict[str, tuple[str, bool]] = {
         "unreconcile it in Actual, then push",
         False,
     ),
+    "split": (
+        "a leg is split in Actual, which cannot be linked; send categories to Actual to clear "
+        "a split obdi sent, or remove one made there, then push",
+        False,
+    ),
     "linked_elsewhere": (
         "a leg is linked to a transaction that is not an obdi import, or is split or linked "
         "onward, which a push never releases; change that transaction's link in Actual, "

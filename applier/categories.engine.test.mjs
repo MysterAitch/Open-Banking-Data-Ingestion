@@ -197,10 +197,10 @@ test('Categories_WhenASplitIsUndone_KeepsTheBalance', async () => {
     await settle();
 
     assert.equal(undone.counts.changed, 1);
-    assert.equal((await namesOf(await rows())).get(5), '-3000 Home');
+    assert.equal((await namesOf(await rows())).get(5), 'Home', 'an ordinary row again');
     assert.equal(await api.getAccountBalance(main), -27000);
     const again = await sendCategories(api, without, { confirmed: 1 });
-    assert.equal(again.counts.would_change, 0, 'one part of the whole reads as that category');
+    assert.equal(again.counts.would_change, 0);
   });
 });
 
@@ -213,7 +213,7 @@ test('Categories_WhenASplitIsRemovedAndNothingReplacesIt_KeepsTheBalance', async
     await settle();
 
     assert.equal(undone.counts.changed, 1);
-    assert.equal((await namesOf(await rows())).get(5), '-3000 undefined');
+    assert.equal((await namesOf(await rows())).get(5), '', 'an ordinary row again');
     assert.equal(await api.getAccountBalance(main), -27000);
     const again = await sendCategories(api, without, { confirmed: 1 });
     assert.equal(again.counts.would_change, 0);

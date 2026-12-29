@@ -24,7 +24,7 @@ production data months later.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 #: The providers evidence can come from. A canonical account name may
 #: never be one of these: "starling" as an account name and "starling" as
@@ -146,6 +146,23 @@ LEASES = frozenset(
 
 #: Envelope kinds the applier dispatches on.
 QUEUE_KINDS = frozenset({"push", "audit", "prune", "empty", "marker", "align", "categories"})
+
+
+def result_kind(result: Mapping[str, object]) -> str:
+    """The kind of request a result from the applier answers.
+
+    A request that crashed is answered without its kind (`failedResult` in applier/watcher.mjs:
+    the crash may be that the request could not be read), so the kind is then the one its name
+    begins with, which is what queued it. Read as a push, a crashed audit was announced as "the
+    last push failed", and a crashed emptying did not hold back the push that must wait for it.
+    A result with neither is a push, since push results are older than both.
+    """
+    named = str(result.get("kind") or "")
+    if named:
+        return named
+    asked = str(result.get("request") or "").partition("-")[0]
+    return asked if asked in QUEUE_KINDS else "push"
+
 
 #: The annotation ladder: who said so, and who may overwrite whom. The
 #: prefix before any ':' decides, so "rule:sweep" and "rule:v2" rank

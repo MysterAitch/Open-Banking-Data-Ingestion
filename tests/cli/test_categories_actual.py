@@ -22,6 +22,7 @@ import httpx
 import pytest
 
 from obdi.cli import queue_actual_categories
+from obdi.core.namespaces import result_kind
 from obdi.export.actual_push import (
     NothingQueued,
     build_categories_envelope,
@@ -30,6 +31,7 @@ from obdi.export.actual_push import (
 )
 from obdi.ingest.split_records import SplitPart
 from obdi.ingest.store import Store
+from obdi.pages.web import _result_row
 from obdi.pages.web_actual_categories import categories_result_row, confirmable
 from test_prune_clear import page_of, serve  # noqa: F401
 from test_transfer_pairs_payload import BOUND_BOTH, MAIN, POT, _household, _imported_id
@@ -123,6 +125,29 @@ class TestWhatIsSent:
         assert built == json.loads(shared.read_text(encoding="utf-8"))
 
     def test_Request_WhenNothingIsCategorised_StillNamesEveryAccount(self, household):
+        sent = build_categories_envelope(household, BOUND_BOTH, confirmed=None)
+
+        assert sent["categories"] == {"act-main": [], "act-pot": []}
+
+    @pytest.mark.parametrize("setter", ["human", "rule:sweep", "model:propagation"])
+    def test_Request_SendsACategoryWhoeverOrWhateverSetIt_AsThePagesShowIt(
+        self, household, setter
+    ):
+        spend = spend_of(household, MAIN)
+        household.annotate(spend.entity_id, "category", "Food", provenance=setter)
+
+        sent = build_categories_envelope(household, BOUND_BOTH, confirmed=None)
+
+        assert [row["category"] for row in sent["categories"]["act-main"]] == ["Food"]
+
+    def test_Request_WhenACategorisedPaymentIsProvedATransfer_DoesNotNameIt(self, household):
+        (leg,) = [
+            t
+            for t in household.all_transactions()
+            if t.account_id == MAIN and t.transfer_confirmed
+        ]
+        household.annotate(leg.entity_id, "category", "Savings", provenance="human")
+
         sent = build_categories_envelope(household, BOUND_BOTH, confirmed=None)
 
         assert sent["categories"] == {"act-main": [], "act-pot": []}
@@ -263,16 +288,55 @@ class TestWhatAResultSays:
         assert "9 would change and 7 were confirmed" in categories_result_row(stopped)
         assert confirmable([stopped]) == 0
 
-    def test_Row_WhenTheRequestFailed_SaysWhy(self):
-        failed = {
-            "kind": "categories",
+    def test_Page_WhenTheRequestCrashed_SaysWhyAndDoesNotCallItAFailedPush(
+        self, serve  # noqa: F811
+    ):
+        """A crashed request is answered with its name and no kind (applier/watcher.mjs)."""
+        crashed = {
             "ok": False,
+            "request": "categories-20261001T130000000000Z.json",
             "finished_at": "2026-10-01T13:00:00Z",
             "error": "unsupported envelope version 4",
         }
 
-        assert "unsupported envelope version 4" in categories_result_row(failed)
-        assert confirmable([failed]) == 0
+        page = page_of(serve([crashed], categories_actual=Asked()))
+
+        assert "categories: unsupported envelope version 4" in page
+        assert "The last push failed" not in page
+        assert confirmable([crashed]) == 0
+
+    @pytest.mark.parametrize(
+        ("request_name", "kind"),
+        [
+            ("audit-1.json", "audit"),
+            ("empty-1.json", "empty"),
+            ("push-1.json", "push"),
+            ("surprise-1.json", "push"),
+            (None, "push"),
+        ],
+    )
+    def test_CrashedResult_IsOfTheKindItsRequestWasNamedFor(self, request_name, kind):
+        assert result_kind({"ok": False, "request": request_name}) == kind
+
+    def test_PushRow_WhenAPairWasSkippedForASplit_SaysWhatToDo(self):
+        pushed = {
+            "ok": True,
+            "finished_at": "2026-10-01T13:00:00Z",
+            "transfers": {
+                "pairs": 1,
+                "skipped": {"split": 1},
+                "skipped_pairs": [
+                    {
+                        "debit_account": "main",
+                        "credit_account": "pot",
+                        "date": "2026-07-05",
+                        "reason": "split",
+                    }
+                ],
+            },
+        }
+
+        assert "send categories to Actual to clear a split obdi sent" in _result_row(pushed)
 
     def test_Row_WhenNoCountsCame_IsNotReadAsSuccess(self):
         assert "not understood" in categories_result_row({**result(), "counts": None})

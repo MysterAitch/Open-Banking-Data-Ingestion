@@ -24,6 +24,7 @@ from pathlib import Path
 
 from ..core.errors import DuplicateImportedIdError
 from ..core.models import Transaction
+from ..core.namespaces import result_kind
 from ..core.plural import plural, word
 from ..ingest.family_anchors import Families
 from ..ingest.store import Store
@@ -334,7 +335,7 @@ def empty_pending_note(actual_dir: Path) -> str | None:
             finished = str(each.get("finished_at", ""))
             if each.get("kind") == "audit" and each.get("ok") is True:
                 last_audit = max(last_audit, finished)
-            elif each.get("kind") == "empty" and (newest is None or finished > newest[0]):
+            elif result_kind(each) == "empty" and (newest is None or finished > newest[0]):
                 newest = (finished, each)
     if newest is None:
         return None

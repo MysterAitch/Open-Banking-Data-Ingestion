@@ -41,6 +41,13 @@ transcription would add no reasoning that the subjects do not already carry.
 
 - The applier refuses a request of a kind it does not know. It used to carry one out as a push, so
   an older applier beside a newer obdi would have done something nobody asked for.
+- A push no longer links a transfer where one side is split in Actual. Actual made a further
+  transaction in the other account when it did, without an error. Such a pair is now skipped, with
+  what to do about it.
+- A request to Actual that crashed is reported as what it was. The applier answers one without its
+  kind, and obdi read that as a push: a crashed audit was announced as "the last push failed", and
+  a crashed emptying of Actual did not hold back the push that must wait for it. The test for the
+  second passed because it was given a kind the applier never writes.
 
 ## [0.4.427] - 2026-12-29
 

@@ -296,9 +296,15 @@ def build_category_rows(
     clears what obdi once sent and no longer says, and can only do that in an account it is told
     about. A split is sent as it was declared even where the payment has since changed amount;
     the applier refuses parts that do not add up, and counts them.
+
+    A payment proved to be one side of a transfer is not named, whatever it was filed under before
+    that: Actual gives a transfer no category, and a split once sent for it must be cleared before
+    its two sides can be linked (`judgePair` in applier/transfers.mjs).
     """
     found: dict[str, list[dict[str, object]]] = {b.actual_account_id: [] for b in bindings}
     for transaction, actual_account in _sendable(transactions, bindings):
+        if transaction.transfer_confirmed:
+            continue
         named: dict[str, object] = {
             "imported_id": f"{transaction.content_key}:{transaction.occurrence}"
         }

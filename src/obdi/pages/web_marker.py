@@ -15,6 +15,8 @@ import html
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from ..core.namespaces import result_kind
+
 #: Result kinds that write the marker. An audit only reads it, and a prune
 #: neither reads nor writes it, so neither is a write for this purpose. An align
 #: carries a marker only when it ran every step, and a sending of categories only
@@ -64,10 +66,6 @@ def _when(value: object) -> str:
     return html.escape(str(value or "")[:16].replace("T", " "))
 
 
-def _kind(result: dict[str, object]) -> str:
-    return str(result.get("kind", "")) or "push"
-
-
 def _written_name(result: dict[str, object]) -> str | None:
     """The marker a push or marker result says it wrote; None when it names
     none, which includes any field of a shape this build does not expect."""
@@ -84,13 +82,13 @@ def _newest_write(results: list[dict[str, object]]) -> dict[str, object] | None:
     writes = [
         r
         for r in results
-        if r.get("ok") and _kind(r) in WRITING_KINDS and _written_name(r) is not None
+        if r.get("ok") and result_kind(r) in WRITING_KINDS and _written_name(r) is not None
     ]
     return max(writes, key=lambda r: str(r.get("finished_at", "")), default=None)
 
 
 def _newest_audit(results: list[dict[str, object]]) -> dict[str, object] | None:
-    audits = [r for r in results if r.get("ok") and _kind(r) == "audit"]
+    audits = [r for r in results if r.get("ok") and result_kind(r) == "audit"]
     return max(audits, key=lambda r: str(r.get("finished_at", "")), default=None)
 
 
@@ -156,7 +154,7 @@ def _server_step(
 def _snapshot_of(result: dict[str, object]) -> dict[str, object] | None:
     """The applier's account of refreshing the server's snapshot, if this
     result is one that could carry it and carries a well-formed one."""
-    if not result.get("ok") or _kind(result) == "audit":
+    if not result.get("ok") or result_kind(result) == "audit":
         return None
     snapshot = result.get("snapshot")
     if not isinstance(snapshot, dict) or not isinstance(snapshot.get("refreshed"), bool):

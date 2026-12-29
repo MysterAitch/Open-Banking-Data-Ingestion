@@ -16,7 +16,8 @@
  * docs/design/2026-10-commitments/notes.md):
  * - parts that do not add up to their row: the account's balance then counts the parts;
  * - a split left with no parts: the balance loses the whole amount. A split obdi no longer has is
- *   made one part of the whole amount instead, which is what `single` writes;
+ *   made whole by `makeWhole` instead, since one left as a single part could never be linked as a
+ *   transfer (`judgePair` in transfers.mjs);
  * - a leg of a transfer: parts break its link and make rows in the other account.
  */
 
@@ -64,6 +65,38 @@ function sameParts(held, wanted) {
 
 const isTransfer = (row) =>
   Boolean(row.transfer_id) || (row.subtransactions ?? []).some((part) => part.transfer_id);
+
+/** Whether what is asked is the row as one whole, not declared as parts, and it is split now. */
+const isToBeWhole = (row, parts) =>
+  Boolean(row.is_parent) && parts.length === 1 && parts[0].note === null;
+
+/** The row once `ready` holds of it, or an error naming what it was waiting for. */
+async function rowOnce(client, { accountId, row, ready, settle, what }) {
+  const deadline = Date.now() + settle.timeoutMs;
+  for (;;) {
+    const rows = await client.getTransactions(accountId, row.date, row.date);
+    const now = rows.find((r) => r.id === row.id);
+    if (now && now.amount === row.amount && ready(now)) return now;
+    if (Date.now() >= deadline) throw new Error(`the row did not read back as ${what}`);
+    await new Promise((resolve) => setTimeout(resolve, settle.intervalMs));
+  }
+}
+
+/** Makes a split row one whole again: one part of the whole amount first, so the balance is right
+ * at every step, and then that part is deleted, which leaves an ordinary row. */
+async function makeWhole(client, { accountId, row, category, settle }) {
+  await client.updateTransaction(row.id, { subtransactions: [{ amount: row.amount, category }] });
+  const single = await rowOnce(client, {
+    accountId,
+    row,
+    settle,
+    ready: (r) => r.subtransactions?.length === 1 && r.subtransactions[0].amount === row.amount,
+    what: 'one part',
+  });
+  await client.deleteTransaction(single.subtransactions[0].id);
+  await rowOnce(client, { accountId, row, settle, ready: (r) => !r.is_parent, what: 'whole' });
+  await client.updateTransaction(row.id, { category });
+}
 
 export async function sendCategories(client, accounts, options = {}) {
   const { confirmed = null, onProgress = () => {} } = options;
@@ -122,7 +155,7 @@ export async function sendCategories(client, accounts, options = {}) {
       }
       const held = partsHeld(row);
       const resolved = parts.map((p) => ({ ...p, id: idByName.get(keyOf(p.category)) }));
-      if (sameParts(held, resolved)) {
+      if (sameParts(held, resolved) && !isToBeWhole(row, parts)) {
         counts.already_right += 1;
         continue;
       }
@@ -167,20 +200,25 @@ export async function sendCategories(client, accounts, options = {}) {
       id: p.category === null ? null : idByName.get(keyOf(p.category)),
     }));
     const single = resolved.length === 1 && !row.is_parent;
+    const whole = isToBeWhole(row, parts);
     try {
-      await client.updateTransaction(
-        row.id,
-        single
-          ? { category: resolved[0].id }
-          : {
-              subtransactions: resolved.map((p) => ({
-                amount: p.amount,
-                category: p.id,
-                notes: p.note || null,
-              })),
-            },
-      );
-      waiting.push({ accountId, id: row.id, amount: row.amount, resolved });
+      if (whole) {
+        await makeWhole(client, { accountId, row, category: resolved[0].id, settle });
+      } else {
+        await client.updateTransaction(
+          row.id,
+          single
+            ? { category: resolved[0].id }
+            : {
+                subtransactions: resolved.map((p) => ({
+                  amount: p.amount,
+                  category: p.id,
+                  notes: p.note || null,
+                })),
+              },
+        );
+      }
+      waiting.push({ accountId, id: row.id, amount: row.amount, resolved, whole });
     } catch {
       counts.failed += 1;
     }
@@ -196,9 +234,10 @@ export async function sendCategories(client, accounts, options = {}) {
     for (const accountId of new Set(waiting.map((w) => w.accountId))) {
       for (const row of await readAccountRows(client, accountId)) rows.set(row.id, row);
     }
-    const still = waiting.filter(({ id, amount, resolved }) => {
+    const still = waiting.filter(({ id, amount, resolved, whole }) => {
       const row = rows.get(id);
-      return !(row && row.amount === amount && sameParts(partsHeld(row), resolved));
+      if (!row || row.amount !== amount || (whole && row.is_parent)) return true;
+      return !sameParts(partsHeld(row), resolved);
     });
     counts.changed += waiting.length - still.length;
     waiting = still;
