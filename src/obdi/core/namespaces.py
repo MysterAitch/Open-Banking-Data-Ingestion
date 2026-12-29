@@ -306,6 +306,7 @@ ENTITY_KEYED_TABLES: dict[str, tuple[str, ...]] = {
     "events": ("entity_id",),
     "inferred_links": ("entity_id",),
     "receivables": ("row_ref",),
+    "splits": ("entity_id",),
     "transfer_pairs": ("debit_entity_id", "credit_entity_id"),
 }
 

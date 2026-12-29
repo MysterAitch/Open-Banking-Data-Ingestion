@@ -109,8 +109,9 @@ if TYPE_CHECKING:  # pragma: no cover - imported for the annotation alone
 #: no rows adds the registry lookup that tells "declared but empty" from "unknown", and every
 #: account adds the one read of what the owner declared owed back on its rows
 #: (`Store.receivables`), which the rows' fold says; the name of who owes it is a further read
-#: only for an account that has any, and is not counted here.
-QUERIES_PER_PAGE = 12
+#: only for an account that has any, and is not counted here. The payments split into parts are one
+#: more (`Store.splits`).
+QUERIES_PER_PAGE = 13
 
 #: Statements issued to look for the account's opening-balance anchors when it
 #: has no TrueLayer records and no held statements: the stated balances, the
@@ -279,6 +280,15 @@ class UnitemisedLine:
 
 
 @dataclass(frozen=True)
+class SplitLine:
+    """One part of a split payment: how much of it, on what, and the owner's note."""
+
+    amount: Total[Money]
+    category: str
+    note: str
+
+
+@dataclass(frozen=True)
 class LedgerRow:
     #: "typed", "unitemised", or "" for a row a source reported.
     origin: Structural[str]
@@ -351,6 +361,10 @@ class LedgerRow:
     owed_label: str = ""
     owed_reason: str = ""
     owed_amount: Total[Money | None] = None
+    #: What the owner split the payment into (`ingest.split_records`), empty for a payment not
+    #: split, and whether the parts still come to its amount.
+    split: Structural[tuple[SplitLine, ...]] = ()
+    split_fits: Structural[bool] = True
     #: What the payee charged, where the source states it in another currency
     #: (`ingest.foreign_charge`): that currency, the figure, and the rate the two amounts make.
     charged_in: Structural[str] = ""
@@ -1193,6 +1207,7 @@ def _ledger_for(
 
     owed = {r.row_ref: r for r in store.receivables(account=ref)}
     debtors = store.entity_names() if owed else {}
+    splits = store.splits()
     built: list[tuple[Transaction, LedgerRow]] = []
     for t in rows:
         claim = owed.get(t.entity_id)
@@ -1204,7 +1219,9 @@ def _ledger_for(
             reason = unsendable_reason(t)
             if reason is not None:
                 unsendable, refusal = True, reason
-        category = categories.get(t.entity_id)
+        split = splits.get(t.entity_id)
+        # A split outranks the row's own category (`ingest.split_records`).
+        category = None if split else categories.get(t.entity_id)
         payee = payees.get(t.entity_id)
         by = {
             held[1].split(":", 1)[0] for held in (category, payee) if held is not None
@@ -1286,6 +1303,11 @@ def _ledger_for(
                     owed_label=claim.label if claim else "",
                     owed_reason=claim.closed_reason if claim else "",
                     owed_amount=Money(claim.amount_minor, t.currency) if claim else None,
+                    split=tuple(
+                        SplitLine(Money(p.amount_minor, t.currency), p.category, p.note)
+                        for p in (split.parts if split else ())
+                    ),
+                    split_fits=split is None or split.adds_up_to(t.amount_minor),
                     charged_in=charge[0] if charge else "",
                     charged=charge_text(*charge) if charge else "",
                     charged_rate=rate_text(t) if charge else "",

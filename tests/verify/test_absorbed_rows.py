@@ -55,6 +55,7 @@ from obdi.ingest.pipeline import reconcile_batch
 from obdi.ingest.providers import starling
 from obdi.ingest.rebuild import parse_artefact_transactions
 from obdi.ingest.space_attribution import fold_space_copies
+from obdi.ingest.split_records import SplitPart
 from obdi.ingest.store import Store
 from obdi.verify.exact_rule_measure import exact_rule_report
 from obdi.verify.movement_completeness import check_rows
@@ -233,6 +234,8 @@ class TestWhatMovesToTheKeptRow:
             debtor=store.create_empty_entity("A friend"),
             amount_minor=1,
         )
+        halves = [SplitPart(1, "Travel"), SplitPart(1, "Lunch")]
+        store.declare_split(absorbed, partner.value_date, 2, halves)
         # A sighting that states a coded word, whichever source made the row.
         held = next(t for t in store.transactions_for_account(MAIN) if t.entity_id == absorbed)
         store.record_source(

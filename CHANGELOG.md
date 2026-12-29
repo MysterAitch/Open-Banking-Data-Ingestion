@@ -26,6 +26,18 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.423] - 2026-12-29
+
+### Added
+
+- **One payment can be split between several purposes.** An order holding a gift, a tool, and
+  cleaning things had to be filed as one of them. "Owed or split" in a payment's fold leads to a
+  form with an amount, a category, and a note for each part; one amount can be left empty and takes
+  the rest. The payment itself is unchanged, its row lists the parts, and Categorise, the rules, and
+  answers by example leave it alone. If its amount changes afterwards, its row and Categorise say
+  the parts no longer add up, and nothing is shared out unasked. Splits are in the export of what
+  was decided by hand. Actual is not sent them, as it is sent no categories yet.
+
 ## [0.4.422] - 2026-12-29
 
 ### Fixed

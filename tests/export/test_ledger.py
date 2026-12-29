@@ -588,6 +588,11 @@ class TestStructureIsDeclaredNotAssumed:
             "charged", "charged_rate",
         }
 
+    def test_SplitPart_IsEntirelyValues(self):
+        from obdi.read.ledger import SplitLine
+
+        assert structural_field_names(SplitLine) == frozenset()
+
     def test_Summary_OnlyTheSumsAreValues(self):
         from dataclasses import fields
 

@@ -136,6 +136,7 @@ def apply_rules(
 
     held_categories = store.annotations("category")
     held_payees = store.annotations("payee")
+    splits = store.splits()
 
     present: set[str] = set()
     claimed: dict[str, set[str]] = {"category": set(), "payee": set()}
@@ -167,6 +168,9 @@ def apply_rules(
         if category is None:
             continue
         claimed["category"].add(entity)
+        if entity in splits:
+            summary.protected += 1
+            continue
         existing = held_categories.get(entity)
         if existing is not None and not existing[1].startswith("rule"):
             summary.protected += 1
@@ -189,12 +193,15 @@ def apply_rules(
 
     # Coverage AFTER this sweep, predicted rather than read when nothing was
     # written, so a dry run answers the same question a real run does.
-    summary.now_categorised = (
-        len(store.annotations("category"))
-        if not dry_run
-        else len(held_categories) + summary.categorised
-    )
+    summary.now_categorised = len(answered(store)) + (summary.categorised if dry_run else 0)
     return summary
+
+
+def answered(store: Store, kind: str = "category") -> set[str]:
+    """Every transaction with an answer of `kind`: for a category, those split into parts that
+    each have one too (`ingest.split_records`), which no rule, group, or example may answer."""
+    found = set(store.annotations(kind))
+    return found | set(store.splits()) if kind == "category" else found
 
 
 def _sweep_orphans(
@@ -297,11 +304,14 @@ def propagation_proposals(
     never proposed: when the person's own examples disagree, the machine
     does not pick a winner.
     """
-    held = store.annotations(kind)
+    given = store.annotations(kind)
+    held = answered(store, kind)
+    split = set(store.splits()) if kind == "category" else set()
+    # A split payment's own category is outranked, so it is no example of one either.
     seed_values = {
         entity: value
-        for entity, (value, provenance) in held.items()
-        if provenance.split(":", 1)[0] == "human"
+        for entity, (value, provenance) in given.items()
+        if provenance.split(":", 1)[0] == "human" and entity not in split
     }
 
     report = PropagationReport()
@@ -450,7 +460,7 @@ def uncategorised_summary(store: Store, *, limit: int = 20) -> Worklist:
     pile empties in an afternoon. Confirmed transfer legs are not work:
     transfers stay uncategorised by default, and their count rides along
     so the default's cost is always visible."""
-    categorised = set(store.annotations("category"))
+    categorised = answered(store)
     held_review = store.annotations(DEFER_KIND)
     counts: dict[str, int] = {}
     deferred: dict[str, int] = {}
@@ -633,7 +643,7 @@ def group_members(store: Store, label: str, *, kind: str = "category") -> list[s
     money that stayed in the household is not spending to categorise.
     """
     wanted = _group_key(label)
-    held = store.annotations(kind)
+    held = answered(store, kind)
     return [
         transaction.entity_id
         for transaction in store.all_transactions()

@@ -99,6 +99,7 @@ from ..ingest.providers.truelayer import build_auth_link, exchange_code
 from ..ingest.space_binding import NOTHING_TO_DO, RETRY_NOTE, WHAT_HAPPENS_NEXT, SpacesPress
 from ..ingest.space_windows import RANGE_REFUSAL_MARK
 from ..ingest.spaces import RECOVERY_BOUND, ArchiveNote
+from ..ingest.split_records import Split
 from ..ingest.statement_extraction import not_yet_extracted_words
 from ..ingest.statement_shape import ShapeReport
 from ..ingest.store import Store
@@ -873,6 +874,10 @@ class WebConfig:
     #: and the form, answered by (a sentence holding no name or amount, the account, the month);
     #: a refusal is a `DataError`.
     receivable_act: Callable[[str, dict[str, list[str]]], tuple[str, str, str]] | None = None
+    #: The transaction a row's anchor names, its split, and how many parts the form has room for.
+    split_row: Callable[[str], tuple[Transaction | None, Split | None, int]] | None = None
+    #: One press on a payment's split (`analysis.split_press`), answered as `receivable_act` is.
+    split_act: Callable[[str, dict[str, list[str]]], tuple[str, str, str]] | None = None
     #: State a balance for an account: (ref, day, amount, currency), all as
     #: typed. Raises a DataError whose text never quotes the amount.
     anchor_save: Callable[[str, str, str, str], None] | None = None
@@ -3700,6 +3705,21 @@ def render_index(
     return render_page("Overview", body, wide=True)
 
 
+def _unfit_splits(anchors: object) -> str:
+    """The payments whose amount changed after they were split, each with a link to its parts;
+    "" for none. A link names the payment by its anchor, so nothing here needs masking."""
+    if not isinstance(anchors, list) or not anchors:
+        return ""
+    links = ", ".join(
+        f'<a class="tap" href="/split?r={html.escape(str(anchor))}">payment {place}</a>'
+        for place, anchor in enumerate(anchors, start=1)
+    )
+    return (
+        f'<p class="warn">{plural(len(anchors), "split payment")} changed amount afterwards, so '
+        f"the parts no longer add up: {links}.</p>"
+    )
+
+
 def _bank_offer(label: str, group: dict[str, object]) -> str:
     """The bank's own word for most of a group, with its basis and a press that answers with it;
     "" where it has none. It answers nothing by itself: a bank's category is a guess."""
@@ -3926,6 +3946,9 @@ class ConnectionHandler(
             return
         if route == "/owed":
             self._owed_get(params)
+            return
+        if route == "/split":
+            self._split_get(params)
             return
         if route == "/connections":
             self._connections_page()
@@ -5871,7 +5894,8 @@ class ConnectionHandler(
             f"category{share}. {plural(legs, 'confirmed transfer leg')} "
             f"{'is' if legs == 1 else 'are'} excluded - "
             "money that stayed in the household is not spending.</p>"
-            "<p>Answering a group here writes at human rank: it outranks "
+            + _unfit_splits(overview.get("splits_unfit"))
+            + "<p>Answering a group here writes at human rank: it outranks "
             "every later rule sweep and survives every rebuild. Groups with "
             "no obvious answer are better left alone than guessed - the "
             "shape of a payment identifies it when the string does not.</p>"
@@ -6481,6 +6505,16 @@ class ConnectionHandler(
         if route == "/owed":
             # A POST because showing values is a decision, not a link.
             self._owed_get(self._read_form(), unmasked=True)
+            return
+        if route == "/split":
+            # A POST because showing values is a decision, not a link.
+            self._split_get(self._read_form(), unmasked=True)
+            return
+        if route == "/split-save":
+            self._split_post("split", self._read_form())
+            return
+        if route == "/split-remove":
+            self._split_post("join", self._read_form())
             return
         if route == "/receivable-declare":
             self._receivable_declare_post(self._read_form())

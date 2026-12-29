@@ -91,6 +91,7 @@ from .receivable_records import (
     Receivable,
     ReceivableRefused,
 )
+from .split_records import Split, SplitPart, sound_parts
 from .stated_times import recorded_for
 from .stated_words import recorded_words
 
@@ -206,7 +207,10 @@ from .stated_words import recorded_words
 #: 33 -> 34 (32 is taken by another change): the `inferred_links` table: each row the learned rule
 #: named by inference and whether an identifier that arrived later agreed. A new table, so no
 #: column migration, as for 29.
-SCHEMA_VERSION = 34
+#:
+#: 34 -> 35: the `splits` table: one payment's parts. Declared state, kept across the rebuild from
+#: raw, and a new table, as for 29.
+SCHEMA_VERSION = 35
 
 #: How a bank account's balance observation is filed in `valuations`: the
 #: asset id is this prefix plus the canonical account reference, and the kind
@@ -994,6 +998,19 @@ CREATE TABLE IF NOT EXISTS commitment_legs (
     removed_at     TEXT
 );
 
+-- DECLARED: one payment's parts (`split_records.Split`). `parts` is a JSON list of [amount in
+-- minor units, category, note], in one row so that two copies of a payment becoming one keep one
+-- split whole and never a mixture of two. `whole_minor` is what the payment came to when it was
+-- split. Splitting again replaces the row and joining deletes it, as an answer on `annotations`
+-- is replaced and forgotten.
+CREATE TABLE IF NOT EXISTS splits (
+    entity_id   TEXT PRIMARY KEY,
+    day         TEXT NOT NULL,
+    whole_minor INTEGER NOT NULL,
+    parts       TEXT NOT NULL,
+    declared_at TEXT NOT NULL
+);
+
 -- DECLARED: an amount owed to the owner on one transaction (`receivable_records.Receivable`). The
 -- transaction is named by its id (`row_ref`) and day; `debtor` is the entity that owes it and
 -- `label` an optional second axis beside the category. Open while `closed_how` is empty; a
@@ -1092,6 +1109,10 @@ NOT_STANDING_TABLES: dict[str, str] = {
     ),
     "commitment_legs": (
         "how a commitment's money moves, read where `commitments` is and for the same reason"
+    ),
+    "splits": (
+        "what one payment was for, in parts, read where `annotations` is and for the same reason; "
+        "the transaction and its amount are unchanged"
     ),
     "receivables": (
         "amounts owed to the owner on one transaction, read by the month's calendar and Position's "
@@ -1236,6 +1257,7 @@ SCHEMA_SHAPE: dict[str, list[str]] = {
         'months_before', 'position', 'removed_at', 'share_percent', 'to_account', 'to_entity',
         'tolerance_days',
     ],
+    'splits': ['day', 'declared_at', 'entity_id', 'parts', 'whole_minor'],
     'receivables': [
         'account', 'amount_minor', 'closed_at', 'closed_how', 'closed_reason', 'day', 'debtor',
         'declared_at', 'expected_day', 'id', 'label', 'removed_at', 'row_ref',
@@ -6041,6 +6063,56 @@ class Store:
         self.connection.commit()
         return int(cursor.lastrowid or 0)
 
+    # --- splits: declared, and kept across the rebuild from raw ------------------------------
+
+    def declare_split(
+        self,
+        row_ref: str,
+        day: date,
+        whole_minor: int,
+        parts: Sequence[SplitPart],
+        *,
+        now: datetime | None = None,
+    ) -> None:
+        """Keep that the payment `row_ref` (on `day`, coming to `whole_minor`) was for `parts`,
+        in place of any split it had, and commit. Refused as `split_records.sound_parts` refuses,
+        with nothing written."""
+        tidied = sound_parts(whole_minor, parts)
+        self.connection.execute(
+            "INSERT OR REPLACE INTO splits (entity_id, day, whole_minor, parts, declared_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (
+                row_ref,
+                day.isoformat(),
+                whole_minor,
+                json.dumps([[p.amount_minor, p.category, p.note] for p in tidied]),
+                (now or datetime.now(UTC)).isoformat(),
+            ),
+        )
+        self.connection.commit()
+
+    def splits(self) -> dict[str, Split]:
+        """Every split by its payment's id, oldest payment first: one select."""
+        return {
+            str(row["entity_id"]): Split(
+                row_ref=str(row["entity_id"]),
+                day=date.fromisoformat(str(row["day"])),
+                whole_minor=int(row["whole_minor"]),
+                parts=tuple(
+                    SplitPart(int(amount), str(category), str(note))
+                    for amount, category, note in json.loads(str(row["parts"]))
+                ),
+                declared_at=str(row["declared_at"]),
+            )
+            for row in self.connection.execute("SELECT * FROM splits ORDER BY day, entity_id")
+        }
+
+    def remove_split(self, row_ref: str) -> bool:
+        """Forget a payment's split, and commit; False where it had none."""
+        cursor = self.connection.execute("DELETE FROM splits WHERE entity_id = ?", (row_ref,))
+        self.connection.commit()
+        return cursor.rowcount > 0
+
     # --- receivables: declared, and kept across the rebuild from raw -------------------------
 
     def declare_receivable(
@@ -7133,6 +7205,9 @@ class Store:
                 self.connection.execute(
                     "SELECT COUNT(*) FROM receivables WHERE removed_at IS NULL"
                 ).fetchone()[0]
+            ),
+            "payments split into parts": int(
+                self.connection.execute("SELECT COUNT(*) FROM splits").fetchone()[0]
             ),
             "entity rules and names split from them": int(ruled),
             "recurring payments confirmed as commitments": int(confirmed),

@@ -701,6 +701,7 @@ if TYPE_CHECKING:
     from .ingest.parsers.base import StatementParser
     from .ingest.parsers.pdf_statements import SectionReading
     from .ingest.rebuild import RebuildReport
+    from .ingest.split_records import Split
     from .verify.balance_anchors import EffectiveOpening
     from .verify.movement_completeness import MovementCompleteness
     from .verify.period_reconciliation import PeriodReport
@@ -2968,16 +2969,25 @@ def build_web_config(db_path: Path) -> WebConfig | None:
 
     def categorise_overview() -> dict[str, object]:
         """The worklist as data, with each group's evidence attached."""
-        from .analysis.categorise import uncategorised_summary
+        from .analysis.categorise import answered, uncategorised_summary
+        from .read.ledger import row_anchor
 
         with Store(db_path) as store:
             worklist = uncategorised_summary(store, limit=30)
-            held = len(store.annotations("category"))
-            total = len(store.all_transactions())
+            held = len(answered(store))
+            rows = store.all_transactions()
+            total = len(rows)
+            splits = store.splits()
+        unfit = [
+            row_anchor(t.entity_id)
+            for t in rows
+            if t.entity_id in splits and not splits[t.entity_id].adds_up_to(t.amount_minor)
+        ]
         return {
             "covered": held,
             "eligible": total - worklist.transfer_legs,
             "transfer_legs": worklist.transfer_legs,
+            "splits_unfit": unfit,
             "groups": [
                 {
                     "label": group.label,
@@ -4295,6 +4305,22 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             rows = store.all_transactions() if action == ACT_DECLARE else []
             return apply_press(store, action, form, rows)
 
+    def split_row(anchor: str) -> tuple[Transaction | None, Split | None, int]:
+        """The transaction a row's anchor names, its split, and how many parts the form offers."""
+        from .analysis.split_press import PARTS_OFFERED
+        from .read.ledger import row_anchor
+
+        with Store(db_path) as store:
+            row = store.transaction_by_key(row_anchor, anchor)
+            return row, store.splits().get(row.entity_id) if row else None, PARTS_OFFERED
+
+    def split_act(action: str, form: dict[str, list[str]]) -> tuple[str, str, str]:
+        """One press on a payment's split; the payment is found again among those held."""
+        from .analysis.split_press import apply_press
+
+        with Store(db_path) as store:
+            return apply_press(store, action, form, store.all_transactions())
+
     def goals_data() -> GoalsView:
         """Where each goal stands against the held position, for the Goals page."""
         from .analysis.goals import build_goals
@@ -5457,6 +5483,8 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         ownership_act=ownership_act,
         receivable_act=receivable_act,
         owed_row=owed_row,
+        split_row=split_row,
+        split_act=split_act,
         anchor_remove=anchor_remove,
         balance_disregard=balance_disregard,
         balance_use_again=balance_use_again,

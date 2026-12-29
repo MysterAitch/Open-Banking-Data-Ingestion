@@ -44,6 +44,7 @@ from ..core.plural import plural as _plural
 from ..ingest.feed_item_shape import MIN_COMPARABLE, THRESHOLDS, differs
 from ..ingest.join_basis import COUNT_LABELS, count_sentence, how_words, moment_text, word_text
 from ..ingest.space_windows import CLOSED_SPACE_RETRY_DAYS
+from ..ingest.split_records import Split
 from ..read.account_about import AccountAbout, ExpectedFold
 from ..read.account_names import AccountShown, code_html
 from ..read.balance_chart import OWN
@@ -403,16 +404,37 @@ def _owed_words(row: Any) -> str:
     return f"{who} owed {amount}{label}. {_esc(way)}: {_esc(row.owed_reason)}."
 
 
+#: Said wherever a split's parts no longer come to its payment (`split_records.Split`).
+_SPLIT_UNFIT = (
+    "The payment's amount has changed since it was split, so the parts no longer add up to it."
+)
+
+
+def _split_words(row: Any) -> str:
+    """What a payment was split into, a part to a line, and the link that changes it."""
+    parts = "<br>".join(
+        f'<span class="mono nowrap fig">{_esc(part.amount)}</span> '
+        f'<span class="txt">{_esc(part.category)}</span>'
+        + (f' <span class="txt muted">{_esc(part.note)}</span>' if part.note else "")
+        for part in row.split
+    )
+    unfit = "" if row.split_fits else f'<br><span class="warn">{_SPLIT_UNFIT}</span>'
+    return f'{parts}{unfit}<br><a class="tap" href="/split?r={_esc(row.anchor)}">Change</a>'
+
+
 def _owed_button(row: Any) -> str:
-    """The link that opens the page declaring a settled payment owed back (`owed_page`). It is as
-    small as a press can be - a link naming the row - because every row of a page carries one and
+    """The link that opens the page declaring a settled payment owed back (`owed_page`), which
+    leads on to splitting it (`split_page`), or straight there once it is owed. It is as small
+    as a press can be - a link naming the row - because every row of a page carries one and
     the account page's size is budgeted for exactly that: a form, a field, or a sentence per row
     would add to the size of every month listed, and a form to the page once."""
-    if row.owed_state or row.direction != "out" or row.status != "booked" or not row.anchor:
+    if row.direction != "out" or row.status != "booked" or not row.anchor or _is_copy(row):
         return ""
-    if _is_copy(row):
+    if not row.owed_state:
+        return f'<a class="tap" href="/owed?r={_esc(row.anchor)}">Owed or split</a>'
+    if row.split or row.transfer == "confirmed":
         return ""
-    return f'<a class="tap" href="/owed?r={_esc(row.anchor)}">Owed</a>'
+    return f'<a class="tap" href="/split?r={_esc(row.anchor)}">Split</a>'
 
 
 def _facts_html(row: Any) -> str:
@@ -458,6 +480,8 @@ def _facts_html(row: Any) -> str:
         facts.append(("Review", '<a class="tap" href="/review-flags">Decide this flag</a>'))
     if row.owed_state:
         facts.append(("Owed back", _owed_words(row)))
+    if row.split:
+        facts.append(("Split", _split_words(row)))
     if not facts:
         return ""
     return (
@@ -3125,7 +3149,85 @@ def owed_page(anchor: str, row: Transaction | None, *, unmasked: bool = False) -
         + field("Due back by, if you know (2026-11-30)", "expected")
         + submit_button("Mark as owed to me")
         + "</form>"
-        + _HOME,
+        + f'<p><a class="tap" href="/split?r={_esc(anchor)}">Split it between several purposes '
+        "instead</a></p>" + _HOME,
+    )
+
+
+def split_page(
+    anchor: str, row: Transaction | None, split: Split | None, *, places: int, unmasked: bool
+) -> bytes:
+    """The page that divides one payment between purposes: which payment, what it is split into
+    now, and a line for each of `places` parts.
+
+    The payment, and every amount, category, and note, is masked unless values were asked for. A
+    split already made is changed only with its values in view: the masked page says how many parts
+    there are and offers no form, since pressing an empty one would replace them unseen."""
+    if row is None:
+        return render_page(
+            "Split a payment",
+            "<p>That payment is not held now, so it cannot be split. Open it again from its "
+            f"account.</p>{_HOME}",
+        )
+    text = row.description if unmasked else mask_text(row.description)
+    amount = figure_html(format_amount(abs(row.amount_minor)), unmasked=unmasked)
+    named = f'<input type="hidden" name="anchor" value="{_esc(anchor)}">'
+    head = (
+        f'<p class="lede"><strong>{_esc(row.value_date.isoformat())}</strong> from '
+        f"{code_html(row.account_id)}, {code_html(row.source)}: {_esc(text)}, {amount}.</p>"
+        + (
+            ""
+            if unmasked
+            else '<form method="post" action="/split"><input type="hidden" name="r" '
+            f'value="{_esc(anchor)}">' + submit_button("Show values", secondary=True) + "</form>"
+        )
+    )
+    if split is not None:
+        head += f"<p>It is split into {len(split.parts)} parts.</p>"
+        if not split.adds_up_to(row.amount_minor):
+            head += f'<p class="warn">{_SPLIT_UNFIT}</p>'
+        if not unmasked:
+            return render_page(
+                "Split a payment", f"{head}<p>Show values to change them.</p>{_HOME}"
+            )
+
+    def line(place: int) -> str:
+        part = split.parts[place] if split is not None and place < len(split.parts) else None
+        held = (
+            ("", "", "")
+            if part is None
+            else (f"{part.amount_minor / 100:.2f}", part.category, part.note)
+        )
+        boxes = "".join(
+            f'<label>{label} <input name="{name}{place}" value="{_esc(value)}" '
+            f'autocomplete="off"{extra}></label> '
+            for (label, name, extra), value in zip(
+                (
+                    ("Amount", "amount", ' inputmode="decimal" size="8"'),
+                    ("Category", "category", ' maxlength="120"'),
+                    ("Note, if any", "note", ' maxlength="120"'),
+                ),
+                held,
+                strict=True,
+            )
+        )
+        return f"<fieldset><legend>Part {place + 1}</legend>{boxes}</fieldset>"
+
+    remove = (
+        ""
+        if split is None
+        else f'<form method="post" action="/split-remove">{named}'
+        '<p class="muted">Removing the split gives the payment back the category it had before, '
+        "if any.</p>" + submit_button("Remove the split", secondary=True) + "</form>"
+    )
+    return render_page(
+        "Split a payment",
+        f'{head}<form method="post" action="/split-save">{named}'
+        '<p class="muted">Each part needs a category. Leave one amount empty and it takes what '
+        "is left; leave a whole part empty if you do not need it.</p>"
+        + "".join(line(place) for place in range(places))
+        + submit_button("Save the split")
+        + f"</form>{remove}{_HOME}",
     )
 
 
@@ -3697,6 +3799,44 @@ class LedgerPages(AnswerPages):
             say("ledger.receivable.fault", kind=type(fault).__name__)
             self._anchor_refusal(
                 500, "Nothing declared", "Nothing was declared, because of an unexpected fault."
+            )
+            return
+        self._ledger(ref, month, unmasked=False, notice=said, no_store=True)
+
+    def _split_get(self, params: dict[str, list[str]], *, unmasked: bool = False) -> None:
+        """The split form for the payment a link named, masked as `_owed_get` masks its own."""
+        anchor = (params.get("r", [""])[0] or "").strip()
+        hook = self.bound_config.split_row
+        if not anchor or hook is None:
+            self._respond(400, _page("No payment named", "Open it from a payment's Split link."))
+            return
+        shown = unmasked or values_sitting.shown()
+        try:
+            row, split, places = hook(anchor)
+        except Exception as fault:
+            say("ledger.split.fault", kind=type(fault).__name__)
+            self._respond(500, _page("Split a payment", "The payment could not be read."))
+            return
+        self._respond(
+            200, split_page(anchor, row, split, places=places, unmasked=shown), no_store=shown
+        )
+
+    def _split_post(self, action: str, form: dict[str, list[str]]) -> None:
+        """Split a payment or remove its split, then answer with the MASKED ledger of its
+        account; what was typed goes to the hook and no further."""
+        hook = self.bound_config.split_act
+        if hook is None:
+            self._respond(404, _page("Not available", "Splitting a payment is not wired."))
+            return
+        try:
+            said, ref, month = hook(action, form)
+        except DataError as exc:
+            self._anchor_refusal(400, "Nothing changed", f"Nothing was changed. {exc}")
+            return
+        except Exception as fault:
+            say("ledger.split.fault", kind=type(fault).__name__)
+            self._anchor_refusal(
+                500, "Nothing changed", "Nothing was changed, because of an unexpected fault."
             )
             return
         self._ledger(ref, month, unmasked=False, notice=said, no_store=True)

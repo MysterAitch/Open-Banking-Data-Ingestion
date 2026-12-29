@@ -230,6 +230,37 @@ def _review_decisions(store: Store) -> list[dict[str, object]]:
     ]
 
 
+def _splits(store: Store) -> list[dict[str, object]]:
+    """Every split payment with its parts, by the identity that survives a rebuild. One whose
+    payment has gone still says the day and the amount it was made against."""
+    held = {
+        str(row["entity_id"]): row
+        for row in store.connection.execute(
+            "SELECT entity_id, content_key, occurrence, account_id FROM transactions "
+            "WHERE entity_id IN (SELECT entity_id FROM splits)"
+        )
+    }
+    exported: list[dict[str, object]] = []
+    for split in store.splits().values():
+        row = held.get(split.row_ref)
+        exported.append(
+            {
+                "content_key": None if row is None else str(row["content_key"]),
+                "occurrence": None if row is None else int(row["occurrence"] or 0),
+                "orphaned": row is None,
+                "account_id": None if row is None else str(row["account_id"]),
+                "value_date": split.day.isoformat(),
+                "amount_minor": split.whole_minor,
+                "parts": [
+                    {"amount_minor": p.amount_minor, "category": p.category, "note": p.note}
+                    for p in split.parts
+                ],
+                "declared_at": split.declared_at,
+            }
+        )
+    return exported
+
+
 def export_declared(store: Store, out_dir: Path) -> ExportResult:
     """Write the irreplaceable layer to `out_dir`, overwriting in place."""
     out_dir = Path(out_dir)
@@ -241,6 +272,7 @@ def export_declared(store: Store, out_dir: Path) -> ExportResult:
     balances = _stated_balances(store)
     sections = _statement_sections(store)
     typed = _typed_transactions(store)
+    splits = _splits(store)
 
     def write(name: str, payload: object) -> None:
         (out_dir / name).write_text(
@@ -253,6 +285,7 @@ def export_declared(store: Store, out_dir: Path) -> ExportResult:
     write("stated-balances.json", balances)
     write("statement-sections.json", sections)
     write("typed-transactions.json", typed)
+    write("splits.json", splits)
 
     counts = {
         "annotations": len(annotations),
@@ -261,6 +294,7 @@ def export_declared(store: Store, out_dir: Path) -> ExportResult:
         "stated_balances": len(balances),
         "statement_sections": len(sections),
         "typed_transactions": len(typed),
+        "splits": len(splits),
     }
     write(
         "manifest.json",
