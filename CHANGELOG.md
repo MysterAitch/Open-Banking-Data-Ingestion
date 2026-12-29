@@ -35,8 +35,16 @@ transcription would add no reasoning that the subjects do not already carry.
   form with an amount, a category, and a note for each part; one amount can be left empty and takes
   the rest. The payment itself is unchanged, its row lists the parts, and Categorise, the rules, and
   answers by example leave it alone. If its amount changes afterwards, its row and Categorise say
-  the parts no longer add up, and nothing is shared out unasked. Splits are in the export of what
-  was decided by hand. Actual is not sent them, as it is sent no categories yet.
+  the parts no longer add up, and nothing is shared out unasked. Actual is not sent them, as it is
+  sent no categories yet.
+
+### Fixed
+
+- **`obdi export-declared` writes everything decided by hand.** It wrote categories, accounts,
+  review decisions, balances, statement sections, and typed transactions, and said nothing of the
+  goals, commitments, payees, owners, protections, and debts that came later. Each table of
+  decisions is now a file, splits included, and a test fails for a table that is neither written
+  nor given a reason. A copy of the database (`obdi backup`) always held them.
 
 ## [0.4.422] - 2026-12-29
 

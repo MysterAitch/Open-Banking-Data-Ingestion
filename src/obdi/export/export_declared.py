@@ -37,10 +37,70 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from ..core.buildinfo import describe as build_identifier
-from ..core.namespaces import MANUAL_SOURCE
+from ..core.namespaces import ENTITY_KEYED_TABLES, MANUAL_SOURCE
 
 if TYPE_CHECKING:  # pragma: no cover - import cycle at runtime, types only
     from ..ingest.store import Store
+
+
+#: The tables of the owner's decisions written out row for row, each to a file of its own name,
+#: with what was later removed or closed: the history is part of what was decided.
+WRITTEN_WHOLE = (
+    "account_identifiers",
+    "account_owners",
+    "commitment_legs",
+    "commitment_windows",
+    "commitments",
+    "declared_account_limits",
+    "declared_account_rates",
+    "disregarded_balances",
+    "entities",
+    "entity_exclusions",
+    "entity_identifiers",
+    "entity_rules",
+    "fetch_marks",
+    "goals",
+    "preferences",
+    "protection_history",
+    "protections",
+    "receivables",
+    "record_scopes",
+    "removed_stated_balances",
+    "series_dismissals",
+)
+
+#: The tables written by a function of their own below, in the shape a person reads.
+WRITTEN_SHAPED = (
+    "annotations",
+    "declared_accounts",
+    "review_queue",
+    "splits",
+    "statement_sections",
+    "valuations",
+)
+
+#: Every other table, and why leaving it out loses no decision. A test reads the schema and fails
+#: for a table in none of the three lists: goals, commitments, and entities each arrived without
+#: anybody remembering this export.
+NOT_WRITTEN: dict[str, str] = {
+    "artefact_origins": "in the raw export's sidecars",
+    "events": "the outbox of changes, written after the change it describes",
+    "fetch_attempts": "what was asked of a provider and when, which decides nothing",
+    "inferred_links": "a measurement of the learned rule",
+    "obdi_meta": "describes the database file",
+    "provider_facts": "found out by asking the provider, which can be asked again",
+    "raw_artefacts": "the raw export",
+    "rebuild_runs": "a record of rebuilds",
+    "same_money_outcomes": "derived",
+    "sighting_times": "derived",
+    "sighting_words": "derived",
+    "standing_epoch": "a counter",
+    "statement_extractions": "derived from the statements",
+    "statement_readings": "derived from the statements",
+    "transaction_sources": "derived",
+    "transactions": "derived; those a person typed are written from their artefacts",
+    "transfer_pairs": "derived",
+}
 
 
 @dataclass(frozen=True)
@@ -261,6 +321,28 @@ def _splits(store: Store) -> list[dict[str, object]]:
     return exported
 
 
+def _whole_table(store: Store, table: str) -> list[dict[str, object]]:
+    """Every row of one table as it is held. Ids that one of these tables gives another (a
+    commitment's, an entity's) are kept, since they are what joins the files; a row about one
+    transaction also carries the identity of it that survives a rebuild."""
+    if not table.isidentifier():
+        raise ValueError(f"unsafe identifier: {table}")
+    keyed = ENTITY_KEYED_TABLES.get(table, ())
+    exported: list[dict[str, object]] = []
+    for row in store.connection.execute(f"SELECT * FROM {table} ORDER BY rowid"):  # noqa: S608
+        entry: dict[str, object] = {name: row[name] for name in row.keys()}  # noqa: SIM118
+        for column in keyed:
+            found = store.connection.execute(
+                "SELECT content_key, occurrence FROM transactions WHERE entity_id = ?",
+                (row[column],),
+            ).fetchone()
+            entry["content_key"] = None if found is None else str(found["content_key"])
+            entry["occurrence"] = None if found is None else int(found["occurrence"] or 0)
+            entry["orphaned"] = found is None
+        exported.append(entry)
+    return exported
+
+
 def export_declared(store: Store, out_dir: Path) -> ExportResult:
     """Write the irreplaceable layer to `out_dir`, overwriting in place."""
     out_dir = Path(out_dir)
@@ -296,6 +378,10 @@ def export_declared(store: Store, out_dir: Path) -> ExportResult:
         "typed_transactions": len(typed),
         "splits": len(splits),
     }
+    for table in WRITTEN_WHOLE:
+        rows = _whole_table(store, table)
+        write(f"{table.replace('_', '-')}.json", rows)
+        counts[table] = len(rows)
     write(
         "manifest.json",
         {

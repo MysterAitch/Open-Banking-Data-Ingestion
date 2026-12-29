@@ -216,6 +216,65 @@ class TestExportingWhatCannotBeFetchedAgain:
         assert result.describe()
 
 
+class TestEveryDecisionIsWritten:
+    def test_GoalsPayeesAndWhatIsOwed_AreWrittenWithTheFilesStillJoined(self, tmp_path):
+        from datetime import date
+
+        from obdi.export.export_declared import export_declared
+        from obdi.ingest.entity_records import STATED_NAME, Identifier
+
+        store_path = tmp_path / "store.sqlite3"
+        rows = _store_with_hand_work(store_path)
+        out = tmp_path / "export"
+        with Store(store_path) as store:
+            friend = store.create_entity("Morgan", [Identifier(STATED_NAME, "morgan")])
+            store.declare_goal(
+                "Rainy day",
+                kind="build",
+                account="halifax-current",
+                target_minor=100_00,
+                target_date=None,
+                declared_on=date(2026, 7, 1),
+                start_minor=None,
+            )
+            owed = store.declare_receivable(
+                account="halifax-current",
+                row_ref=rows["COFFEE"],
+                day=date(2026, 7, 1),
+                debtor=friend,
+                amount_minor=345,
+            )
+            store.close_receivable(owed, "written-off", "forgiven")
+            result = export_declared(store, out)
+            coffee = next(t for t in store.all_transactions() if t.description == "COFFEE")
+
+        (goal,) = _exported(out, "goals.json")
+        (debt,) = _exported(out, "receivables.json")
+        (entity,) = _exported(out, "entities.json")
+        assert (goal["name"], goal["target_minor"]) == ("Rainy day", 100_00)
+        assert debt["debtor"] == entity["id"] and entity["name"] == "Morgan"
+        assert debt["closed_reason"] == "forgiven", "a closed debt is still a decision"
+        assert (debt["content_key"], debt["orphaned"]) == (coffee.content_key, False)
+        assert result.counts["goals"] == 1
+
+    def test_EveryTableOfTheStore_IsWrittenOrSaysWhyNot(self, tmp_path):
+        """A table added later and forgotten here would be lost from the export in silence."""
+        from obdi.export.export_declared import NOT_WRITTEN, WRITTEN_SHAPED, WRITTEN_WHOLE
+
+        with Store(tmp_path / "store.sqlite3") as store:
+            held = {
+                str(row[0])
+                for row in store.connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type = 'table' "
+                    "AND name NOT LIKE 'sqlite%'"
+                )
+            }
+        listed = [*WRITTEN_WHOLE, *WRITTEN_SHAPED, *NOT_WRITTEN]
+
+        assert set(listed) == held
+        assert len(listed) == len(set(listed)), "a table is in two lists"
+
+
 class TestStatedBalances:
     def test_AStatedBalance_IsExportedWithItsAccountDateAndSignedAmount(self, tmp_path):
         """A balance a person stated has no artefact to replay it from, so an

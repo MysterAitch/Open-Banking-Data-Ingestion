@@ -118,9 +118,9 @@ writer stopped - but prefer the command, which checks its own work.
 
 **One layer regenerates and one does not, and only the second needs you.** Raw
 artefacts can be fetched again and statements re-imported; `obdi export-raw`
-projects them onto the filesystem for eyes and ordinary tools. Categories you
-typed, accounts you declared and review decisions you made cannot be recreated by
-any amount of fetching - the evidence behind a review decision is precisely what
+projects them onto the filesystem for eyes and ordinary tools. What you decided -
+categories, accounts, commitments, goals, who a payee is, and the rest - cannot be
+recreated by any amount of fetching - the evidence behind a review decision is precisely what
 could not settle itself. `obdi export-declared <dir>` writes that layer out,
 keyed on content identity rather than on entity ids, which are re-minted by every
 rebuild. Worth running before anything drastic, and cheap enough to run often.
