@@ -26,7 +26,7 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
-## [0.4.421] - 2026-12-29
+## [0.4.420] - 2026-12-29
 
 ### Added
 
@@ -37,11 +37,6 @@ transcription would add no reasoning that the subjects do not already carry.
 - **A payment filed as something other than the bank's category says so.** Opening it gives the
   bank's word, so a slip on either side can be seen. Two names for one thing ("Food", "Groceries")
   read as different, since nothing says that they are the same.
-
-## [0.4.420] - 2026-12-29
-
-### Added
-
 - **One payment can repay several things at once.** An organisation that pays a month's expenses in
   one transfer left every one of them owed, because a transfer closed one debt or none. It now
   closes the debts it adds up to, to the penny. Where two different sets add up to it, the older is

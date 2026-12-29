@@ -61,6 +61,8 @@ JUSTIFIED = {
     ("test_ledger_window_default.py", "preferences"): "the served store is shared by the "
     "module's tests, so each test's end clears what it set; there is deliberately no door "
     "that forgets a preference, since the application never does",
+    ("test_connections_reads_no_rows.py", "transaction_sources"): "a sighting that kept no "
+    "day, as those recorded before the column existed did: the writer always gives one",
     ("test_export_cuts.py", "transactions"): "a store that disagrees with the export it "
     "came from: a listed row that is not held, and a held row under another figure. The "
     "importer derives the rows and the artefact from the same bytes, so neither state can "

@@ -45,10 +45,15 @@ def held(store: Store, name: str, on: int, *, source: str = "truelayer", account
     store.upsert_transaction(row, match_tier="new")
     if sighted is not None:
         store.record_source(
-            replace(row, source_id=FOLDED_SIGHTING_PREFIX + name) if copied else row
+            replace(
+                row,
+                source_id=FOLDED_SIGHTING_PREFIX + name if copied else name,
+                value_date=date.fromisoformat(sighted) if sighted else row.value_date,
+            )
         )
+    if sighted == "":
         store.connection.execute(
-            "UPDATE transaction_sources SET observed_date = ? WHERE entity_id = ?", (sighted, name)
+            "UPDATE transaction_sources SET observed_date = '' WHERE entity_id = ?", (name,)
         )
     store.connection.commit()
 
