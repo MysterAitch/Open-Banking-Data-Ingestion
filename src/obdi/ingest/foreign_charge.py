@@ -11,6 +11,32 @@ from __future__ import annotations
 from ..core.models import Transaction
 from .payment_links import FIRST_PARTY_FEEDS
 
+#: Currencies whose smallest unit is the whole one, so an amount in minor units has no pence.
+_WHOLE_UNITS = frozenset({"CLP", "ISK", "JPY", "KRW", "VND"})
+
+
+def charge_text(currency: str, minor: int) -> str:
+    """The figure of a charge, without its currency: a page always says the code beside it, since
+    `$` alone is several countries' sign."""
+    if currency in _WHOLE_UNITS:
+        return f"{minor:,}"
+    return f"{minor // 100:,}.{minor % 100:02d}"
+
+
+def rate_text(row: Transaction) -> str:
+    """How much of the foreign currency one unit of the row's own bought, to four figures, worked
+    out from the two amounts; "" for a row with no foreign charge. What the bank took as a fee is
+    inside it, since the feed states no rate."""
+    charge = foreign_charge(row)
+    if charge is None or not row.amount_minor:
+        return ""
+    currency, minor = charge
+    major = minor if currency in _WHOLE_UNITS else minor / 100
+    # Not `:.4g`, which writes a rate in the tens of thousands as a power of ten.
+    rate = major / (abs(row.amount_minor) / 100)
+    places = max(0, 4 - len(str(int(rate)))) if rate >= 1 else 4
+    return f"{rate:,.{places}f}"
+
 
 def foreign_charge(row: Transaction) -> tuple[str, int] | None:
     """The currency and the magnitude, in its minor units, of the charge the row's source states

@@ -55,6 +55,7 @@ from ..core.page_times import instant_of
 from ..ingest.accounts import AccountRef
 from ..ingest.family_anchors import OPENED, Families
 from ..ingest.feed_statuses import FeedStatuses
+from ..ingest.foreign_charge import charge_text, foreign_charge, rate_text
 from ..ingest.identity_health import provider_ids_by_row, shared_identity_groups
 from ..ingest.join_basis import JoinCounts, SightingView, join_counts_of_bases, sighting_views
 from ..ingest.round_up_accounts import RoundUpGaps
@@ -349,6 +350,11 @@ class LedgerRow:
     owed_label: str = ""
     owed_reason: str = ""
     owed_amount: Total[Money | None] = None
+    #: What the payee charged, where the source states it in another currency
+    #: (`ingest.foreign_charge`): that currency, the figure, and the rate the two amounts make.
+    charged_in: Structural[str] = ""
+    charged: str = ""
+    charged_rate: str = ""
 
 
 def row_anchor(entity_id: str) -> str:
@@ -1181,6 +1187,7 @@ def _ledger_for(
     built: list[tuple[Transaction, LedgerRow]] = []
     for t in rows:
         claim = owed.get(t.entity_id)
+        charge = foreign_charge(t)
         seen = sightings.get(t.entity_id) or {t.source: ""}
         withheld = withheld_reason(t, bound=bound) or ""
         unsendable, refusal = False, ""
@@ -1270,6 +1277,9 @@ def _ledger_for(
                     owed_label=claim.label if claim else "",
                     owed_reason=claim.closed_reason if claim else "",
                     owed_amount=Money(claim.amount_minor, t.currency) if claim else None,
+                    charged_in=charge[0] if charge else "",
+                    charged=charge_text(*charge) if charge else "",
+                    charged_rate=rate_text(t) if charge else "",
                 ),
             )
         )

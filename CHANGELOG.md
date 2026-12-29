@@ -37,6 +37,10 @@ transcription would add no reasoning that the subjects do not already carry.
   bank changed has a line of its own under the one before it, since the store cannot always tell
   which was sent last. The digits are masked until values are shown, and the person's name printed
   on a card is not read at all.
+- **A payment abroad says what it was charged as.** Opening one on the account's page gives the
+  amount in the payee's own currency and the rate the two amounts work out at. The feed states no
+  rate, so any fee the bank took is inside that figure. Masked, the currency is said and neither
+  figure is.
 
 ### Fixed
 

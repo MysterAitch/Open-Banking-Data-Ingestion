@@ -62,6 +62,7 @@ from ..ingest.commitment_records import (
     Dismissal,
     Window,
 )
+from ..ingest.foreign_charge import charge_text
 from ..read.account_names import AccountShown, AccountsShown
 from ..read.ledger import Money
 from . import values_sitting
@@ -198,15 +199,9 @@ def _marks(series: Series, names: AccountsShown, today: date) -> str:
     return "".join(marks)
 
 
-#: Currencies whose smallest unit is the whole one, so an amount in minor units has no pence.
-_WHOLE_UNITS = frozenset({"CLP", "ISK", "JPY", "KRW", "VND"})
-
-
 def _foreign(minor: int, currency: str) -> str:
-    """A price in the currency it is billed in, always with the currency's code: `$` alone is
-    several countries' sign."""
-    whole, part = (minor, "") if currency in _WHOLE_UNITS else (minor // 100, f".{minor % 100:02d}")
-    return f"{whole:,}{part} {currency}"
+    """A price in the currency it is billed in."""
+    return f"{charge_text(currency, minor)} {currency}"
 
 
 def _amount(series: Series, *, unmasked: bool) -> str:
