@@ -43,6 +43,7 @@ from typing import NewType, Protocol
 from urllib.parse import ParseResult, parse_qs, quote, urlparse
 
 from ..analysis import entity_actions
+from ..analysis.categorise import GROUP_STEPS
 from ..analysis.commitments import ACT_CONFIRM, ACT_DISMISS, ACT_END, ACT_PRICE, ACT_RESTORE
 from ..analysis.commitments import ACT_EDIT as COMMITMENT_EDIT
 from ..analysis.commitments import ACT_REMOVE as COMMITMENT_REMOVE
@@ -3720,6 +3721,39 @@ def _unfit_splits(anchors: object) -> str:
     )
 
 
+def _groups_method() -> str:
+    """What puts two transactions in one group, from the steps the grouping runs on."""
+    steps = "".join(f"<li>{html.escape(sentence)}</li>" for sentence, _step in GROUP_STEPS)
+    return (
+        "<details><summary>How a group is made</summary>"
+        "<p>From each transaction's description as printed, by these steps in order:</p>"
+        f"<ol>{steps}</ol>"
+        "<p>Transactions left with the same words are one group, whichever account they are on "
+        "and whether money went in or out. The counterparty a bank states is not used.</p>"
+        "</details>"
+    )
+
+
+def _group_printed(group: dict[str, object]) -> str:
+    """The descriptions a group gathers, as printed, commonest first; "" where it holds one,
+    which the group already shows. An answer is given to all of them at once. A row of its own,
+    the table's whole width: in the group's column a phone breaks each word."""
+    printed = group.get("printed")
+    distinct = int(str(group.get("distinct", 0) or 0))
+    if distinct < 2 or not isinstance(printed, list):
+        return ""
+    lines = "".join(
+        f'<li><span class="mono">{html.escape(str(text))}</span> &times;{count}</li>'
+        for text, count in printed
+    )
+    more = distinct - len(printed)
+    rest = f'<li class="muted">and {more:,} more</li>' if more > 0 else ""
+    return (
+        f'<tr><td colspan="3"><details><summary>{distinct:,} different descriptions</summary>'
+        f"<ul>{lines}{rest}</ul></details></td></tr>"
+    )
+
+
 def _bank_offer(label: str, group: dict[str, object]) -> str:
     """The bank's own word for most of a group, with its basis and a press that answers with it;
     "" where it has none. It answers nothing by itself: a bank's category is a guess."""
@@ -5835,9 +5869,6 @@ class ConnectionHandler(
             label = str(group.get("label", ""))
             example = str(group.get("example", ""))
             marks = []
-            distinct = int(group.get("distinct", 0) or 0)
-            if distinct > 1:
-                marks.append(f"{distinct} distinct strings")
             if group.get("reference_coded") and group.get("repeating"):
                 marks.append(
                     "opaque reference, but it repeats - identify it once, "
@@ -5881,6 +5912,7 @@ class ConnectionHandler(
                     else ""
                 )
                 + "</td></tr>"
+                + _group_printed(group)
             )
 
         body = (
@@ -5899,6 +5931,7 @@ class ConnectionHandler(
             "every later rule sweep and survives every rebuild. Groups with "
             "no obvious answer are better left alone than guessed - the "
             "shape of a payment identifies it when the string does not.</p>"
+            + (_groups_method() if rows else "")
             + (
                 (
                     '<p class="muted">Showing the masked rendering: the groups are counted, '

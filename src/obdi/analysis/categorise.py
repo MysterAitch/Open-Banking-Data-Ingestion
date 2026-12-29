@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -392,6 +394,17 @@ def apply_propagation(
 
 _NOISE = re.compile(r"[\d*#]+")
 
+#: The steps that make a description into the name of its group, in order, each with the sentence
+#: Categorise says it in. `_group_key` applies exactly these.
+GROUP_STEPS: tuple[tuple[str, Callable[[str], str]], ...] = (
+    ("digits, * and # are taken out", lambda text: _NOISE.sub("", text)),
+    ("runs of spaces become one", lambda text: re.sub(r"\s+", " ", text).strip()),
+    ("letters become capitals", str.upper),
+)
+
+#: How many of a group's different descriptions are listed with it.
+PRINTED_SHOWN = 5
+
 
 def _group_key(description: str) -> str:
     """Collapse per-instance noise so recurring merchants group together.
@@ -399,7 +412,9 @@ def _group_key(description: str) -> str:
     'COSTA COFFEE 101' and 'COSTA COFFEE 202' are one rule waiting to be
     written; digits and reference punctuation are the per-instance part.
     """
-    return re.sub(r"\s+", " ", _NOISE.sub("", description)).strip().upper()
+    for _sentence, step in GROUP_STEPS:
+        description = step(description)
+    return description
 
 
 #: Above this share of digits, a description is a bank REFERENCE rather
@@ -428,6 +443,8 @@ class WorklistGroup:
     #: `count` means a genuine repeating payee; one per row means the rows
     #: were only ever joined by what the stripping removed.
     distinct: int = 0
+    #: The commonest of those descriptions as printed, each with how many transactions have it.
+    printed: list[tuple[str, int]] = field(default_factory=list)
     #: The example is mostly digits: a reference code, not a merchant.
     reference_coded: bool = False
     #: How many members a person has looked at and withheld judgement on.
@@ -464,7 +481,7 @@ def uncategorised_summary(store: Store, *, limit: int = 20) -> Worklist:
     held_review = store.annotations(DEFER_KIND)
     counts: dict[str, int] = {}
     deferred: dict[str, int] = {}
-    seen: dict[str, set[str]] = {}
+    seen: dict[str, Counter[str]] = {}
     members: dict[str, list[str]] = {}
     examples: dict[str, str] = {}
     worklist = Worklist()
@@ -477,7 +494,7 @@ def uncategorised_summary(store: Store, *, limit: int = 20) -> Worklist:
         key = _group_key(transaction.description)
         if key:
             counts[key] = counts.get(key, 0) + 1
-            seen.setdefault(key, set()).add(transaction.description)
+            seen.setdefault(key, Counter())[transaction.description] += 1
             members.setdefault(key, []).append(transaction.entity_id)
             examples.setdefault(key, transaction.description)
             if held_review.get(transaction.entity_id, ("", ""))[0] == DEFER_VALUE:
@@ -488,6 +505,7 @@ def uncategorised_summary(store: Store, *, limit: int = 20) -> Worklist:
             count=count,
             example=examples[key],
             distinct=len(seen[key]),
+            printed=seen[key].most_common(PRINTED_SHOWN),
             reference_coded=_reference_coded(examples[key]),
             repeating=count >= 3 and len(seen[key]) <= max(2, count // 10),
             deferred=deferred.get(key, 0),
@@ -590,8 +608,6 @@ def explain(store: Store, needle: str) -> Explanation:
     """Everything known about the transactions whose description or
     counterparty contains `needle` - the evidence for identifying a
     reference that names nothing."""
-    from collections import Counter
-
     wanted = needle.casefold()
     rows = [
         transaction

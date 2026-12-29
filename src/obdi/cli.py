@@ -2999,6 +2999,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                     "count": group.count,
                     "example": group.example,
                     "distinct": group.distinct,
+                    "printed": group.printed,
                     "reference_coded": group.reference_coded,
                     "repeating": group.repeating,
                     "deferred": group.deferred,

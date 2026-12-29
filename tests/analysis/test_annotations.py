@@ -186,6 +186,7 @@ class TestTheRuleSweep:
                     txn(2, -110, "COSTA COFFEE 202", source_id="c-2"),
                     txn(3, -120, "COSTA COFFEE 303", source_id="c-3"),
                     txn(4, -999, "ONE OFF SHOP", source_id="o-1"),
+                    txn(5, -130, "COSTA COFFEE 303", source_id="c-4"),
                 ],
                 digest="d1",
             )
@@ -193,7 +194,12 @@ class TestTheRuleSweep:
             worklist = uncategorised_summary(store, limit=5)
 
             assert worklist.groups[0].label.startswith("COSTA COFFEE")
-            assert worklist.groups[0].count == 3
+            assert worklist.groups[0].count == 4
+            assert worklist.groups[0].printed[0] == ("COSTA COFFEE 303", 2)
+            assert sorted(worklist.groups[0].printed[1:]) == [
+                ("COSTA COFFEE 101", 1),
+                ("COSTA COFFEE 202", 1),
+            ]
 
     def test_RulesLoad_FromAJsonFile(self, tmp_path):
         rules_path = tmp_path / "rules.json"

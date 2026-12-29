@@ -28,6 +28,14 @@ transcription would add no reasoning that the subjects do not already carry.
 
 ## [0.4.424] - 2026-12-29
 
+### Added
+
+- **Categorise and Recurring say where a name came from.** Both asked for an answer about a name
+  obdi had made, without saying what it was made from. Categorise lists the printed descriptions
+  each group gathers and the steps that put them together, since one answer goes to all of them.
+  Recurring sets the newest printed text beside a name that differs from it, and carries the same
+  account of how names are made as Entities.
+
 ### Fixed
 
 - **Coverage no longer reads every transaction twice each time it is opened.** It took 2.7 s on the

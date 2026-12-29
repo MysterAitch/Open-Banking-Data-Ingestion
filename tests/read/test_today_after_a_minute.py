@@ -25,6 +25,10 @@ from test_ledger import txn
 
 #: Measured below 0.3 s on the build host, where it was 1.3-1.6 s.
 SECONDS = 1.0
+#: The quickest of this many is held to the limit: other work on the machine slows a load now and
+#: then (1.8 s once, beside a release's other tests, where alone it passed), and slow code slows
+#: every one.
+LOADS = 3
 AGED = 61.0
 
 #: The readings of many rows that none of these pages may make again while no row has changed.
@@ -58,12 +62,14 @@ def test_Page_OpenedAfterAMinuteWithNothingChanged_ReadsNoRowAgainAndIsQuick(pag
     with serving(cached_large_store(), tmp_path, clock=lambda: now[0]) as pages:
         first = pages.get(page)
         read.clear()
-        now[0] += AGED
-        later = pages.get(page)
+        later = []
+        for _ in range(LOADS):
+            now[0] += AGED
+            later.append(pages.get(page))
 
-    assert (first.status, later.status) == (200, 200)
+    assert {first.status, *(served.status for served in later)} == {200}
     assert read == Counter()
-    assert later.seconds < SECONDS, later.seconds
+    assert min(served.seconds for served in later) < SECONDS, [s.seconds for s in later]
 
 
 @pytest.mark.parametrize("page", ["/", "/position", "/coverage"])

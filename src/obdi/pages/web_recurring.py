@@ -441,6 +441,12 @@ def _row(line: _Line, names: AccountsShown, today: date, *, unmasked: bool) -> s
         # posting day because that is the one date the source states.
         kind += f", {_esc(series.dated_on)}"
     how = f'{rhythm} &middot; <span class="recur-kind">{kind}</span>'
+    if unmasked and series.shape and series.label.casefold() != series.shape.casefold():
+        # The name is made from what is printed, so what was printed is beside it.
+        how += (
+            ' &middot; newest printed as <span class="txt">'
+            f"{_esc(series.label)}</span>"
+        )
     return (
         f'<li class="{klass}"><span class="recur-name">'
         f"{_name(series, names, unmasked=unmasked)}</span>"
@@ -517,6 +523,9 @@ def render_recurring(
     refused: str = "",
 ) -> bytes:
     """The page: `said` leads it as a quiet outcome, or `refused` as what was not done."""
+    # Here rather than above: `web_entities` takes its values control from this module.
+    from .web_entities import names_method_html
+
     found = findings.series
     confirmations = match_series(found, findings.commitments)
     dismissals = match_dismissals(found, findings.dismissals)
@@ -596,8 +605,10 @@ def render_recurring(
         + lead
         + listing
         + _kept_fold(findings.commitments, names, unmasked=unmasked)
-        + '<p class="muted">Found from the transactions alone; only what you confirm is kept. '
-        "Each is listed under the account it is usually paid from.</p>"
+        + names_method_html(
+            "Found from the transactions alone; only what you confirm is kept. Each is under "
+            "the account it is usually paid from. How names are made"
+        )
     )
     return render_page(page_name(ROUTE), body, body_class="recur-page")
 

@@ -14,6 +14,7 @@ import threading
 import httpx
 import pytest
 
+from obdi.analysis.categorise import GROUP_STEPS
 from obdi.ingest.connections import ConnectionStore
 from obdi.pages.web import AuthorisationSession, ConnectionHandler, WebConfig
 
@@ -27,6 +28,7 @@ OVERVIEW = {
             "count": 242,
             "example": "DAP90481679",
             "distinct": 2,
+            "printed": [("DAP90481679", 200), ("DAP11112222", 42)],
             "reference_coded": True,
             "repeating": True,
         },
@@ -35,6 +37,7 @@ OVERVIEW = {
             "count": 27,
             "example": "AMAZON* 204-3267781-49",
             "distinct": 27,
+            "printed": [("AMAZON* 204-3267781-49", 1)],
             "reference_coded": True,
             "repeating": False,
         },
@@ -112,6 +115,26 @@ class TestThePageShowsTheEvidence:
 
         assert page.status_code == 403
         assert "DAP" not in page.text
+
+    def test_EachGroup_WhenThePayeesAreAskedFor_ListsWhatItGathersAsPrinted(self, server):
+        base, _ = server
+
+        page = httpx.post(f"{base}/review", timeout=20)
+
+        assert "2 different descriptions" in page.text
+        assert "DAP90481679</span> &times;200" in page.text
+        assert "DAP11112222</span> &times;42" in page.text
+        assert "and 26 more" in page.text, "27 descriptions, of which one is listed"
+
+    @pytest.mark.parametrize("ask", [httpx.get, httpx.post])
+    def test_ThePage_SaysWhatPutsTwoTransactionsInOneGroup(self, server, ask):
+        base, _ = server
+
+        page = ask(f"{base}/review", timeout=20)
+
+        places = [page.text.index(sentence) for sentence, _step in GROUP_STEPS]
+        assert "How a group is made" in page.text
+        assert places == sorted(places)
 
     def test_ARepeatingReference_IsMarkedAsIdentifiable(self, server):
         base, _ = server

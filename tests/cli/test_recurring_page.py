@@ -172,6 +172,11 @@ def _rendered(series: list[Series]) -> Node:
     return parse(page.decode("utf-8"))
 
 
+def _old_folds(root: Node) -> list[Node]:
+    """The folds of series stopped long ago."""
+    return [d for d in elements(root, "details") if "recur-old" in d.classes]
+
+
 def _list_names(root: Node) -> list[list[str]]:
     """The payee text of each row, one list per `ul`, in page order."""
     return [
@@ -216,6 +221,37 @@ class TestAStoppedSeriesWhosePayeeIsStillPaid:
         text = _rendered([_stopped_series("acct-x", "alpha", date(2026, 3, 10))]).text()
 
         assert "outside this rhythm" not in text
+
+
+class TestWhereANameCameFrom:
+    """The name of a series is made from what a bank prints, and the page says how."""
+
+    PRINTED = "ZEPHYR*9917 DUBLIN IE"
+
+    def page(self, *, unmasked: bool) -> str:
+        series = replace(_stopped_series("current", "zephyr", TODAY), label=self.PRINTED)
+        found = RecurringFindings([series], TODAY)
+        return render_recurring(found, AccountsShown(), unmasked=unmasked).decode("utf-8")
+
+    def test_RecurringPage_WithValuesShown_SetsTheNewestPrintedTextBesideTheName(self):
+        (row,) = (
+            li for li in elements(parse(self.page(unmasked=True)), "li")
+            if "recur-row" in li.classes
+        )
+
+        assert "newest printed as ZEPHYR*9917 DUBLIN IE" in " ".join(row.text().split())
+
+    def test_RecurringPage_WhenMasked_HoldsNoPrintedTextButStillSaysHowNamesAreMade(self):
+        page = self.page(unmasked=False)
+
+        assert "9917" not in page and "DUBLIN" not in page
+        assert "How names are made" in page
+        assert "A name is made from the description a bank prints" in page
+
+    def test_RecurringPage_WhereTheBankPrintsTheNameItself_DoesNotSayItTwice(self):
+        page = _rendered([_stopped_series("current", "zephyr", TODAY)])
+
+        assert "newest printed as" not in page.text()
 
 
 class TestWhichDateTheRhythmIsOn:
@@ -269,7 +305,7 @@ class TestStoppedLongAgoFold:
     def test_RecurringPage_WithSeriesStoppedLongAgo_FoldsThemClosedAtTheFootOfTheAccount(self):
         root = _rendered(self.four())
 
-        (fold,) = elements(root, "details")
+        (fold,) = _old_folds(root)
         assert "open" not in fold.attrs
         (summary,) = elements(fold, "summary")
         assert summary.text().strip() == "2 stopped over a year ago"
@@ -299,7 +335,7 @@ class TestStoppedLongAgoFold:
         series = self.four()[:2]
         root = _rendered(series)
 
-        assert list(elements(root, "details")) == []
+        assert _old_folds(root) == []
         (line,) = [p for p in elements(root, "p") if "recur-summary" in p.classes]
         assert line.text().endswith("1 stopped, 0 changed")
 
@@ -308,14 +344,15 @@ class TestStoppedLongAgoFold:
 
         root = _rendered(series)
 
-        assert list(elements(root, "details")) == []
+        assert _old_folds(root) == []
 
     def test_RecurringPage_WithADayMoreThanAYearSinceTheLastOccurrence_FoldsIt(self):
         series = [_stopped_series("acct-x", "zeta edge", TODAY - timedelta(days=366))]
 
         root = _rendered(series)
 
-        (summary,) = elements(root, "summary")
+        (fold,) = _old_folds(root)
+        (summary,) = elements(fold, "summary")
         assert summary.text().strip() == "1 stopped over a year ago"
         assert _list_names(root) == [["zeta edge"]]
 
