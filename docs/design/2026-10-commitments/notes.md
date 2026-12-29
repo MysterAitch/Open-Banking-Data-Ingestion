@@ -251,10 +251,18 @@ MEASURED on the pinned library (26.10.0), one temporary offline budget, 2026-12-
 | Import a new row with parts | Made a split |
 | Import an existing row again with parts, or a split row again without | Ignored; the row stayed as it was |
 | Create a group or a category whose name exists | Refused; a category's name ignores case |
+| Update a RECONCILED row's category or parts | Changed it, as any other row |
+| Update a split's parts | Replaced them; the balance did not move |
+| Set a category on a split's parent | Ignored; the parts keep theirs |
+| Remove a split's parts | THE BALANCE LOST THE WHOLE AMOUNT; the row stays a split of nothing |
+| Give parts that do not add up | The balance counted the parts and not the row |
+| Set a category on a leg of a transfer | Ignored |
+| Give parts to a leg of a transfer | THE LINK WAS BROKEN, and a row per part appeared in the other account |
 
-So a category added to the ordinary push would fill gaps and never correct one, silently. What
-was not measured: a reconciled row, a split that is also a leg of a transfer, and turning a split
-back into an ordinary row.
+So a category added to the ordinary push would fill gaps and never correct one, silently. Three
+of these change money without an error, so the applier refuses them itself whatever it is sent:
+parts that do not add up to the row, no parts, and any change to a leg of a transfer. A split
+obdi no longer has becomes one part of the whole amount, which keeps the balance.
 
 DESIGNED, in two slices:
 
