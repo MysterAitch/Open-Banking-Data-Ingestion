@@ -359,14 +359,15 @@ def _income_said(found: _Next, today: date, *, card: bool) -> str:
     where = "any account" if card else "this account"
     if found.on is None:
         return (
-            f"No income is confirmed or detected into {where}, so there is no next income to "
+            f"No income is declared or seen into {where}, so there is no next income to "
             "count commitments to."
         )
     if found.source == CONFIRMED:
-        return f"Next income {found.on.isoformat()}, from a confirmed income."
+        return f"Next income {found.on.isoformat()}, from an income you declared."
     late = " (late: counted to today)" if found.on == today else ""
     return (
-        f"No income is confirmed; the next expected by rhythm is {found.on.isoformat()}{late}."
+        "No income is declared; the next, inferred from past ones, is "
+        f"{found.on.isoformat()}{late}."
     )
 
 

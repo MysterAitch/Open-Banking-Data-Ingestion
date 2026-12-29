@@ -158,7 +158,7 @@ class TestWithTheSalaryOnlyDetected:
             mine = accounts_of(shown(base))["everyday"]
 
         assert (
-            f"No income is confirmed; the next expected by rhythm is {ahead(12).isoformat()}."
+            f"No income is declared; the next, inferred from past ones, is {ahead(12).isoformat()}."
             in mine
         )
         assert "Committed before the next income £120.00." in mine
@@ -169,7 +169,7 @@ class TestWithTheSalaryOnlyDetected:
         with served(tmp_path, monkeypatch, confirm_salary=False) as (base, _):
             mine = accounts_of(shown(base))["everyday"]
 
-        assert "No income is confirmed or detected into this account" in mine
+        assert "No income is declared or seen into this account" in mine
         assert "Cannot be worked out: there is no next income" in mine
         assert "£880.00" not in mine
 

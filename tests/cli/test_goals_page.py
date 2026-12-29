@@ -20,6 +20,7 @@ import httpx
 from goals_world import CARD, SAVINGS, TRIP, served
 from landing import rebuild_from_raw
 from obdi.core.masking import MASKED_TOTAL
+from obdi.core.page_words import BASIS_NOTE
 from obdi.ingest.goal_records import CLEAR, SAVE
 from obdi.ingest.store import Store
 
@@ -220,6 +221,13 @@ class TestTheHeadlineAndShare:
 
         assert "This month's share of the dated goals: £183.34, from 2 goals." in page
         assert "it is not counted as committed" in page
+
+    def test_Page_SaysWhichOfItsFactsAreDeclaredAndSeen(self, tmp_path, monkeypatch):
+        with served(tmp_path, monkeypatch) as (base, _):
+            page = text_of(masked(base))
+
+        assert BASIS_NOTE in page
+        assert "a goal, its target, and its date are declared" in page
 
     def test_Page_WhenNoGoalIsDeclared_SaysSoAndOffersToAddOne(self, tmp_path, monkeypatch):
         with served(tmp_path, monkeypatch, goals=False) as (base, _):

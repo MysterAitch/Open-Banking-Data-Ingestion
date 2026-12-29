@@ -17,6 +17,7 @@ import pytest
 
 from landing import import_file
 from obdi.core.masking import MASKED_TOTAL
+from obdi.core.page_words import BASIS_NOTE
 from obdi.ingest.commitment_records import WindowTerms
 from obdi.ingest.store import Store
 from obdi.verify.balance_anchors import remove_stated_anchor
@@ -340,8 +341,16 @@ class TestFundedOrNot:
 
             page = shown(base)
 
-        assert "No income is confirmed; the next expected by rhythm is 2026-09-25." in page
+        assert "No income is declared; the next, inferred from past ones, is 2026-09-25." in page
         assert "Short by £30.00 before 2026-09-25." in page
+
+    def test_Page_SaysWhichOfItsFactsAreDeclaredSeenAndInferred(self, world):
+        base, _ = world
+
+        page = masked(base)
+
+        assert BASIS_NOTE in page
+        assert "what falls due and how much are declared, whether it was paid is seen" in page
 
 
 class TestTheMonthAhead:

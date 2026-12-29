@@ -37,6 +37,15 @@ from __future__ import annotations
 
 import re
 
+#: HOW A FACT IS KNOWN, in the three words every page about what is expected uses. A page says this
+#: once, in the fold on how to read it, with which of its own facts are which; a line is marked
+#: only where it is inferred, because a word beside every fact would hide the one that matters.
+BASIS_NOTE = (
+    "Three words say how a thing is known: declared is what you told obdi, seen is what a "
+    "transaction or a balance from the bank shows, and inferred is what obdi concludes from the "
+    "pattern of what was seen."
+)
+
 #: THE LABELS OF FOUR ACTIONS, declared here once: the button, the confirmation that asks, the
 #: result page that answers, and any sentence that refers to the button all read these, so a
 #: result says the same verb as the button that produced it. Each used to be a word that was too

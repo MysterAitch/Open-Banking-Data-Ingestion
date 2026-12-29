@@ -72,7 +72,7 @@ def _figures(index: int) -> AccountFigures:
         owed=None,
         income_from=CONFIRMED,
         income_on="2026-09-25",
-        income_said="Next income 2026-09-25, from a confirmed income.",
+        income_said="Next income 2026-09-25, from an income you declared.",
         committed=money,
         committed_said="2 confirmed to leave before 2026-09-25.",
         due=(),

@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any
 from ..analysis.goals import AHEAD, KINDS_WORDS, GoalsView
 from ..core.logs import say
 from ..core.masking import Disclosed
+from ..core.page_words import BASIS_NOTE
 from ..core.plural import plural
 from ..ingest.goal_records import BUILD, CLEAR, GOAL_KINDS, SAVE, GoalRefused
 from ..read.account_names import AccountShown
@@ -251,6 +252,8 @@ _NOTE = (
     "<li>A debt is cleared when nothing is owed. A fund is built when the account holds the "
     "target. A saving is the amount set aside from the day it was declared, so what the "
     "account already held does not count towards it.</li>"
+    f"<li>{_esc(BASIS_NOTE)} Here, a goal, its target, and its date are declared, and what its "
+    "account holds is seen.</li>"
     "<li>The straight line runs in whole months from the day the goal was declared to its date. "
     "On the line is ahead by nothing; below it is behind. Neither is a fault, and a goal with no "
     "date has no line.</li>"

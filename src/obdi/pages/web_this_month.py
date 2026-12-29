@@ -36,6 +36,7 @@ from ..analysis.this_month import ENDED, IN, NOT_TAKEN, OVERDUE, PAID, ThisMonth
 from ..core.errors import DataError
 from ..core.logs import say
 from ..core.masking import Disclosed
+from ..core.page_words import BASIS_NOTE
 from ..core.plural import agree, plural
 from ..read.account_names import AccountShown
 from . import values_sitting
@@ -393,6 +394,8 @@ _NOTE = (
     "day. It is overdue only when the day and its tolerance have passed, the account&#39;s "
     "transactions reach past them, and nothing was seen: an account whose transactions stop "
     "earlier says so instead.</li>"
+    f"<li>{_esc(BASIS_NOTE)} Here, what falls due and how much are declared, whether it was paid "
+    "is seen, and a next income is inferred where none is declared.</li>"
     "<li>A commitment with no usual day cannot be placed, so it is not on the calendar; "
     '<a href="/position">Position</a> counts them.</li>'
     "<li>Money owed to you is listed once its day has come, and stays until a payment from the "

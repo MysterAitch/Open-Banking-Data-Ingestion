@@ -245,6 +245,7 @@ class TestWhereANameCameFrom:
         page = self.page(unmasked=False)
 
         assert "9917" not in page and "DUBLIN" not in page
+        assert "The payments are seen, that they recur is inferred" in page
         assert "How names are made" in page
         assert "A name is made from the description a bank prints" in page
 

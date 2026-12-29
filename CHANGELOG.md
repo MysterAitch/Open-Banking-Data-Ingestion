@@ -26,6 +26,15 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.425] - 2026-12-29
+
+### Changed
+
+- **How a thing is known is said in the same three words on each page about what is expected.**
+  This month, Goals, and Recurring say once which of their facts are declared, seen, or inferred,
+  and the next income is called inferred where it is: it read "expected by rhythm". A line is
+  marked only where it is inferred, since a word beside every fact would hide the one that matters.
+
 ## [0.4.424] - 2026-12-29
 
 ### Added
