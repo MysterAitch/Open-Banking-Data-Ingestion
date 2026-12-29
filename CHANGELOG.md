@@ -28,6 +28,14 @@ transcription would add no reasoning that the subjects do not already carry.
 
 ## [0.4.417] - 2026-12-29
 
+### Added
+
+- **A stopped payment on Recurring says when its payee was paid since.** A subscription moved from
+  monthly to yearly stops as a monthly one and is not cancelled, yet the page said only "stopped":
+  the yearly payment was on no line of it until the third year, when it is a series of its own. A
+  stopped series now says, for example, "1 payment since outside this rhythm, on 2026-06-19". One
+  whose payee was not paid since is unchanged, so the two can be told apart.
+
 ### Changed
 
 - **"Is any payment counted twice?" calls a transaction a transaction and not a "row"**, the last

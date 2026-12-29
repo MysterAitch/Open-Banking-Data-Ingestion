@@ -246,6 +246,12 @@ class Series:
     #: How many of the `count` payments were named by an inference from their description
     #: (`entities.LEARNED_RULE`), counted apart so the series never looks better evidenced.
     inferred: int = 0
+    #: For a stopped series, the payments to the same payee after its last occurrence that are in
+    #: no series found, and the newest one's day. A subscription moved from monthly to yearly has
+    #: stopped as a monthly one and is not cancelled, and until a third yearly payment nothing
+    #: else says so.
+    paid_since: int = 0
+    paid_since_last: date | None = None
 
 
 #: How many of a series' newest occurrence days `Series.seen_days` keeps: enough to cover a month
@@ -666,8 +672,18 @@ def _series_of(
 def _series_in_group(
     legs: list[_Leg], shape: str, reach: dict[str, date], closings: Closings, today: date
 ) -> list[Series]:
-    """The series one group holds: the whole group if it fits, otherwise each exact amount."""
-    return _split(legs, shape, reach, closings, today, _SPLITS)
+    """The series one group holds: the whole group if it fits, otherwise each exact amount. A
+    stopped one carries what the group paid since that no series here took in."""
+    split = _split(legs, shape, reach, closings, today, _SPLITS)
+    taken_in = {leg.row.entity_id for _, members in split for leg in members}
+    loose = [leg.row.value_date for leg in legs if leg.row.entity_id not in taken_in]
+    found: list[Series] = []
+    for series, _ in split:
+        since = [day for day in loose if series.stopped and day > series.last_seen]
+        found.append(
+            replace(series, paid_since=len(since), paid_since_last=max(since, default=None))
+        )
+    return found
 
 
 #: What a group that does not fit as a whole is divided by, in turn: account, then exact amount.
@@ -691,7 +707,8 @@ def _split(
     closings: Closings,
     today: date,
     splits: Sequence[Callable[[_Leg], object]],
-) -> list[Series]:
+) -> list[tuple[Series, list[_Leg]]]:
+    """Each series found, with the legs that are its occurrences."""
     if len(legs) < MIN_OCCURRENCES:
         return []
     legs.sort(key=lambda leg: (leg.row.value_date, leg.row.entity_id))
@@ -701,7 +718,10 @@ def _split(
         posted = sorted(legs, key=lambda leg: (leg.row.booking_date, leg.row.entity_id))
         taken = _Frame(posted, _fit([leg.row.booking_date for leg in posted]), taken=True)
     if made.fit is not None or taken.fit is not None:
-        return [_series_of(made, taken, shape=shape, reach=reach, closings=closings, today=today)]
+        series = _series_of(
+            made, taken, shape=shape, reach=reach, closings=closings, today=today
+        )
+        return [(series, legs)]
     if not splits:
         return []
     parts: dict[object, list[_Leg]] = defaultdict(list)
@@ -709,7 +729,7 @@ def _split(
         parts[splits[0](leg)].append(leg)
     if len(parts) == 1:
         return _split(legs, shape, reach, closings, today, splits[1:])
-    found: list[Series] = []
+    found: list[tuple[Series, list[_Leg]]] = []
     for part in parts.values():
         found.extend(_split(part, shape, reach, closings, today, splits[1:]))
     return found

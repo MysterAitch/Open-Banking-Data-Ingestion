@@ -187,7 +187,7 @@ class TestTheReport:
     def test_Page_WhenMasked_NamesNoFigureDescriptionOrPayee(self, stores):
         store = stores(("export", "aggregator", "feed"), late_settlement_payments())
 
-        text = exact_rule_report(store, MAP).describe().split("Stored rows one record")[1]
+        text = exact_rule_report(store, MAP).describe().split("Transactions one record")[1]
 
         for word in ("Abroad", "Shop", "4210", "1780", "42.10", "Bakery"):
             assert word not in text

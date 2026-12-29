@@ -268,6 +268,74 @@ class TestChangeAndAbsence:
         assert series.stopped
 
 
+class TestAStoppedSeriesWhosePayeeIsStillPaid:
+    """A subscription that moves from monthly to yearly stops being taken monthly and is not
+    cancelled. The yearly payment is no series until there are three of them, so the stopped one
+    is the only line that can say the payee was paid since.
+
+    KNOWN ANSWERS: 9.99 on the 3rd of each of the five months to May 2026 is monthly and stopped.
+    """
+
+    def monthly_to_may(self) -> list[Transaction]:
+        return [
+            *monthly(A, [(2026, m) for m in range(1, 6)], 3, -999, "STREAMING SERVICE"),
+            tx(A, TODAY, -100, "NEWSAGENT"),
+        ]
+
+    def test_MonthlyThenOnceForTheYear_IsStoppedAndSaysWhenItWasPaidSince(self):
+        rows = [*self.monthly_to_may(), tx(A, date(2026, 6, 19), -9999, "STREAMING SERVICE")]
+
+        series = find_one(find_recurring(rows, (), TODAY), "streaming")
+
+        assert (series.cadence, series.count, series.stopped) == ("monthly", 5, True)
+        assert (series.paid_since, series.paid_since_last) == (1, date(2026, 6, 19))
+
+    def test_MonthlyThenNothing_IsStoppedAndSaysNothingWasPaidSince(self):
+        series = find_one(find_recurring(self.monthly_to_may(), (), TODAY), "streaming")
+
+        assert series.stopped
+        assert (series.paid_since, series.paid_since_last) == (0, None)
+
+    def test_PaymentToAnotherPayee_IsNotPaidSince(self):
+        rows = [*self.monthly_to_may(), tx(A, date(2026, 6, 19), -9999, "OTHER SERVICE")]
+
+        series = find_one(find_recurring(rows, (), TODAY), "streaming")
+
+        assert series.paid_since == 0
+
+    def test_RefundFromThePayee_IsNotPaidSince(self):
+        rows = [*self.monthly_to_may(), tx(A, date(2026, 6, 19), 999, "STREAMING SERVICE")]
+
+        series = find_one(find_recurring(rows, (), TODAY), "streaming")
+
+        assert series.paid_since == 0
+
+    def test_YearlyThenMonthly_LeavesThePaymentsSinceToTheSeriesTheyAreIn(self):
+        rows = [
+            *[tx(A, date(y, 1, 3), -9999, "STREAMING SERVICE") for y in (2022, 2023, 2024, 2025)],
+            *monthly(A, [(2026, m) for m in range(5, 11)], 3, -999, "STREAMING SERVICE"),
+            tx(A, TODAY, -100, "NEWSAGENT"),
+        ]
+
+        found = {s.cadence: s for s in find_recurring(rows, (), TODAY)}
+
+        assert found["yearly"].stopped
+        assert found["yearly"].paid_since == 0
+        assert not found["monthly"].stopped
+
+    def test_SeriesStillRunningAmongOtherPayments_SaysNothingOfThem(self):
+        rows = [
+            *monthly(A, [(2026, m) for m in range(4, 11)], 3, -999, "STREAMING SERVICE"),
+            tx(A, date(2026, 10, 5), -2550, "STREAMING SERVICE"),
+            tx(A, TODAY, -100, "NEWSAGENT"),
+        ]
+
+        series = find_one(find_recurring(rows, (), TODAY), "streaming")
+
+        assert not series.stopped
+        assert series.paid_since == 0
+
+
 class TestIncomeAndTransfers:
     def test_SalaryPaidEarlyWhenThe25thIsAWeekend_IsIncomeAndMonthlyOnThe25th(self):
         days = [

@@ -186,6 +186,38 @@ def _list_names(root: Node) -> list[list[str]]:
     ]
 
 
+class TestAStoppedSeriesWhosePayeeIsStillPaid:
+    """KNOWN ANSWER: a series last seen on 2026-03-10 whose payee was paid once more, on
+    2026-04-19, says so beside "last 2026-03-10"; one paid by nobody since says nothing."""
+
+    def test_RecurringPage_WhenThePayeeWasPaidSince_SaysHowOftenAndWhen(self):
+        series = replace(
+            _stopped_series("acct-x", "alpha", date(2026, 3, 10)),
+            paid_since=1,
+            paid_since_last=date(2026, 4, 19),
+        )
+
+        text = " ".join(_rendered([series]).text().split())
+
+        assert "1 payment since outside this rhythm, on 2026-04-19" in text
+
+    def test_RecurringPage_WhenThePayeeWasPaidSeveralTimesSince_GivesTheNewestDay(self):
+        series = replace(
+            _stopped_series("acct-x", "alpha", date(2026, 3, 10)),
+            paid_since=4,
+            paid_since_last=date(2026, 9, 2),
+        )
+
+        text = " ".join(_rendered([series]).text().split())
+
+        assert "4 payments since outside this rhythm, the last on 2026-09-02" in text
+
+    def test_RecurringPage_WhenNothingWasPaidSince_SaysNothingOfIt(self):
+        text = _rendered([_stopped_series("acct-x", "alpha", date(2026, 3, 10))]).text()
+
+        assert "outside this rhythm" not in text
+
+
 class TestWhichDateTheRhythmIsOn:
     """A rhythm fitted on a posting date, because that is the one date its source states, says so.
 

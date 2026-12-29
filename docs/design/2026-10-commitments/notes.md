@@ -143,7 +143,11 @@ purchases. Setting the monthly tolerance to zero turns six of them red.
   is two occurrences in a slot.
 - **Fortnightly and four-weekly pay** is found only where it does not drift off its weekday.
 - **A series shorter than three occurrences** (a new subscription, an annual one seen twice) is
-  not found. Yearly needs three years.
+  not found. Yearly needs three years. A subscription moved from monthly to yearly is therefore a
+  stopped monthly series for two years, and says how many payments its payee took since and when
+  (`Series.paid_since`, 0.4.417). Where the yearly payment falls on the monthly one's own day it is
+  read first as a changed price, then, once the next month brings nothing, as changed and stopped.
+  A yearly series that becomes monthly is two series, the first stopped and the second running.
 - **Currency.** A subscription billed in another currency has a sterling amount that moves with
   the exchange rate. The detector sees only the sterling amount and would call a rate-driven
   series "varies", or "changed" if it happened to cluster. On the sources held, a foreign amount

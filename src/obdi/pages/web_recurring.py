@@ -276,6 +276,12 @@ def _row(line: _Line, names: AccountsShown, today: date, *, unmasked: bool) -> s
         if series.stopped
         else f"over {_esc(span)}"
     )
+    if series.paid_since and series.paid_since_last is not None:
+        newest = "on" if series.paid_since == 1 else "the last on"
+        ending += (
+            f" &middot; {plural(series.paid_since, 'payment')} since outside this rhythm, "
+            f"{newest} {series.paid_since_last.isoformat()}"
+        )
     if series.kind == HABIT:
         rhythm = _esc(habit_words(series))
     else:
