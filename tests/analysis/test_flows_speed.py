@@ -23,11 +23,12 @@ from obdi.ingest.store import Store
 
 #: Statements a first GET of /this-month issues with a commitment that has legs and a receivable
 #: declared (the position, the commitments with their legs, the receivables, the detector and the
-#: matcher once). Measured 848 (3.0 s); the held GET is the memo's key and no more, measured 17.
+#: matcher once). Measured 848 (3.0 s), and 884 once what recurs was held on its own key
+#: (`test_this_month_speed`); the held GET is the memo's key and no more.
 #: On this store the one incoming leg reads as missing once (the account's rows reach past its
 #: day), the other instances as pending (they do not), and the receivable stays open.
-FIRST_STATEMENTS = 860
-HELD_STATEMENTS = 25
+FIRST_STATEMENTS = 889
+HELD_STATEMENTS = 30
 SECONDS = 60.0
 
 

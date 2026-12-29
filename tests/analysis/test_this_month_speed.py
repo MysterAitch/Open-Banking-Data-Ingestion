@@ -23,8 +23,9 @@ from obdi.ingest.store import Store
 
 #: Statements a first GET of /this-month issues over the large store with no commitment
 #: confirmed: the held position is read, and nothing else is. Measured 824 (1.2 s), nearly all of
-#: it the position's per-account reads, which this budget does not try to reduce.
-PLAIN_FIRST_STATEMENTS = 835
+#: it the position's per-account reads, which this budget does not try to reduce. Measured 840
+#: once the key held what the owner says of payees.
+PLAIN_FIRST_STATEMENTS = 845
 #: The same GET a second time, the position held: the memo's key (the standings' key and the
 #: commitments) and no more. Measured 26: twelve more than when the key left out what the owner
 #: says of payees, and a payment gathered under its payee's new name stayed "overdue".
@@ -33,8 +34,9 @@ PLAIN_HELD_STATEMENTS = 30
 #: detector once. Measured 839 (1.4 s), fifteen more than the plain page, which does not grow
 #: with the commitments or the series.
 #: Measured 852 once the declared ownerships and receivables were read too (two selects, again not
-#: growing with either), so the bound is 855.
-DETECTED_FIRST_STATEMENTS = 855
+#: growing with either). Measured 883 once what recurs was held on its own key, which is read for
+#: the month and again for the detector's findings.
+DETECTED_FIRST_STATEMENTS = 888
 #: The same GET again, everything held. Measured 27; the month ahead is the same, since it is
 #: built from the held inputs.
 DETECTED_HELD_STATEMENTS = 30
