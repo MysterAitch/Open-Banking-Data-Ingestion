@@ -175,6 +175,27 @@ class TestSplittingAnOrder:
         assert 'name="amount2" value="7.50"' in page.text
         assert 'name="note0" value="for Morgan"' in page.text
 
+    @pytest.mark.parametrize(("parts", "in_view"), [(0, 3), (2, 3), (4, 4), (6, 6)])
+    def test_SplitPage_FoldsOnlyTheEmptyPartsBeyondTheThird(self, world, parts, in_view):
+        if parts:
+            typed = {f"category{n}": "House" for n in range(parts)}
+            typed |= {f"amount{n}": "1.00" for n in range(1, parts)}
+            assert world.post("/split-save", anchor=world.order, **typed).status_code == 200
+        page = world.post("/split", r=world.order).text
+        in_sight = page.split("<summary>More parts</summary>")[0]
+
+        assert in_sight.count("<legend>Part") == in_view
+        assert page.count("<legend>Part") == 6
+
+    def test_Ledger_OfASplitPayment_OffersToChangeItAndToMarkItOwedButNotToSplitItTwice(
+        self, world
+    ):
+        before = text_of(world.get("/ledger", ref=ACCOUNT, month="2026-10").text)
+        world.save()
+        after = text_of(world.get("/ledger", ref=ACCOUNT, month="2026-10").text)
+
+        assert before.count("Owed or split") == after.count("Owed or split") + 1
+
     def test_SavingAgain_WithTwoParts_ReplacesTheThree(self, world):
         world.save()
         world.post(

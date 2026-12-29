@@ -431,7 +431,8 @@ def _owed_button(row: Any) -> str:
     if row.direction != "out" or row.status != "booked" or not row.anchor or _is_copy(row):
         return ""
     if not row.owed_state:
-        return f'<a class="tap" href="/owed?r={_esc(row.anchor)}">Owed or split</a>'
+        offer = "Owed" if row.split else "Owed or split"
+        return f'<a class="tap" href="/owed?r={_esc(row.anchor)}">{offer}</a>'
     if row.split or row.transfer == "confirmed":
         return ""
     return f'<a class="tap" href="/split?r={_esc(row.anchor)}">Split</a>'
@@ -3213,6 +3214,8 @@ def split_page(
         )
         return f"<fieldset><legend>Part {place + 1}</legend>{boxes}</fieldset>"
 
+    # A phone holds about two parts to a screen, so the lines few payments need are folded.
+    open_places = min(places, max(3, len(split.parts) if split is not None else 0))
     remove = (
         ""
         if split is None
@@ -3225,7 +3228,14 @@ def split_page(
         f'{head}<form method="post" action="/split-save">{named}'
         '<p class="muted">Each part needs a category. Leave one amount empty and it takes what '
         "is left; leave a whole part empty if you do not need it.</p>"
-        + "".join(line(place) for place in range(places))
+        + "".join(line(place) for place in range(open_places))
+        + (
+            "<details><summary>More parts</summary>"
+            + "".join(line(place) for place in range(open_places, places))
+            + "</details>"
+            if open_places < places
+            else ""
+        )
         + submit_button("Save the split")
         + f"</form>{remove}{_HOME}",
     )
