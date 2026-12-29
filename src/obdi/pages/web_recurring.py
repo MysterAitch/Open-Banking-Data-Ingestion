@@ -3,7 +3,9 @@
 A MEASUREMENT PAGE with one declaration on it. It lists the series one line each, grouped by the
 account each is usually paid from, so the owner can set what is found against what he knows is
 there; and each line carries the press that confirms it as a commitment
-(`analysis.commitments`), after which the line says so. Nothing else on the page is kept.
+(`analysis.commitments`), after which the line says so. Nothing else on the page is kept. What
+has been confirmed is listed again in a fold of its own, where it is renamed, given new terms,
+ended, or removed.
 
 A PRESS CARRIES NO VALUE, so it is on the masked page as on the shown one: it names its series
 by `commitments.series_refs`, which is made from what the masked page shows already, and the
@@ -24,6 +26,7 @@ from __future__ import annotations
 
 import calendar
 import html
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
@@ -34,11 +37,13 @@ from ..analysis.commitments import (
     Confirmation,
     Tally,
     match_dismissals,
+    match_earlier,
     match_series,
     series_refs,
     tally_of,
 )
 from ..analysis.recurring import (
+    CADENCES,
     DATED_POSTED,
     HABIT,
     PULLED,
@@ -50,7 +55,13 @@ from ..core.logs import say
 from ..core.masking import MASKED_TOTAL, mask_text
 from ..core.page_times import date_with_age, percent_text, span_words
 from ..core.plural import plural
-from ..ingest.commitment_records import CommitmentRefused, Dismissal
+from ..ingest.commitment_records import (
+    COMMITMENT_KINDS,
+    Commitment,
+    CommitmentRefused,
+    Dismissal,
+    Window,
+)
 from ..read.account_names import AccountShown, AccountsShown
 from ..read.ledger import Money
 from . import values_sitting
@@ -68,6 +79,9 @@ CONFIRM_ROUTE = "/recurring-confirm"
 PRICE_ROUTE = "/recurring-price"
 DISMISS_ROUTE = "/recurring-dismiss"
 RESTORE_ROUTE = "/recurring-restore"
+EDIT_ROUTE = "/recurring-edit"
+END_ROUTE = "/recurring-end"
+REMOVE_ROUTE = "/recurring-remove"
 
 _WEEKDAYS = ("Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays", "Sundays")
 
@@ -88,9 +102,13 @@ def cadence_words(series: Series) -> str:
     """`monthly, about the 27th`; `yearly, October`; `weekly, Fridays`."""
     if series.weekday is not None:
         return f"{_EVERY[series.cadence]}, {_WEEKDAYS[series.weekday]}"
-    if series.cadence == "yearly":
-        return f"yearly, {calendar.month_name[series.usual_month]}"
-    return f"{series.cadence}, about the {_ordinal(series.usual_day)}"
+    return _month_cadence(series.cadence, series.usual_day, series.usual_month)
+
+
+def _month_cadence(cadence: str, day: int, month: int) -> str:
+    if cadence == "yearly":
+        return f"yearly, {calendar.month_name[month]}"
+    return f"{cadence}, about the {_ordinal(day)}"
 
 
 #: What a habit's periods are called, for the cadences a habit can have (a weekday rhythm).
@@ -209,6 +227,8 @@ class _Line:
     ref: str
     confirmation: Confirmation | None
     dismissal: Dismissal | None = None
+    #: The commitment it was on earlier terms of (`commitments.match_earlier`).
+    earlier: Commitment | None = None
 
 
 def _press(route: str, ref: str, label: str, *, unmasked: bool, **fields: str) -> str:
@@ -226,28 +246,137 @@ def _press(route: str, ref: str, label: str, *, unmasked: bool, **fields: str) -
     )
 
 
-def _confirmed(confirmation: Confirmation, *, unmasked: bool) -> str:
-    name = confirmation.commitment.name
-    shown = name if unmasked else mask_text(name)
-    ended = confirmation.commitment.ended
-    when = f", ended {ended.isoformat()}" if ended else ""
-    klass = "txt" if unmasked else "txt sealed"
+def _said_name(commitment: Commitment, *, unmasked: bool) -> str:
+    shown = commitment.name if unmasked else mask_text(commitment.name)
+    return f'<span class="{"txt" if unmasked else "txt sealed"}">{_esc(shown)}</span>'
+
+
+def _confirmed(commitment: Commitment, *, unmasked: bool, earlier: bool = False) -> str:
+    when = ", since on other terms" if earlier else ""
+    if commitment.ended:
+        when += f", ended {commitment.ended.isoformat()}"
     return (
-        f'<span class="pill">confirmed as <span class="{klass}">{_esc(shown)}</span>'
+        f'<span class="pill">confirmed as {_said_name(commitment, unmasked=unmasked)}'
         f"{when}</span>"
+    )
+
+
+def _window_cadence(window: Window) -> str:
+    """The rhythm of a commitment's terms, in the words a series' own is said in."""
+    if window.cadence in _EVERY:
+        return f"{_EVERY[window.cadence]}, {_WEEKDAYS[window.usual_day]}"
+    return _month_cadence(window.cadence, window.usual_day, window.usual_month)
+
+
+def _window_words(window: Window, *, unmasked: bool) -> str:
+    amount = str(Money(window.amount_minor, window.currency)) if unmasked else MASKED_TOTAL
+    until = f" to {window.to_day.isoformat()}" if window.to_day else ""
+    return (
+        f"{_esc(_window_cadence(window))}, {_esc(amount)} from "
+        f"{window.from_day.isoformat()}{until}"
+    )
+
+
+def _typed(name: str, label: str, note: str, *, kind: str = "text") -> str:
+    return (
+        f'<p><label>{label}<br><span class="muted">{note}</span><br>'
+        f'<input type="{kind}" name="{name}"></label></p>'
+    )
+
+
+def _choice(name: str, label: str, options: Sequence[str], current: str) -> str:
+    listed = "".join(
+        f"<option{' selected' if option == current else ''}>{_esc(option)}</option>"
+        for option in options
+    )
+    return f'<p><label>{label}<br><select name="{name}">{listed}</select></label></p>'
+
+
+def _change_forms(commitment: Commitment, *, unmasked: bool) -> str:
+    """The forms that change one commitment. No box is filled in with what is kept, so the masked
+    page carries the same forms as the shown one and neither holds a value to be unmasked."""
+    hidden = f'<input type="hidden" name="commitment" value="{commitment.id}">' + (
+        '<input type="hidden" name="shown" value="1">' if unmasked else ""
+    )
+
+    def form(route: str, fields: str, label: str) -> str:
+        return (
+            f'<form method="post" action="{route}">{hidden}{fields}'
+            f"{submit_button(label, secondary=True)}</form>"
+        )
+
+    window = commitment.current
+    running = window is not None and commitment.ended is None
+    fields = _typed("name", "Name", "leave blank to keep it") + _choice(
+        "kind", "Who starts the payment", COMMITMENT_KINDS, commitment.kind
+    )
+    if window is not None and running:
+        fields += (
+            _choice("cadence", "How often", CADENCES, window.cadence)
+            + _typed("amount", "Amount", "leave blank to keep it; pounds and pence")
+            + _typed(
+                "from_day",
+                "First payment on the new terms",
+                "needed when how often or the amount changes; the usual day is read from it",
+                kind="date",
+            )
+        )
+    forms = form(EDIT_ROUTE, fields, "Save the change")
+    if running:
+        forms += form(
+            END_ROUTE,
+            _typed("on_day", "Ended on", "the last day anything is expected of it", kind="date"),
+            "End it",
+        )
+    return (
+        "<details><summary>Change, end, or remove</summary>"
+        + forms
+        + form(
+            REMOVE_ROUTE,
+            '<p class="muted">Removing it puts the payment back among those to look at.</p>',
+            "Remove it",
+        )
+        + "</details>"
+    )
+
+
+def _kept_fold(
+    commitments: Sequence[Commitment], names: AccountsShown, *, unmasked: bool
+) -> str:
+    """Every commitment, in a closed fold, with its terms and the forms that change it. Listed for
+    itself and not on the line of its series, because one moved to a new rhythm matches none until
+    that has been paid often enough to be found."""
+    if not commitments:
+        return ""
+    items = []
+    for commitment in sorted(commitments, key=lambda c: (names.of(c.account).label, c.id)):
+        windows = sorted(commitment.windows, key=lambda w: w.from_day, reverse=True)
+        terms = "<br>".join(_window_words(w, unmasked=unmasked) for w in windows)
+        ended = f", ended {commitment.ended.isoformat()}" if commitment.ended else ""
+        items.append(
+            f"<li><strong>{_said_name(commitment, unmasked=unmasked)}</strong> "
+            f'<span class="muted">{_esc(commitment.kind)}, '
+            f"{names.of(commitment.account).as_name()}{ended}</span><br>{terms}"
+            f"{_change_forms(commitment, unmasked=unmasked)}</li>"
+        )
+    return (
+        f'<details class="recur-kept"><summary>{plural(len(commitments), "commitment")} you '
+        f'confirmed</summary><ul class="keylist">{"".join(items)}</ul></details>'
     )
 
 
 def _actions(line: _Line, *, unmasked: bool) -> str:
     """What the owner can do with a series: nothing more once it is confirmed; for a stopped one,
     to say once whether it ended or is missing; otherwise to confirm it."""
+    if line.earlier is not None:
+        return _confirmed(line.earlier, unmasked=unmasked, earlier=True)
     if line.confirmation is not None:
         offer = line.confirmation.offer
         if offer is None:
-            return _confirmed(line.confirmation, unmasked=unmasked)
+            return _confirmed(line.confirmation.commitment, unmasked=unmasked)
         price = str(Money(offer.amount_minor, line.series.currency)) if unmasked else MASKED_TOTAL
         return (
-            _confirmed(line.confirmation, unmasked=unmasked)
+            _confirmed(line.confirmation.commitment, unmasked=unmasked)
             + f'<span class="recur-ask">Price changed to {_esc(price)} from '
             f"{_esc(offer.from_day.isoformat())}</span>"
             + _press(PRICE_ROUTE, line.ref, "Record it", unmasked=unmasked)
@@ -376,13 +505,21 @@ def render_recurring(
     found = findings.series
     confirmations = match_series(found, findings.commitments)
     dismissals = match_dismissals(found, findings.dismissals)
-    lines = [
-        _Line(series, ref, confirmation, None if confirmation else dismissal)
-        for series, ref, confirmation, dismissal in zip(
-            found, series_refs(found), confirmations, dismissals, strict=True
+    earlier = [
+        None if confirmation else was
+        for confirmation, was in zip(
+            confirmations, match_earlier(found, findings.commitments), strict=True
         )
     ]
-    answers = tally_of(confirmations, dismissals)
+    lines = [
+        _Line(series, ref, confirmation, None if confirmation or was else dismissal, was)
+        for series, ref, confirmation, dismissal, was in zip(
+            found, series_refs(found), confirmations, dismissals, earlier, strict=True
+        )
+    ]
+    answers = tally_of(
+        [c or was for c, was in zip(confirmations, earlier, strict=True)], dismissals
+    )
     if findings.external_labels:
         # An account declared external is named only here: the lists of held accounts never meet
         # it, so a transfer to it is labelled from the findings and not from `names`.
@@ -443,6 +580,7 @@ def render_recurring(
         + values_mode(ROUTE, unmasked=unmasked)
         + lead
         + listing
+        + _kept_fold(findings.commitments, names, unmasked=unmasked)
         + '<p class="muted">Found from the transactions alone; only what you confirm is kept. '
         "Each is listed under the account it is usually paid from.</p>"
     )

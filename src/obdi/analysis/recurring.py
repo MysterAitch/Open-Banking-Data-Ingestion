@@ -283,10 +283,11 @@ class _Fit:
 @dataclass(frozen=True)
 class Mover:
     """One counted transaction as the leg matcher (`flows`) sees it: where, which day, how much
-    (signed: negative leaves), the entity its other party was gathered under (0 where none), and
+    (signed: negative leaves), the entity its other party was gathered under (0 where none),
     the household account its other side is where it is a transfer between the household's own
-    accounts (`entities.held_counterparts`, "" otherwise). Read once with the detector's own
-    naming, so the matcher and the detector cannot name one payment two ways."""
+    accounts (`entities.held_counterparts`, "" otherwise), and the name the detector calls its
+    other party by, as `Series.name_keys` holds it. Read once with the detector's own naming, so
+    the matcher and the detector cannot name one payment two ways."""
 
     row: str
     account: str
@@ -294,6 +295,7 @@ class Mover:
     amount_minor: int
     party: int = 0
     other: str = ""
+    name: str = ""
 
 
 @dataclass(frozen=True)
@@ -314,6 +316,12 @@ class RecurringFindings:
     #: entity by id, so what the detector read once is not read again for the legs.
     movers: Sequence[Mover] = ()
     entity_names: Mapping[int, str] = field(default_factory=dict)
+
+
+#: Every cadence by name, shortest first, and those of them counted in days, whose usual day is a
+#: weekday.
+DAY_CADENCES = tuple(name for name, _days in _DAY_CADENCES)
+CADENCES = (*DAY_CADENCES, *(name for name, _months, _tolerance in _MONTH_CADENCES))
 
 
 def tolerance_days(cadence: str) -> int:

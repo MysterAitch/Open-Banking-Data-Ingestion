@@ -26,7 +26,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
+from ..core.money import AmountParseError, parse_amount
 from ..ingest.commitment_records import (
+    COMMITMENT_KINDS,
     Commitment,
     CommitmentRefused,
     Dismissal,
@@ -34,7 +36,7 @@ from ..ingest.commitment_records import (
     WindowTerms,
 )
 from ..ingest.store import Store
-from .recurring import CHANGE_PERCENT, Series, tolerance_days
+from .recurring import CADENCES, CHANGE_PERCENT, DAY_CADENCES, Mover, Series, tolerance_days
 
 #: How a Confirm press settles the open question of a stopped series: it was a commitment that
 #: ended at its last occurrence, or one that has gone missing and is still expected.
@@ -49,6 +51,10 @@ ACT_CONFIRM = "confirm"
 ACT_PRICE = "price"
 ACT_DISMISS = "dismiss"
 ACT_RESTORE = "restore"
+#: These three name a commitment and not a series, which a commitment may have none of.
+ACT_EDIT = "edit"
+ACT_END = "end"
+ACT_REMOVE = "remove"
 
 
 @dataclass(frozen=True)
@@ -173,6 +179,55 @@ def match_series(
     return matched
 
 
+def payments_of(commitment: Commitment, movers: Sequence[Mover]) -> list[Mover]:
+    """Every payment to the commitment's payee from its account, whatever the amount or day."""
+    sign = -1 if commitment.direction == "out" else 1
+    return [
+        m
+        for m in movers
+        if m.account == commitment.account
+        and m.amount_minor * sign > 0
+        and (
+            (commitment.entity_id is not None and m.party == commitment.entity_id)
+            or (bool(commitment.name_key) and m.name == commitment.name_key)
+        )
+    ]
+
+
+def match_earlier(
+    found: Sequence[Series], commitments: Sequence[Commitment]
+) -> list[Commitment | None]:
+    """The commitment each series was on earlier terms of, in step with `found`: the payee,
+    account, direction, and currency agree, and a window from before the commitment changed its
+    cadence ran on the series' own, at its amount unless that varies every time.
+
+    A payment moved from monthly to yearly leaves its monthly series behind. `match_series` reads
+    the current terms alone, so without this the old series would be asked about again, and
+    confirming it would make a second commitment of one thing. A window of the CURRENT cadence is
+    not read: a series that did not match it is some other product of the same payee."""
+
+    def was(series: Series, commitment: Commitment) -> bool:
+        current = commitment.current
+        return (
+            current is not None
+            and current.cadence != series.cadence
+            and commitment.account == series.account
+            and commitment.direction == series.direction
+            and same_payee(commitment.entity_id, commitment.name_key, series)
+            and any(
+                window.cadence == series.cadence
+                and window.currency == series.currency
+                and (
+                    not series.steady
+                    or _distance(series, window) * 100 <= CHANGE_PERCENT
+                )
+                for window in commitment.windows
+            )
+        )
+
+    return [next((c for c in commitments if was(series, c)), None) for series in found]
+
+
 def match_dismissals(
     found: Sequence[Series], dismissals: Sequence[Dismissal]
 ) -> list[Dismissal | None]:
@@ -218,9 +273,11 @@ class Tally:
 
 
 def tally_of(
-    confirmations: Sequence[Confirmation | None], dismissals: Sequence[Dismissal | None]
+    confirmations: Sequence[Confirmation | Commitment | None],
+    dismissals: Sequence[Dismissal | None],
 ) -> Tally:
-    """Count the series by answer. A confirmed series is counted as confirmed even where a
+    """Count the series by answer: `confirmations` holds what each was confirmed as, on its
+    current terms or earlier ones. A confirmed series is counted as confirmed even where a
     dismissal also covers it (the later answer is the commitment: a dismissal is only ever
     made on a series not yet confirmed)."""
     confirmed = sum(c is not None for c in confirmations)
@@ -362,6 +419,97 @@ def _field(form: dict[str, list[str]], name: str) -> str:
     return (form.get(name) or [""])[0].strip()
 
 
+def _day_field(form: dict[str, list[str]], name: str) -> date | None:
+    """The day typed, or None where it was left blank."""
+    typed = _field(form, name)
+    if not typed:
+        return None
+    try:
+        return date.fromisoformat(typed)
+    except ValueError as exc:
+        raise CommitmentRefused("A date is written year-month-day, like 2027-01-15.") from exc
+
+
+def _named_commitment(store: Store, form: dict[str, list[str]]) -> Commitment:
+    ident = _field(form, "commitment")
+    for commitment in store.commitments():
+        if str(commitment.id) == ident:
+            return commitment
+    raise CommitmentRefused("There is no such commitment; it may have been removed.")
+
+
+def _edited_terms(
+    form: dict[str, list[str]], old: Window, from_day: date, *, today: date
+) -> WindowTerms:
+    """The terms typed, a blank keeping what `old` holds. The usual day is read from the first
+    payment's (`from_day`), which is also what a rhythm counted in days is kept in step with
+    (`free_position.next_due`), so there is no second field to disagree with it."""
+    cadence = _field(form, "cadence") or old.cadence
+    if cadence not in CADENCES:
+        raise CommitmentRefused(
+            f"A commitment recurs {', '.join(CADENCES[:-1])}, or {CADENCES[-1]}."
+        )
+    typed = _field(form, "amount")
+    try:
+        amount = parse_amount(typed, currency=old.currency) if typed else old.amount_minor
+    except AmountParseError as exc:
+        raise CommitmentRefused("That is not an amount in pounds and pence.") from exc
+    return WindowTerms(
+        amount_minor=amount,
+        currency=old.currency,
+        cadence=cadence,
+        usual_day=from_day.weekday() if cadence in DAY_CADENCES else from_day.day,
+        usual_month=from_day.month if cadence == "yearly" else 0,
+        tolerance_days=tolerance_days(cadence),
+        basis=f"edited on {today.isoformat()}",
+    )
+
+
+def edit(store: Store, form: dict[str, list[str]], *, today: date) -> None:
+    """Change what a commitment is called, who starts it, or its terms, and commit. New terms are
+    a new window from the day of their first payment; the old one ends the day before and stays.
+
+    Refused, with nothing written, for terms with no such day, a field that does not read, and a
+    form that changes nothing. The terms are written first, since the store may refuse them and
+    can no longer refuse the rest."""
+    commitment = _named_commitment(store, form)
+    old = commitment.current
+    name = " ".join(_field(form, "name").split())
+    kind = _field(form, "kind")
+    if kind and kind not in COMMITMENT_KINDS:
+        raise CommitmentRefused("A commitment is pulled, scheduled, or a habit.")
+    from_day = _day_field(form, "from_day")
+    cadence = _field(form, "cadence")
+    wanted = bool(
+        from_day or _field(form, "amount") or (cadence and old and cadence != old.cadence)
+    )
+    new_name = name if name and name != commitment.name else None
+    new_kind = kind if kind and kind != commitment.kind else None
+    if not (wanted or new_name or new_kind):
+        raise CommitmentRefused(
+            "Nothing was changed: nothing on the form differs from what is kept."
+        )
+    if wanted:
+        if from_day is None:
+            raise CommitmentRefused("Say the day of the first payment on the new terms.")
+        if old is None:
+            raise CommitmentRefused("That commitment has no terms to change.")
+        store.change_commitment_window(
+            commitment.id, from_day, _edited_terms(form, old, from_day, today=today)
+        )
+    if new_name or new_kind:
+        store.edit_commitment(commitment.id, name=new_name, kind=new_kind)
+
+
+def end(store: Store, form: dict[str, list[str]]) -> None:
+    """End a commitment on the day typed, the day included, and commit."""
+    commitment = _named_commitment(store, form)
+    on_day = _day_field(form, "on_day")
+    if on_day is None:
+        raise CommitmentRefused("Say the day it ended.")
+    store.end_commitment(commitment.id, on_day)
+
+
 #: What each way of confirming says it did. No payee and no amount: the same sentence leads a
 #: masked page.
 _SAID = {
@@ -382,6 +530,15 @@ def apply_press(
     """Do what one press on the Recurring page asks, and say what was done in a sentence that
     holds no payee and no amount. Refused with `CommitmentRefused` for an action that is not
     one, and for whatever the action itself refuses."""
+    if action == ACT_EDIT:
+        edit(store, form, today=today)
+        return "Changed. Any earlier terms are kept as they were."
+    if action == ACT_END:
+        end(store, form)
+        return "Ended. Nothing more is expected of it after that day."
+    if action == ACT_REMOVE:
+        store.remove_commitment(_named_commitment(store, form).id)
+        return "Removed. The payment is back among those to look at."
     ref = _field(form, "ref")
     if action == ACT_CONFIRM:
         how = _field(form, "how") or CONFIRM

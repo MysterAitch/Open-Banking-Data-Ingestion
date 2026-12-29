@@ -50,11 +50,11 @@ from ..core.masking import Structural, Total
 from ..ingest.commitment_records import Commitment, Window
 from ..read.ledger import Money
 from ..read.position import Position
-from .commitments import match_series
-from .flows import MISSING, NOTHING, FlowReading, LegInstance, SpaceNeed
+from .commitments import match_series, payments_of
+from .flows import MISSING, NOTHING, FlowReading, LegInstance, SpaceNeed, amount_meets
 from .free_position import CURRENCY, AccountFigures, FreeFigures, OwedLine, due_days
 from .goals import GoalsView
-from .recurring import PULLED, Series
+from .recurring import PULLED, Mover, Series
 
 PAID = "paid"
 DUE = "due"
@@ -168,10 +168,22 @@ def _state(
     series: Series | None,
     reach: str,
     today: date,
+    payments: Sequence[Mover] = (),
 ) -> tuple[str, str, str]:
-    """(state, the day it was paid or "", a sentence) for one due day of a window."""
+    """(state, the day it was paid or "", a sentence) for one due day of a window.
+
+    `payments` are every one the payee had from the account (`commitments.payments_of`), read
+    where the series does not show the day paid: a commitment has no series until its third
+    payment, two years on for a yearly one, and one whose rhythm the owner changed no longer
+    matches the series it was confirmed from. There an amount near the window's is asked for, so
+    that some other purchase from the payee does not settle it."""
     tolerance = window.tolerance_days
     seen = _seen_near(series.seen_days if series else (), due, tolerance, today)
+    if seen is None:
+        near = [
+            p.day for p in payments if amount_meets(abs(p.amount_minor), window.amount_minor)
+        ]
+        seen = _seen_near(near, due, tolerance, today)
     if seen is not None:
         return PAID, seen.isoformat(), f"Paid {seen.isoformat()}."
     deadline = due + timedelta(days=tolerance)
@@ -185,6 +197,10 @@ def _state(
             else "The account holds no transactions, so whether this was paid is not known."
         )
         return DUE, "", said
+    other = _seen_near([p.day for p in payments], due, tolerance, today)
+    if other is not None:
+        said = f"The payee was paid on {other.isoformat()}, but not about this amount."
+        return OVERDUE, "", said
     if series is None:
         return OVERDUE, "", "No payment of it is found in the transactions held."
     if (
@@ -209,6 +225,7 @@ def _lines_of(
     first: date,
     last: date,
     today: date,
+    payments: Sequence[Mover],
 ) -> list[CalendarLine]:
     account = commitment.account
     label = called.get(account, account)
@@ -217,7 +234,9 @@ def _lines_of(
         if window.to_day is not None and window.to_day < first:
             continue
         for due in due_days(window, first, last):
-            state, paid_on, said = _state(due, window, series, reach.get(account, ""), today)
+            state, paid_on, said = _state(
+                due, window, series, reach.get(account, ""), today, payments
+            )
             lines.append(
                 CalendarLine(
                     commitment.name,
@@ -275,10 +294,12 @@ def build_this_month(
     ahead: bool = False,
     flows: FlowReading = NOTHING,
     goals: GoalsView | None = None,
+    payments: Sequence[Mover] = (),
 ) -> ThisMonth:
     """The calendar of the month of `today` (or the month after, where `ahead`), with Position's
     `free` figures beside it. `detected` are the detector's series, from which each commitment's
-    payments are read; handing none leaves every past day unpaid, which is why a day is only
+    payments are read, and `payments` every one held, for a commitment no series shows (`_state`);
+    handing neither leaves every past day unpaid, which is why a day is only
     called overdue where its account's transactions reach past it. `goals` are carried as they
     stand today: a goal's share is a figure for the month now, so the month ahead does not
     show them."""
@@ -294,7 +315,8 @@ def build_this_month(
     lines: list[CalendarLine] = []
     for commitment in commitments:
         mine = by_commitment.get(commitment.id)
-        lines.extend(_lines_of(commitment, mine, reach, called, first, last, today))
+        paid = payments_of(commitment, payments)
+        lines.extend(_lines_of(commitment, mine, reach, called, first, last, today, paid))
     lines.sort(key=lambda line: (str(line.due), line.direction != IN, str(line.name)))
     out = [line for line in lines if line.direction == OUT]
 

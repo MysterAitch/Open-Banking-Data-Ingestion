@@ -10,6 +10,7 @@ masked GET, and the POST that shows values.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 import httpx
 import pytest
@@ -179,6 +180,40 @@ class TestTheCalendar:
         assert "No payment of it is found in the transactions held." in day_block(
             page, "2026-09-08"
         )
+
+    def test_Calendar_WhenThePayeeWasPaidOnceAndNoSeriesExistsYet_SaysPaid(self, world):
+        """A yearly commitment has no series until its third payment. The bakery's one payment, of
+        3.20 on the 12th, is inside the four days after the 8th."""
+        base, db = world
+        with Store(db) as store:
+            commit(store, "Corner Bakery", CURRENT, "out", 320, 8, since=on_day(9, 1))
+
+        block = day_block(shown(base), "2026-09-08")
+
+        assert "paid Corner Bakery from Everyday, £3.20" in block
+        assert "Paid 2026-09-12." in block
+
+    def test_Calendar_WhenThePayeeWasPaidADifferentAmount_IsOverdueAndSaysItWasPaid(self, world):
+        base, db = world
+        with Store(db) as store:
+            commit(store, "Corner Bakery", CURRENT, "out", 900, 8, since=on_day(9, 1))
+
+        block = day_block(shown(base), "2026-09-08")
+
+        assert "overdue Corner Bakery" in block
+        assert "The payee was paid on 2026-09-12, but not about this amount." in block
+
+    def test_Calendar_WhenAMonthlyPaymentIsMovedToYearly_TheMonthsPaidBeforeStayPaid(self, world):
+        base, db = world
+        yearly = replace(terms(120000, 20), cadence="yearly", usual_month=9, tolerance_days=7)
+        with Store(db) as store:
+            old = next(c for c in store.commitments() if c.name == GAS)
+            store.change_commitment_window(old.id, on_day(9, 20), yearly)
+
+        page = shown(base)
+
+        assert f"paid {GAS} from Everyday, £120.00" in day_block(page, "2026-09-03")
+        assert f"due {GAS} from Everyday, £1,200.00" in day_block(page, "2026-09-20")
 
     def test_Calendar_WhenACommitmentEndedThisMonth_ShowsTheDayItEndedAndDoesNotCountIt(
         self, world

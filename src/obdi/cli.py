@@ -45,7 +45,7 @@ from .analysis.flows import FlowReading
 from .analysis.free_position import DeclaredLimit, FreeFigures
 from .analysis.goals import GoalsView
 from .analysis.learned_rules import RULE_PREFERENCES, rule_policy
-from .analysis.recurring import Mover, RecurringFindings, Series
+from .analysis.recurring import Mover, RecurringFindings
 from .analysis.rule_confirmation import confirm_inferred
 from .analysis.this_month import MonthNote, ThisMonth
 from .core.errors import DataError
@@ -4058,6 +4058,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                     row.amount_minor,
                     linked[1][0] if linked is not None else 0,
                     stated.held,
+                    item.name,
                 )
             )
         closings: dict[str, list[tuple[date, int]]] = {}
@@ -4164,7 +4165,12 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         )
 
     def month_inputs() -> tuple[
-        Position, list[Commitment], list[Series], FreeFigures, FlowReading, GoalsView | None
+        Position,
+        list[Commitment],
+        RecurringFindings | None,
+        FreeFigures,
+        FlowReading,
+        GoalsView | None,
     ]:
         from .analysis.flows import NOTHING, has_checked_legs, read_flows
         from .analysis.free_position import build_free
@@ -4199,10 +4205,17 @@ def build_web_config(db_path: Path) -> WebConfig | None:
                 on,
                 receivables,
             )
-        return position, commitments, found, free, flows, goals
+        return position, commitments, findings, free, flows, goals
 
     month_memo: KeyedMemo[
-        tuple[Position, list[Commitment], list[Series], FreeFigures, FlowReading, GoalsView | None]
+        tuple[
+            Position,
+            list[Commitment],
+            RecurringFindings | None,
+            FreeFigures,
+            FlowReading,
+            GoalsView | None,
+        ]
     ] = KeyedMemo(month_inputs_key, name="this month", epoch=rebuild_epoch)
 
     def this_month_data(ahead: bool) -> ThisMonth:
@@ -4212,14 +4225,15 @@ def build_web_config(db_path: Path) -> WebConfig | None:
         from .analysis.this_month import build_this_month
 
         with Store(db_path) as store:
-            position, commitments, found, free, flows, goals = month_memo.get(
+            position, commitments, findings, free, flows, goals = month_memo.get(
                 store, month_inputs
             )
         return build_this_month(
             position,
             commitments,
-            found,
+            findings.series if findings is not None else [],
             free,
+            payments=findings.movers if findings is not None else (),
             today=date.fromisoformat(position.as_of),
             ahead=ahead,
             flows=flows,

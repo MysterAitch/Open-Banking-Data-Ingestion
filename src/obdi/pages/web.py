@@ -43,7 +43,9 @@ from typing import NewType, Protocol
 from urllib.parse import ParseResult, parse_qs, quote, urlparse
 
 from ..analysis import entity_actions
-from ..analysis.commitments import ACT_CONFIRM, ACT_DISMISS, ACT_PRICE, ACT_RESTORE
+from ..analysis.commitments import ACT_CONFIRM, ACT_DISMISS, ACT_END, ACT_PRICE, ACT_RESTORE
+from ..analysis.commitments import ACT_EDIT as COMMITMENT_EDIT
+from ..analysis.commitments import ACT_REMOVE as COMMITMENT_REMOVE
 from ..analysis.entities import EntitiesView, EntityPage, RuleTrial
 from ..analysis.free_position import FreeFigures
 from ..analysis.goals import ACT_ADD, ACT_EDIT, ACT_REMOVE, GoalsView
@@ -6572,6 +6574,15 @@ class ConnectionHandler(
             return
         if route == "/recurring-restore":
             self._recurring_press_post(ACT_RESTORE)
+            return
+        if route == "/recurring-edit":
+            self._recurring_press_post(COMMITMENT_EDIT)
+            return
+        if route == "/recurring-end":
+            self._recurring_press_post(ACT_END)
+            return
+        if route == "/recurring-remove":
+            self._recurring_press_post(COMMITMENT_REMOVE)
             return
         if route == "/entities":
             self._entities_show_post()

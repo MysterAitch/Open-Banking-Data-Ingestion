@@ -34,6 +34,19 @@ transcription would add no reasoning that the subjects do not already carry.
   and how many answers it had, and nothing said how far back it looked, so whether an old
   payment's correction could still arrive was not to be learnt from any page. The scheduler's
   record now ends with it, in the days the pulls are set to.
+- **A confirmed commitment can be changed, ended, or removed on Recurring.** Confirming was final:
+  a payment confirmed by mistake stayed a commitment, and a subscription moved from monthly to
+  yearly was overdue every month after. Every commitment is now listed in a fold of its own with
+  its terms, earlier ones included, and can be renamed, given new terms from the day of their
+  first payment, ended on a day, or removed. The series it was confirmed from says it is on other
+  terms since, and is not offered to be confirmed a second time.
+
+### Fixed
+
+- **This month sees a payment that belongs to no series yet.** It found payments only through a
+  detected series, which needs three of them, so a yearly commitment would have read "overdue" for
+  two years with its payments made. It now also reads a payment to the same payee near the day and
+  the amount; one of a different amount leaves the day overdue and says when the payee was paid.
 
 ## [0.4.418] - 2026-12-29
 
