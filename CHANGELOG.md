@@ -30,9 +30,14 @@ transcription would add no reasoning that the subjects do not already carry.
 
 ### Changed
 
-- **Position explains declared, seen, and inferred, and an archived account's closing date uses
-  them.** Position called a next income inferred without saying what the word means there, and a
-  date the owner gave was "stated" beside one that was "inferred".
+- **Position explains declared, seen, and inferred, and an archived account's closing date is
+  marked only where it is inferred.** Position called a next income inferred without saying what
+  the word means there. Three pages labelled a closing date in two ways: one of them marked only
+  an inferred date, and two also wrote "stated" beside one the owner gave.
+- **Goals no longer says every balance is seen.** What an account holds may be a balance you
+  stated, which is declared; 0.4.425 said it was always seen.
+- **Confirming a thing is said to be declaring it.** The pages say "declared" where they explain
+  themselves and "confirmed" on their lines and buttons, which read as two kinds of fact.
 
 ## [0.4.425] - 2026-12-29
 

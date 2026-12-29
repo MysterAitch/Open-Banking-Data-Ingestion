@@ -253,7 +253,7 @@ _NOTE = (
     "target. A saving is the amount set aside from the day it was declared, so what the "
     "account already held does not count towards it.</li>"
     f"<li>{_esc(BASIS_NOTE)} Here, a goal, its target, and its date are declared, and what its "
-    "account holds is seen.</li>"
+    "account holds is seen, or declared where you stated the balance.</li>"
     "<li>The straight line runs in whole months from the day the goal was declared to its date. "
     "On the line is ahead by nothing; below it is behind. Neither is a fault, and a goal with no "
     "date has no line.</li>"

@@ -440,8 +440,9 @@ def _free_section(free: Disclosed[FreeFigures]) -> str:
         f"{owed_to_you}"
         f"<details><summary>Each account's four figures ({len(accounts)})</summary>"
         f'<ul class="pos-left-out">{"".join(_free_account(a) for a in accounts)}</ul>'
-        f'<p class="muted">{_esc(BASIS_NOTE)} Here, what is held is seen, a commitment is '
-        "declared, and a next income is inferred where none is declared.</p></details>"
+        f'<ul class="pos-left-out"><li class="muted">{_esc(BASIS_NOTE)} Here, what is held or '
+        "owed is seen, or declared where it is stated by you; a commitment is declared; and a next "
+        "income is inferred where none is declared.</li></ul></details>"
     )
 
 

@@ -606,8 +606,8 @@ def render_recurring(
         + listing
         + _kept_fold(findings.commitments, names, unmasked=unmasked)
         + names_method_html(
-            "The payments are seen, that they recur is inferred, and only what you confirm is "
-            "kept. Each is under its usual account. How names are made"
+            "The payments are seen, that they recur is inferred, and what you confirm is declared "
+            "and kept. Each is under its usual account. How names are made"
         )
     )
     return render_page(page_name(ROUTE), body, body_class="recur-page")

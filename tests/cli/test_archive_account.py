@@ -469,13 +469,13 @@ class TestTapTargets:
 
 
 class TestTheLabelWhereTheAccountIsNamed:
-    def test_Coverage_WhenArchivedWithAGivenDate_SaysArchivedAndDeclaredAndOffersNoForm(self, lab):
+    def test_Coverage_WhenArchivedWithAGivenDate_SaysArchivedUnmarkedAndOffersNoForm(self, lab):
         lab.archive(BILLS, closed="2026-06-30")
 
         block = lab.coverage_block(BILLS)
         page = lab.account_page(BILLS)
 
-        assert "archived 2026-06-30 (declared)" in block
+        assert "archived 2026-06-30" in block and "archived 2026-06-30 (" not in block
         assert "/unarchive-account" in page and 'action="/archive-account"' not in page
         coverage = lab.get("/coverage").text
         assert "/unarchive-account" not in coverage and "/archive-account" not in coverage
@@ -499,12 +499,12 @@ class TestTheLabelWhereTheAccountIsNamed:
         assert "archived 2099" not in lab.coverage_block(KEEP)
         assert "Archive this account" in lab.account_page(KEEP)
 
-    def test_Ledger_WhenArchivedWithAGivenDate_HeaderSaysArchivedAndDeclared(self, lab):
+    def test_Ledger_WhenArchivedWithAGivenDate_HeaderSaysArchivedUnmarked(self, lab):
         lab.archive(BILLS, closed="2026-06-30")
 
         page = lab.get("/ledger", ref=BILLS, month="2026-05").text
 
-        assert "archived 2026-06-30 (declared)" in page
+        assert "archived 2026-06-30</span>" in page
         assert "/unarchive-account" in page and 'action="/archive-account"' not in page
 
     def test_Ledger_WhenArchived_SetsTheArchivedWordsAsAPillAndNeverAsMarkupText(self, lab):
@@ -515,7 +515,7 @@ class TestTheLabelWhereTheAccountIsNamed:
         page = lab.get("/ledger", ref=BILLS, month="2026-05").text
 
         assert "&lt;span" not in page and "&lt;/span" not in page
-        assert '<span class="pill pill-quiet">archived 2026-06-30 (declared)</span>' in page
+        assert '<span class="pill pill-quiet">archived 2026-06-30</span>' in page
 
     def test_Ledger_WhenArchivedWithAnInferredDate_HeaderSaysInferred(self, lab):
         lab.archive(BILLS, closed="2026-07-15", date_basis=f"{ARCHIVE_BASIS_PREFIX}2026-07-15")
@@ -543,8 +543,8 @@ class TestTheLabelWhereTheAccountIsNamed:
         masked = lab.get("/ledger", ref=BILLS, month="2026-05").text
         unmasked = lab.post("/ledger", {"ref": BILLS, "month": "2026-05"}).text
 
-        assert "archived 2026-06-30 (declared)" in masked
-        assert "archived 2026-06-30 (declared)" in unmasked
+        assert "archived 2026-06-30</span>" in masked
+        assert "archived 2026-06-30</span>" in unmasked
         for secret in ("BILLS PAY IN", "25.00", "2500", "15.00"):
             assert secret not in masked, secret
 

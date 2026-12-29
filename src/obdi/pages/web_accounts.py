@@ -1238,8 +1238,9 @@ _MAX_BASIS = 200
 
 
 def archive_words(note: Any) -> str:
-    """That an account is archived, the day it closed, and how that day is known, as plain text."""
-    return f"archived {note.closed} ({'inferred' if note.inferred else 'declared'})"
+    """That an account is archived and the day it closed, marked where that day is inferred, as
+    plain text."""
+    return f"{ARCHIVED} {note.closed}{' (inferred)' if note.inferred else ''}"
 
 
 def archive_label(note: Any) -> str:

@@ -160,6 +160,8 @@ class TestWithTheSalaryOnlyDetected:
         mine = accounts_of(page)["everyday"]
 
         assert BASIS_NOTE in text_of(page), "the page explains the word it uses below"
+        assert "stated by you on" in mine
+        assert "owed is seen, or declared where it is stated by you" in text_of(page)
         assert (
             f"No income is declared; the next, inferred from past ones, is {ahead(12).isoformat()}."
             in mine
