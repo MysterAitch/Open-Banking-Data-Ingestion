@@ -14,7 +14,7 @@ current amount is nearest its own, nearest pair first, and a commitment takes on
 
 PAID IN TEN. Whether a payment that stopped after ten was cancelled or is between two years of
 instalments (`instalments`) can be the owner's to say before the payments show it. Their word is a
-commitment on `TEN_MONTHLY` terms, and `declared_terms` reads its series by it, once, where the
+commitment on `TEN_A_YEAR` terms, and `declared_terms` reads its series by it, once, where the
 findings are made, so that no page calls stopped what the owner said is resting.
 
 A PRESS NAMES ITS SERIES BY `series_refs`, which is made from what the masked page already shows
@@ -48,7 +48,7 @@ from .recurring import (
     CHANGE_PERCENT,
     DAY_CADENCES,
     MONTHLY,
-    TEN_MONTHLY,
+    TEN_A_YEAR,
     Mover,
     Series,
     fitted_as,
@@ -192,7 +192,7 @@ def match_series(
                 or not same_payee(commitment.entity_id, commitment.name_key, series)
             ):
                 continue
-            if window.cadence in (series.cadence, TEN_MONTHLY) and _one_rhythm(window, series):
+            if window.cadence in (series.cadence, TEN_A_YEAR) and _one_rhythm(window, series):
                 candidates.append((False, _distance(series, window), si, ci))
             elif _one_rhythm(window, series):
                 candidates.append((True, _distance(series, window), si, ci))
@@ -220,7 +220,7 @@ def declared_terms(found: Sequence[Series], commitments: Sequence[Commitment]) -
     read = []
     for series, match in zip(found, match_series(found, commitments), strict=True):
         window = match.window if match else None
-        said = window is not None and window.cadence == TEN_MONTHLY and window.to_day is None
+        said = window is not None and window.cadence == TEN_A_YEAR and window.to_day is None
         if window is not None and said and series.cadence == MONTHLY:
             read.append(on_plan(series, window.usual_month, declared=True))
         else:
@@ -375,7 +375,7 @@ def price_offer(series: Series, commitment: Commitment) -> PriceOffer | None:
     window = commitment.current
     if window is None or window.to_day is not None or series.stopped:
         return None
-    if series.cadence == TEN_MONTHLY and _one_rhythm(window, series):
+    if series.cadence == TEN_A_YEAR and _one_rhythm(window, series):
         return _plan_offer(series, window)
     if window.cadence != series.cadence:
         return PriceOffer(series.usual_minor, series.first_seen, series.cadence)
@@ -403,7 +403,7 @@ def _plan_offer(series: Series, window: Window) -> PriceOffer | None:
     if start is None:
         return None
     if window.cadence != series.cadence:
-        return PriceOffer(series.usual_minor, start, TEN_MONTHLY)
+        return PriceOffer(series.usual_minor, start, TEN_A_YEAR)
     off = abs(series.usual_minor - window.amount_minor) * 100
     if not series.steady or len(since) < 2 or off <= CHANGE_PERCENT * window.amount_minor:
         return None
@@ -579,7 +579,7 @@ def _edited_terms(
     month = 0
     if cadence == "yearly":
         month = from_day.month
-    elif cadence == TEN_MONTHLY:
+    elif cadence == TEN_A_YEAR:
         named = _field(form, "first_month")
         month = MONTHS.index(named) + 1 if named in MONTHS else from_day.month
         if is_free(from_day.year * 12 + from_day.month - 1, month):

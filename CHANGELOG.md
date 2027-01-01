@@ -26,6 +26,28 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.435] - 2027-01-01
+
+### Changed
+
+- A yearly bill that came to be paid monthly, as car insurance often is, is one line on Recurring
+  even where the premium was new each year or the first instalment came up to 35 days after the
+  renewal. One begun more than 35 days before the renewal is now a second thing from the same
+  payee, since joining it would hide a yearly payment that had stopped. The yearly payments were
+  grouped by their amount, so a bill with a new amount each year was in no line at all. Payments to one payee are now also read by their days, as one rhythm and
+  then another, where that accounts for more of them. What it was before says its last amount
+  where there was no usual one. It still takes four yearly payments, and the same payee and
+  account: a change of insurer is two things.
+- A payee that took yearly payments and then ten instalments a year at a new price each time is
+  one line too, which 0.4.434 left undone.
+- What 0.4.434 called "ten-monthly" is "ten a year", on the page and in what is kept: the first
+  reads as every ten months. 0.4.434 was never deployed, so no commitment holds the old name.
+
+### Not done
+
+- One payment to the same payee on some other day still splits a bill paid in ten into a line for
+  each year's price (EC-LEDGER-13).
+
 ## [0.4.434] - 2027-01-01
 
 ### Added

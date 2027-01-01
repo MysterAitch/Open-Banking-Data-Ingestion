@@ -20,6 +20,8 @@ from datetime import date, timedelta
 
 import httpx
 
+from obdi.analysis.commitments import CONFIRM, confirm, series_refs
+from obdi.analysis.recurring import find_recurring
 from obdi.ingest.store import Store
 from recurring_press_support import months_back, press_on, row_of, served_export, shown, today
 
@@ -89,6 +91,28 @@ def test_Recurring_InAFirstGap_AsksWhichAndTakesTheOwnersWord(tmp_path, monkeypa
     if back_on().strftime("%Y-%m") != today().strftime("%Y-%m"):
         assert "Quokka" not in month, "nothing of it falls due this month"
     assert "Commitments could not" not in position and "Quokka" not in position
+
+
+def test_Recurring_WhenConfirmedAsMonthlyBeforeThePlanShowed_OffersItInPlainWords(
+    tmp_path, monkeypatch
+):
+    this = ten_before(first_free())
+    last = months_back(this[0] - timedelta(days=1), 12, 3)[:10]
+    with served_export(tmp_path, monkeypatch, rows((last, "41.37"), (this, "43.10"))) as (base, db):
+        with Store(db) as store:
+            held = [t for t in store.all_transactions() if t.value_date <= last[5]]
+            then = find_recurring(held, (), last[5])
+            confirm(store, then, series_refs(then)[0], CONFIRM, today=last[5])
+        asked = row_of(shown(base), "quokka")
+        assert f"Now ten a year at £43.10, from {this[0].isoformat()}" in asked.text()
+        (record,) = [p for p in press_on(asked) if "price" in p["action"]]
+
+        assert httpx.post(f"{base}/recurring-price", data=record, timeout=60).is_success
+
+        assert press_on(row_of(shown(base), "quokka")) == []
+        with Store(db) as store:
+            (commitment,) = store.commitments()
+    assert [w.cadence for w in commitment.windows] == ["monthly", "ten a year"]
 
 
 def test_Recurring_StoppedAfterSixPayments_IsNotOfferedPaidInTen(tmp_path, monkeypatch):

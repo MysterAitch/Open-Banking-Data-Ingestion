@@ -29,7 +29,7 @@ CADENCE is decided from where the occurrences fall, never from a label:
   a 31st to a short month.
 
 A monthly payment that rests for the same two months each year is a yearly bill paid in ten
-(`TEN_MONTHLY`): `instalments` says what shows one, and `on_plan` what is then said of it.
+(`TEN_A_YEAR`): `instalments` says what shows one, and `on_plan` what is then said of it.
 
 In both families no more than a third of the expected occurrences may be missing, and two
 occurrences in one expected slot are not a series (the same payee taking two payments in a
@@ -178,7 +178,7 @@ _MONTH_CADENCES: tuple[tuple[str, int, int], ...] = (
 MONTHLY = "monthly"
 #: The cadence of a yearly bill paid in ten monthly instalments (`instalments`). Its `usual_month`
 #: is the month of the first. It is never fitted: it is a monthly series understood better.
-TEN_MONTHLY = "ten-monthly"
+TEN_A_YEAR = "ten a year"
 #: Days past the expected date before a series is called stopped: what a weekend, a bank holiday,
 #: and a slow bank explain, which is longer for a longer period.
 _GRACE_DAYS = {
@@ -186,10 +186,18 @@ _GRACE_DAYS = {
     "fortnightly": 4,
     "four-weekly": 5,
     "monthly": 7,
-    TEN_MONTHLY: 7,
+    TEN_A_YEAR: 7,
     "quarterly": 10,
     "yearly": 14,
 }
+#: Days past the expected date by which a payment on a new rhythm must have begun to be the old one
+#: moved (`_joined`), where that is longer than what makes it stopped: the first instalment of a
+#: renewed yearly bill is often taken a month after the renewal, give or take its usual few days.
+_MOVED_WITHIN_DAYS = {**_GRACE_DAYS, "yearly": 35}
+#: Days before the expected date from which it may have begun. Earlier than this a yearly bill had
+#: most of its year still to run, so what began is a second thing bought from the same payee, and
+#: joining the two would hide a yearly payment that stopped.
+_MOVED_EARLY = timedelta(days=35)
 
 
 @dataclass(frozen=True)
@@ -197,9 +205,11 @@ class EarlierTerms:
     """What a series was before its rhythm changed (`_joined`)."""
 
     cadence: str
+    #: The usual amount, or the last one where no amount was usual (`varied`).
     usual_minor: int
     first_seen: date
     last_seen: date
+    varied: bool = False
 
 
 @dataclass(frozen=True)
@@ -223,7 +233,7 @@ class Series:
     cadence: str
     #: The usual day of the month, or 0 for a weekly cadence.
     usual_day: int
-    #: The usual month for a yearly series, the first instalment's for a `TEN_MONTHLY` one,
+    #: The usual month for a yearly series, the first instalment's for a `TEN_A_YEAR` one,
     #: otherwise 0.
     usual_month: int
     #: Monday is 0; None for a cadence counted in months.
@@ -302,13 +312,13 @@ class Series:
     #: The terms it was on before, oldest first, where its rhythm changed (`_joined`). Every other
     #: field is of the terms it is on now, and `changed` is then set whatever its price did.
     before: tuple[EarlierTerms, ...] = ()
-    #: For a monthly or `TEN_MONTHLY` series, what `on_plan` works from: each payment's month
+    #: For a monthly or `TEN_A_YEAR` series, what `on_plan` works from: each payment's month
     #: index and magnitude, oldest first; the days of the slots not paid between them; and the
     #: day "stopped" was judged against.
     paid_in: tuple[tuple[int, int], ...] = ()
     unpaid: tuple[date, ...] = ()
     judged_to: date | None = None
-    #: For a `TEN_MONTHLY` series: whether the owner said so (else it is inferred), how many times
+    #: For a `TEN_A_YEAR` series: whether the owner said so (else it is inferred), how many times
     #: it has come back after its free months, and last year's usual amount (0 where there is none
     #: or the amounts vary), which `drift_percent` and `changed` are then measured from.
     declared: bool = False
@@ -319,7 +329,7 @@ class Series:
     def resting(self) -> bool:
         """Whether a plan of ten has taken its ten and is not yet due back."""
         return (
-            self.cadence == TEN_MONTHLY
+            self.cadence == TEN_A_YEAR
             and not self.stopped
             and self.next_expected.month == self.usual_month
         )
@@ -415,13 +425,13 @@ class RecurringFindings:
 #: Every cadence by name, shortest first, and those of them counted in days, whose usual day is a
 #: weekday.
 DAY_CADENCES = tuple(name for name, _days in _DAY_CADENCES)
-CADENCES = (*DAY_CADENCES, MONTHLY, TEN_MONTHLY, "quarterly", "yearly")
+CADENCES = (*DAY_CADENCES, MONTHLY, TEN_A_YEAR, "quarterly", "yearly")
 
 
 def fitted_as(cadence: str) -> str:
     """The cadence the dates of a payment on `cadence` are fitted as. A plan of ten is found as
     monthly until its free months have shown, so an answer given about either is about both."""
-    return MONTHLY if cadence == TEN_MONTHLY else cadence
+    return MONTHLY if cadence == TEN_A_YEAR else cadence
 
 
 def tolerance_days(cadence: str) -> int:
@@ -840,14 +850,14 @@ def on_plan(series: Series, first_month: int, *, declared: bool = False) -> Seri
     due = _on_day(next_paid(months[-1] + 1, first_month), series.usual_day)
     read = replace(
         series,
-        cadence=TEN_MONTHLY,
+        cadence=TEN_A_YEAR,
         usual_month=first_month,
         next_expected=due,
         periods=len(months) + len(unpaid),
         missed=len(unpaid),
         unpaid=unpaid,
         stopped=series.judged_to is not None
-        and series.judged_to > due + timedelta(days=_GRACE_DAYS[TEN_MONTHLY]),
+        and series.judged_to > due + timedelta(days=_GRACE_DAYS[TEN_A_YEAR]),
         declared=declared,
         gaps_before=gaps_before(months, first_month),
     )
@@ -896,7 +906,8 @@ def _joined(found: list[Series]) -> list[Series]:
     the newest, saying what it was before.
 
     Only where EVERY series the payee has in the account follows the last, each stopped before the
-    next began and the next begun by the time the last was due again, and the rhythm changed. Two
+    next began and the next begun about when the last was due again (`_MOVED_EARLY`,
+    `_MOVED_WITHIN_DAYS`), and the rhythm changed. Two
     that overlap are two things bought from one payee, and then nothing says which of them a third
     one follows; one begun after a payment was missed was dropped and taken up again, or is
     something else. A habit is never stopped or replaced."""
@@ -910,16 +921,22 @@ def _joined(found: list[Series]) -> list[Series]:
         follows = all(
             one.stopped
             and after.kind != HABIT
-            and one.last_seen
-            < after.first_seen
-            <= one.next_expected + timedelta(days=_GRACE_DAYS[one.cadence])
+            and max(one.last_seen + timedelta(days=1), one.next_expected - _MOVED_EARLY)
+            <= after.first_seen
+            <= one.next_expected + timedelta(days=_MOVED_WITHIN_DAYS[one.cadence])
             for one, after in pairwise(held)
         )
         if not follows or all(one.cadence == newest.cadence for one in earlier):
             joined.extend(held)
             continue
         terms = tuple(
-            EarlierTerms(one.cadence, one.usual_minor, one.first_seen, one.last_seen)
+            EarlierTerms(
+                one.cadence,
+                one.usual_minor if one.steady else one.latest_minor,
+                one.first_seen,
+                one.last_seen,
+                varied=not one.steady,
+            )
             for one in earlier
         )
         joined.append(replace(newest, changed=True, before=terms))
@@ -941,6 +958,38 @@ _SPLITS: tuple[Callable[[_Leg], object], ...] = (
 )
 
 
+#: The shortest gap between two payments of any cadence, a day early. Payments closer than this keep
+#: none, so a payee paid at random is passed over in one look and not tried at every division.
+_SHORTEST_GAP = timedelta(days=min(days for _, days in _DAY_CADENCES) - 1)
+
+
+def _moved(
+    legs: list[_Leg], shape: str, reach: dict[str, date], closings: Closings, today: date
+) -> list[tuple[Series, list[_Leg]]]:
+    """One account's payments to one payee read as ONE RHYTHM AND THEN ANOTHER, or [] where no
+    day divides them so. By their days alone, so that a yearly bill with a new premium each year is
+    still seen to have become a monthly one.
+
+    The earliest day that divides them is taken: a first instalment or deposit paid on the renewal
+    day is the new rhythm's, and a monthly payment does not take in the yearly one that replaced
+    it. `_joined` decides whether the second is the first moved."""
+    days = [leg.row.value_date for leg in legs]
+    if any(after - before < _SHORTEST_GAP for before, after in pairwise(days)):
+        return []
+    for at in range(MIN_OCCURRENCES, len(legs) - MIN_OCCURRENCES + 1):
+        first, then = _fit(days[:at]), _fit(days[at:])
+        if first is None or then is None or first.cadence == then.cadence:
+            continue
+        found = [
+            pair
+            for part in (legs[:at], legs[at:])
+            for pair in _split(part, shape, reach, closings, today, ())
+        ]
+        if len(_joined([series for series, _ in found])) == 1:
+            return found
+    return []
+
+
 def _split(
     legs: list[_Leg],
     shape: str,
@@ -949,7 +998,12 @@ def _split(
     today: date,
     splits: Sequence[Callable[[_Leg], object]],
 ) -> list[tuple[Series, list[_Leg]]]:
-    """Each series found, with the legs that are its occurrences."""
+    """Each series found, with the legs that are its occurrences.
+
+    Payments in one account are read by exact amount, and by days as one rhythm that became another
+    (`_moved`) where that leaves out fewer of them, or takes in as many and makes fewer series: two
+    prices in turn keep both, as amounts show them, and years of instalments at a price each do
+    not become a series a year."""
     if len(legs) < MIN_OCCURRENCES:
         return []
     legs.sort(key=lambda leg: (leg.row.value_date, leg.row.entity_id))
@@ -973,6 +1027,10 @@ def _split(
     found: list[tuple[Series, list[_Leg]]] = []
     for part in parts.values():
         found.extend(_split(part, shape, reach, closings, today, splits[1:]))
+    if len(splits) == 1:
+        left_out = len(legs) - sum(len(members) for _, members in found)
+        if left_out or len(_joined([series for series, _ in found])) > 1:
+            return _moved(legs, shape, reach, closings, today) or found
     return found
 
 

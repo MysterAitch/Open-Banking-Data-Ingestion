@@ -52,7 +52,7 @@ from ..analysis.recurring import (
     HABIT,
     PULLED,
     SCHEDULED,
-    TEN_MONTHLY,
+    TEN_A_YEAR,
     RecurringFindings,
     Series,
 )
@@ -116,7 +116,7 @@ def cadence_words(series: Series) -> str:
 def _month_cadence(cadence: str, day: int, month: int) -> str:
     if cadence == "yearly":
         return f"yearly, {calendar.month_name[month]}"
-    if cadence == TEN_MONTHLY:
+    if cadence == TEN_A_YEAR:
         last = calendar.month_name[(month + PAYMENTS - 2) % 12 + 1]
         return (
             f"ten a year, {calendar.month_name[month]} to {last}, about the {_ordinal(day)}"
@@ -144,7 +144,7 @@ def _needs_a_look(line: _Line) -> bool:
     price each year, so it needs one only while a commitment holds another."""
     offer = line.confirmation.offer if line.confirmation else None
     series = line.series
-    if series.cadence == TEN_MONTHLY:
+    if series.cadence == TEN_A_YEAR:
         return series.stopped or offer is not None
     return series.stopped or series.price_changed or bool(offer and offer.rhythm)
 
@@ -371,9 +371,9 @@ def _change_forms(commitment: Commitment, *, unmasked: bool) -> str:
             )
             + _choice(
                 "first_month",
-                "For ten-monthly, the month each year's ten start in",
+                "For ten a year, the month each year's ten start in",
                 (_THAT_MONTH, *MONTHS),
-                MONTHS[window.usual_month - 1] if window.cadence == TEN_MONTHLY else _THAT_MONTH,
+                MONTHS[window.usual_month - 1] if window.cadence == TEN_A_YEAR else _THAT_MONTH,
             )
         )
     forms = form(EDIT_ROUTE, fields, "Save the change")
@@ -508,7 +508,7 @@ def _row(line: _Line, names: AccountsShown, today: date, *, unmasked: bool) -> s
         # Said only where it is not what the reader would assume: a rhythm that is the bank's
         # posting day because that is the one date the source states.
         kind += f", {_esc(series.dated_on)}"
-    if series.cadence == TEN_MONTHLY:
+    if series.cadence == TEN_A_YEAR:
         # NF-TRACE-01. A payment cancelled after its tenth looks the same until it is due back.
         known = (
             "the two free months as you said"
@@ -521,7 +521,8 @@ def _row(line: _Line, names: AccountsShown, today: date, *, unmasked: bool) -> s
     if series.before:
         was = "; ".join(
             f"{t.cadence}, "
-            f"{Money(t.usual_minor, series.currency) if unmasked else MASKED_TOTAL}, "
+            f"{Money(t.usual_minor, series.currency) if unmasked else MASKED_TOTAL}"
+            f"{' the last time' if t.varied else ''}, "
             f"{t.first_seen.isoformat()} to {t.last_seen.isoformat()}"
             for t in series.before
         )

@@ -52,7 +52,7 @@ from ..read.position import AccountPosition, Position
 from ..verify.balance_anchors import BANK, EXPORT, STATED, STATEMENT, STATEMENT_OPENING
 from .instalments import next_paid
 from .ownership import scaled, share_of, your_share_of
-from .recurring import TEN_MONTHLY, Series
+from .recurring import TEN_A_YEAR, Series
 
 CURRENCY = "GBP"
 
@@ -65,7 +65,7 @@ _OWING_WORDS = ("card", "loan", "mortgage", "credit")
 #: Cadences counted in days, as `recurring` names them, and the days between occurrences.
 _DAY_PERIODS = {"weekly": 7, "fortnightly": 14, "four-weekly": 28}
 #: Cadences counted in months: the months between occurrences.
-_MONTH_PERIODS = {"monthly": 1, TEN_MONTHLY: 1, "quarterly": 3, "yearly": 12}
+_MONTH_PERIODS = {"monthly": 1, TEN_A_YEAR: 1, "quarterly": 3, "yearly": 12}
 
 CONFIRMED = "confirmed"
 DETECTED = "detected"
@@ -133,7 +133,7 @@ def next_due(window: Window, today: date) -> date | None:
     index = today.year * 12 + today.month - 1
     index -= (index - start) % step
     for _ in range(3):
-        if window.cadence == TEN_MONTHLY:
+        if window.cadence == TEN_A_YEAR:
             index = next_paid(index, window.usual_month)
         due = _on_month(index, window.usual_day)
         if due >= today:

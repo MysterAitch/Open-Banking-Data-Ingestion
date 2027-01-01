@@ -210,6 +210,79 @@ class TestTheCommitmentItWasConfirmedAs:
         assert said == "The payee was paid on 2026-07-03, but not about this amount."
 
 
+class TestAYearlyBillNowPaidMonthly:
+    """Yearly at 380.00, 410.00, 455.00, and 489.00 on the 3rd of a month, then 39.00 monthly from
+    the next renewal: the page says it was yearly and what the last one was, and a commitment
+    confirmed while it was yearly takes the monthly terms, from the page or typed by hand."""
+
+    PAYEE = "Zephyrine Quokka Motor"
+
+    def world(self) -> tuple[list[date], list[date], list[tuple[date, str, str]]]:
+        monthly = months_back(today(), 6, 3)
+        yearly = [monthly[0].replace(year=monthly[0].year - n) for n in (4, 3, 2, 1)]
+        premiums = ("380.00", "410.00", "455.00", "489.00")
+        rows = [(d, self.PAYEE, amount) for d, amount in zip(yearly, premiums, strict=True)]
+        rows += [(d, self.PAYEE, "39.00") for d in monthly]
+        return yearly, monthly, [*rows, (today() - timedelta(days=1), "Corner Bakery", "3.20")]
+
+    def confirm_as_yearly(self, db, last: date) -> None:
+        with Store(db) as store:
+            then = find_recurring(
+                [t for t in store.all_transactions() if t.value_date <= last], (), last
+            )
+            confirm(store, then, series_refs(then)[0], CONFIRM, today=last)
+
+    def test_Recurring_WhenConfirmedAsYearly_OffersTheMonthlyTermsAndRecordsThem(
+        self, tmp_path, monkeypatch
+    ):
+        yearly, monthly, rows = self.world()
+        with served_export(tmp_path, monkeypatch, rows) as (base, db):
+            self.confirm_as_yearly(db, yearly[-1])
+            asked = row_of(shown(base), "quokka")
+            assert "changed: was yearly" in asked.text()
+            assert (
+                f"Before: yearly, £489.00 the last time, {yearly[0].isoformat()} to "
+                f"{yearly[-1].isoformat()}" in asked.text()
+            )
+            assert f"Now monthly at £39.00, from {monthly[0].isoformat()}" in asked.text()
+            (record,) = [p for p in press_on(asked) if "price" in p["action"]]
+
+            assert httpx.post(f"{base}/recurring-price", data=record, timeout=60).is_success
+
+            with Store(db) as store:
+                (commitment,) = store.commitments()
+            assert [(w.cadence, w.to_day) for w in commitment.windows] == [
+                ("yearly", monthly[0] - timedelta(days=1)),
+                ("monthly", None),
+            ]
+
+    def test_Change_ByHandFromYearlyToMonthly_KeepsTheYearlyTermsAsHistory(
+        self, tmp_path, monkeypatch
+    ):
+        yearly, monthly, rows = self.world()
+        with served_export(tmp_path, monkeypatch, rows) as (base, db):
+            self.confirm_as_yearly(db, yearly[-1])
+            with Store(db) as store:
+                ident = store.commitments()[0].id
+            typed = {
+                "commitment": str(ident),
+                "cadence": "monthly",
+                "amount": "39.00",
+                "from_day": monthly[0].isoformat(),
+            }
+
+            assert httpx.post(f"{base}/recurring-edit", data=typed, timeout=60).is_success
+
+            with Store(db) as store:
+                (commitment,) = store.commitments()
+            assert [(w.cadence, w.amount_minor, w.usual_month) for w in commitment.windows][1] == (
+                "monthly",
+                3900,
+                0,
+            )
+            assert "recur-attn" not in row_of(shown(base), "quokka").classes
+
+
 class TestThePage:
     def test_Recurring_WhenConfirmedThenMoved_SaysWhatItWasAndRecordsTheNewTerms(
         self, tmp_path, monkeypatch

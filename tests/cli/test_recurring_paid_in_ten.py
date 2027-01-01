@@ -44,7 +44,7 @@ from obdi.analysis.commitments import (
     series_refs,
 )
 from obdi.analysis.free_position import due_days
-from obdi.analysis.recurring import TEN_MONTHLY, Series, find_recurring
+from obdi.analysis.recurring import TEN_A_YEAR, Series, find_recurring
 from obdi.analysis.this_month import PAID, _state
 from obdi.core.models import SourceTier, Transaction
 from obdi.ingest.commitment_records import CommitmentRefused
@@ -92,7 +92,7 @@ class TestTheSameTwoMonthsSkippedEachYear:
     def test_Plan_InItsSecondGap_RestsUntilAprilAndHasMissedNothing(self):
         (series,) = seen_on(FEBRUARY, ALL)
 
-        assert (series.cadence, series.usual_month, series.usual_day) == (TEN_MONTHLY, 4, 3)
+        assert (series.cadence, series.usual_month, series.usual_day) == (TEN_A_YEAR, 4, 3)
         assert (series.stopped, series.missed, series.gaps_before) == (False, 0, 1)
         assert series.next_expected == date(2026, 4, 3)
 
@@ -106,12 +106,12 @@ class TestTheSameTwoMonthsSkippedEachYear:
     def test_Plan_WhenItDoesNotComeBackInApril_StopsOnceAWeekLate(self, day, stopped):
         (series,) = seen_on(date(2026, 4, day), plan(2024, 2025))
 
-        assert (series.cadence, series.stopped) == (TEN_MONTHLY, stopped)
+        assert (series.cadence, series.stopped) == (TEN_A_YEAR, stopped)
 
     def test_Plan_InItsThirdYear_IsAtThisYearsPriceAndSaysLastYears(self):
         (series,) = seen_on(OCTOBER, ALL)
 
-        assert (series.cadence, series.count, series.missed) == (TEN_MONTHLY, 27, 0)
+        assert (series.cadence, series.count, series.missed) == (TEN_A_YEAR, 27, 0)
         assert (series.usual_minor, series.last_year_minor) == (16400, 15700)
         assert (series.changed, round(series.drift_percent, 1)) == (True, 4.5)
         assert (series.next_expected, series.gaps_before) == (date(2026, 11, 3), 2)
@@ -119,7 +119,7 @@ class TestTheSameTwoMonthsSkippedEachYear:
     def test_Plan_WithAnotherMonthNotPaid_CountsOnlyThatOneAsMissed(self):
         (series,) = seen_on(OCTOBER, [r for r in ALL if r.value_date != date(2025, 7, 3)])
 
-        assert (series.cadence, series.missed) == (TEN_MONTHLY, 1)
+        assert (series.cadence, series.missed) == (TEN_A_YEAR, 1)
 
     def test_Plan_WhoseFirstInstalmentIsOdd_IsStillAtTheYearsPrice(self):
         odd = [
@@ -130,7 +130,7 @@ class TestTheSameTwoMonthsSkippedEachYear:
         (series,) = seen_on(OCTOBER, odd)
 
         assert (series.cadence, series.usual_minor, series.last_year_minor) == (
-            TEN_MONTHLY,
+            TEN_A_YEAR,
             16400,
             15700,
         )
@@ -181,7 +181,7 @@ class TestAPaymentAnsweredBeforeThePlanWasSeen:
         (match,) = match_series(found, store.commitments())
         assert match is not None and match.offer is not None
         assert (match.offer.rhythm, match.offer.amount_minor, match.offer.from_day) == (
-            TEN_MONTHLY,
+            TEN_A_YEAR,
             16400,
             date(2026, 4, 3),
         )
@@ -191,7 +191,7 @@ class TestAPaymentAnsweredBeforeThePlanWasSeen:
         (commitment,) = store.commitments()
         now = commitment.current
         assert now is not None
-        assert (now.cadence, now.usual_month, now.amount_minor) == (TEN_MONTHLY, 4, 16400)
+        assert (now.cadence, now.usual_month, now.amount_minor) == (TEN_A_YEAR, 4, 16400)
         (match,) = match_series(found, store.commitments())
         assert match is not None and match.offer is None
 
@@ -251,9 +251,9 @@ class TestTheFirstGap:
 
         window = store.commitments()[0].current
         assert window is not None
-        assert (window.cadence, window.usual_month, window.amount_minor) == (TEN_MONTHLY, 4, 15000)
+        assert (window.cadence, window.usual_month, window.amount_minor) == (TEN_A_YEAR, 4, 15000)
         (series,) = declared_terms(found, store.commitments())
-        assert (series.cadence, series.stopped, series.missed) == (TEN_MONTHLY, False, 0)
+        assert (series.cadence, series.stopped, series.missed) == (TEN_A_YEAR, False, 0)
         assert (series.next_expected, series.declared) == (date(2025, 4, 3), True)
 
     def test_SayingItIsPaidInTen_WhenItDoesNotComeBack_IsStoppedInApril(self, store):
@@ -279,12 +279,12 @@ class TestTheFirstGap:
         confirm(store, found, series_refs(found)[0], CONFIRM, today=day)
         ident = str(store.commitments()[0].id)
 
-        press(store, found, "edit", day, commitment=ident, cadence=TEN_MONTHLY,
+        press(store, found, "edit", day, commitment=ident, cadence=TEN_A_YEAR,
               from_day="2024-09-03", first_month="April")
 
         window = store.commitments()[0].current
         assert window is not None
-        assert (window.cadence, window.usual_month) == (TEN_MONTHLY, 4)
+        assert (window.cadence, window.usual_month) == (TEN_A_YEAR, 4)
         (series,) = declared_terms(seen_on(self.DAY, ALL), store.commitments())
         assert (series.stopped, series.next_expected) == (False, date(2025, 4, 3))
 
@@ -295,7 +295,7 @@ class TestTheFirstGap:
         ident = str(store.commitments()[0].id)
 
         with pytest.raises(CommitmentRefused, match="two months"):
-            press(store, found, "edit", day, commitment=ident, cadence=TEN_MONTHLY,
+            press(store, found, "edit", day, commitment=ident, cadence=TEN_A_YEAR,
                   from_day="2025-02-03", first_month="April")
 
         assert len(store.commitments()[0].windows) == 1
