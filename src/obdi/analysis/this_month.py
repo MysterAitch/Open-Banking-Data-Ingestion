@@ -54,7 +54,7 @@ from .commitments import match_series, payments_of
 from .flows import MISSING, NOTHING, FlowReading, LegInstance, SpaceNeed, amount_meets
 from .free_position import CURRENCY, AccountFigures, FreeFigures, OwedLine, due_days
 from .goals import GoalsView
-from .recurring import CHANGE_PERCENT, PULLED, Mover, Series
+from .recurring import CHANGE_PERCENT, PULLED, Mover, Series, fitted_as
 
 #: How a payment is taken to be a commitment's, as the page says it (NF-TRACE-01): the rule of
 #: `commitments.match_series` and `payments_of`, and of `_state` where there is no series.
@@ -189,7 +189,8 @@ def _state(
     tolerance = window.tolerance_days
     # A series on another rhythm is the same thing on terms not yet recorded
     # (`commitments.match_series`), and its payments are not of this window's amount.
-    days = series.seen_days if series and series.cadence == window.cadence else ()
+    on_its_rhythm = series and fitted_as(series.cadence) == fitted_as(window.cadence)
+    days = series.seen_days if series and on_its_rhythm else ()
     seen = _seen_near(days, due, tolerance, today)
     if seen is None:
         near = [

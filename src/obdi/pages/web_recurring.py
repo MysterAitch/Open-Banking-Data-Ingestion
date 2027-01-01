@@ -33,7 +33,9 @@ from typing import TYPE_CHECKING
 
 from ..analysis.commitments import (
     ENDED,
+    IN_TEN,
     MISSING,
+    MONTHS,
     Confirmation,
     Tally,
     match_dismissals,
@@ -43,12 +45,14 @@ from ..analysis.commitments import (
     tally_of,
 )
 from ..analysis.entities import LINK_SENTENCES
+from ..analysis.instalments import PAYMENTS
 from ..analysis.recurring import (
     CADENCES,
     DATED_POSTED,
     HABIT,
     PULLED,
     SCHEDULED,
+    TEN_MONTHLY,
     RecurringFindings,
     Series,
 )
@@ -93,7 +97,7 @@ _WEEKDAYS = ("Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Satur
 _EVERY = {"weekly": "weekly", "fortnightly": "fortnightly", "four-weekly": "every four weeks"}
 
 #: Where a cadence sorts among the others in an account's list.
-_ORDER = ("weekly", "fortnightly", "four-weekly", "monthly", "quarterly", "yearly")
+_ORDER = CADENCES
 
 
 def _ordinal(number: int) -> str:
@@ -112,6 +116,11 @@ def cadence_words(series: Series) -> str:
 def _month_cadence(cadence: str, day: int, month: int) -> str:
     if cadence == "yearly":
         return f"yearly, {calendar.month_name[month]}"
+    if cadence == TEN_MONTHLY:
+        last = calendar.month_name[(month + PAYMENTS - 2) % 12 + 1]
+        return (
+            f"ten a year, {calendar.month_name[month]} to {last}, about the {_ordinal(day)}"
+        )
     return f"{cadence}, about the {_ordinal(day)}"
 
 
@@ -131,9 +140,12 @@ def habit_words(series: Series) -> str:
 
 def _needs_a_look(line: _Line) -> bool:
     """A changed rhythm needs one only while a commitment is still on the old terms: it never goes
-    from the series, and is otherwise history."""
+    from the series, and is otherwise history. A yearly bill paid in ten is expected to have a new
+    price each year, so it needs one only while a commitment holds another."""
     offer = line.confirmation.offer if line.confirmation else None
     series = line.series
+    if series.cadence == TEN_MONTHLY:
+        return series.stopped or offer is not None
     return series.stopped or series.price_changed or bool(offer and offer.rhythm)
 
 
@@ -182,12 +194,17 @@ def _marks(series: Series, names: AccountsShown, today: date) -> str:
         marks.append(
             f'<span class="pill">changed: was {_esc(series.before[-1].cadence)}</span>'
         )
+    if series.resting:
+        marks.append(
+            f'<span class="pill">nothing due until {series.next_expected.isoformat()}</span>'
+        )
     if series.price_changed:
         way = "up" if series.drift_percent > 0 else "down"
-        marks.append(
-            f'<span class="pill pill-warn">changed: {way} '
-            f"{_esc(percent_text(abs(series.drift_percent) / 100))}</span>"
-        )
+        by = _esc(percent_text(abs(series.drift_percent) / 100))
+        if series.last_year_minor:
+            marks.append(f'<span class="pill">{way} {by} on last year</span>')
+        else:
+            marks.append(f'<span class="pill pill-warn">changed: {way} {by}</span>')
     if series.missed:
         held = f"{series.missed} not taken; no reason held"
         marks.append(f'<span class="pill pill-warn">{held}</span>')
@@ -224,6 +241,8 @@ def _amount(series: Series, *, unmasked: bool) -> str:
         text = _foreign(series.foreign_minor, series.foreign_currency)
         if series.price_changed:
             text += f", now {_foreign(series.foreign_latest_minor, series.foreign_currency)}"
+    elif series.price_changed and series.last_year_minor:
+        text += f", last year {Money(series.last_year_minor, series.currency)}"
     elif series.price_changed:
         text += f", now {Money(series.latest_minor, series.currency)}"
     if not series.amount_repeats:
@@ -318,6 +337,10 @@ def _choice(name: str, label: str, options: Sequence[str], current: str) -> str:
     return f'<p><label>{label}<br><select name="{name}">{listed}</select></label></p>'
 
 
+#: The first choice of month for a plan of ten: no month of its own (`commitments._edited_terms`).
+_THAT_MONTH = "the month of the first payment"
+
+
 def _change_forms(commitment: Commitment, *, unmasked: bool) -> str:
     """The forms that change one commitment. No box is filled in with what is kept, so the masked
     page carries the same forms as the shown one and neither holds a value to be unmasked."""
@@ -345,6 +368,12 @@ def _change_forms(commitment: Commitment, *, unmasked: bool) -> str:
                 "First payment on the new terms",
                 "needed when how often or the amount changes; the usual day is read from it",
                 kind="date",
+            )
+            + _choice(
+                "first_month",
+                "For ten-monthly, the month each year's ten start in",
+                (_THAT_MONTH, *MONTHS),
+                MONTHS[window.usual_month - 1] if window.cadence == TEN_MONTHLY else _THAT_MONTH,
             )
         )
     forms = form(EDIT_ROUTE, fields, "Save the change")
@@ -425,8 +454,18 @@ def _actions(line: _Line, *, unmasked: bool) -> str:
         return _press(RESTORE_ROUTE, line.ref, "Put back", unmasked=unmasked)
     not_one = _press(DISMISS_ROUTE, line.ref, "Not a commitment", unmasked=unmasked)
     if line.series.stopped:
+        back = line.series.may_rest_until
+        asked, in_ten = "ended, or missing?", ""
+        if back is not None:
+            # Nothing in the payments tells the two apart, so the page says that and asks.
+            asked = (
+                "Ten payments, then none: ended, missing, or a yearly bill paid in ten and due "
+                f"back {back.isoformat()}?"
+            )
+            in_ten = _press(CONFIRM_ROUTE, line.ref, "Paid in ten", unmasked=unmasked, how=IN_TEN)
         return (
-            '<span class="recur-ask">ended, or missing?</span>'
+            f'<span class="recur-ask">{asked}</span>'
+            + in_ten
             + _press(CONFIRM_ROUTE, line.ref, "Ended", unmasked=unmasked, how=ENDED)
             + _press(CONFIRM_ROUTE, line.ref, "Missing", unmasked=unmasked, how=MISSING)
             + not_one
@@ -469,6 +508,15 @@ def _row(line: _Line, names: AccountsShown, today: date, *, unmasked: bool) -> s
         # Said only where it is not what the reader would assume: a rhythm that is the bank's
         # posting day because that is the one date the source states.
         kind += f", {_esc(series.dated_on)}"
+    if series.cadence == TEN_MONTHLY:
+        # NF-TRACE-01. A payment cancelled after its tenth looks the same until it is due back.
+        known = (
+            "the two free months as you said"
+            if series.declared
+            else "the two free months inferred, since it came back after them "
+            + {1: "once", 2: "twice"}.get(series.gaps_before, f"{series.gaps_before} times")
+        )
+        kind += f", {known}"
     how = f'{rhythm} &middot; <span class="recur-kind">{kind}</span>'
     if series.before:
         was = "; ".join(

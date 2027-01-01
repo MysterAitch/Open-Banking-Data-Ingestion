@@ -4093,6 +4093,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
     def find_the_recurring() -> RecurringFindings:
         """What recurs across every account's held transactions, judged against today on the
         owner's clock - two whole-table reads, whatever the store's size."""
+        from .analysis.commitments import declared_terms
         from .analysis.recurring import find_recurring
         from .ingest.statement_terms import statement_balances
 
@@ -4152,7 +4153,7 @@ def build_web_config(db_path: Path) -> WebConfig | None:
             entity_ids=entity_ids,
         )
         return RecurringFindings(
-            found,
+            declared_terms(found, commitments),
             today,
             external_labels,
             commitments,

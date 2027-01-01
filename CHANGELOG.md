@@ -26,6 +26,31 @@ Transcribing those 200-odd lines here was considered and rejected: git already
 holds them verbatim, a copy can drift from the original, and a mechanical
 transcription would add no reasoning that the subjects do not already carry.
 
+## [0.4.434] - 2027-01-01
+
+### Added
+
+- A yearly bill paid in ten instalments, as council tax and a yearly prescription certificate are,
+  is read as one. It was a monthly payment that stopped every year, gained two missed payments
+  every year, and was still usually at its first year's price after two rises. Once the same two
+  months are being skipped a second time, the line says "ten a year", when it is next due, and
+  this year's price beside last year's, and that the free months are inferred. If it does not come
+  back it is stopped a week after it was due.
+- A payment that stops after exactly ten in a row is asked about with one more answer, "Paid in
+  ten". Ten payments and then none looks the same as a cancellation until it comes back, so the
+  page says that and does not guess. A commitment can be set to "ten-monthly" by hand as well.
+  This month and Position then expect nothing in the two free months.
+
+### Changed
+
+- FR-RECUR-03 says a real payment billed abroad has been seen; it was written when only invented
+  ones had.
+
+### Not done
+
+- A payee that took yearly payments and then instalments at a new price each year is still one
+  line a year (EC-LEDGER-13).
+
 ## [0.4.433] - 2026-12-29
 
 ### Added

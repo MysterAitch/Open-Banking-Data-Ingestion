@@ -12,6 +12,11 @@ therefore changes nothing, and neither does a name that stops being printed. Two
 one payee (two products) are told apart by amount: each series goes to the commitment whose
 current amount is nearest its own, nearest pair first, and a commitment takes one series at most.
 
+PAID IN TEN. Whether a payment that stopped after ten was cancelled or is between two years of
+instalments (`instalments`) can be the owner's to say before the payments show it. Their word is a
+commitment on `TEN_MONTHLY` terms, and `declared_terms` reads its series by it, once, where the
+findings are made, so that no page calls stopped what the owner said is resting.
+
 A PRESS NAMES ITS SERIES BY `series_refs`, which is made from what the masked page already shows
 (the account, the cadence and day, the first sighting) and never from the payee or an amount, so
 that a masked page can carry the press without carrying a thing to be unmasked. A press arriving
@@ -20,6 +25,7 @@ for a series that has since changed shape is refused rather than applied to the 
 
 from __future__ import annotations
 
+import calendar
 import hashlib
 from collections import defaultdict
 from collections.abc import Sequence
@@ -36,14 +42,28 @@ from ..ingest.commitment_records import (
     WindowTerms,
 )
 from ..ingest.store import Store
-from .recurring import CADENCES, CHANGE_PERCENT, DAY_CADENCES, Mover, Series, tolerance_days
+from .instalments import is_free
+from .recurring import (
+    CADENCES,
+    CHANGE_PERCENT,
+    DAY_CADENCES,
+    MONTHLY,
+    TEN_MONTHLY,
+    Mover,
+    Series,
+    fitted_as,
+    on_plan,
+    tolerance_days,
+)
 
 #: How a Confirm press settles the open question of a stopped series: it was a commitment that
-#: ended at its last occurrence, or one that has gone missing and is still expected.
+#: ended at its last occurrence, one that has gone missing and is still expected, or a yearly bill
+#: paid in ten that is between two years (offered where `Series.may_rest_until` holds a day).
 CONFIRM = "confirm"
 ENDED = "ended"
 MISSING = "missing"
-HOWS = (CONFIRM, ENDED, MISSING)
+IN_TEN = "in-ten"
+HOWS = (CONFIRM, ENDED, MISSING, IN_TEN)
 
 
 #: The presses the Recurring page makes, said once here and by name everywhere else.
@@ -157,6 +177,8 @@ def match_series(
     A series whose rhythm changed (`Series.before`) also belongs to the commitment still open on
     what it was before, and is offered to it as new terms (`price_offer`), but only where no
     commitment is on what it is now: recorded on the old one, that would make two of one thing.
+    A commitment held as monthly whose payments have shown a plan of ten is offered it likewise;
+    one held as a plan owns its series while that is still found as monthly.
     """
     candidates: list[tuple[bool, float, int, int]] = []
     for si, series in enumerate(found):
@@ -170,8 +192,10 @@ def match_series(
                 or not same_payee(commitment.entity_id, commitment.name_key, series)
             ):
                 continue
-            if window.cadence == series.cadence:
+            if window.cadence in (series.cadence, TEN_MONTHLY) and _one_rhythm(window, series):
                 candidates.append((False, _distance(series, window), si, ci))
+            elif _one_rhythm(window, series):
+                candidates.append((True, _distance(series, window), si, ci))
             elif _was_on(series, window):
                 candidates.append((True, _distance_before(series, window), si, ci))
     candidates.sort()
@@ -185,6 +209,23 @@ def match_series(
             )
             used.add(ci)
     return matched
+
+
+def _one_rhythm(terms: Window | Dismissal, series: Series) -> bool:
+    return fitted_as(terms.cadence) == fitted_as(series.cadence)
+
+
+def declared_terms(found: Sequence[Series], commitments: Sequence[Commitment]) -> list[Series]:
+    """`found`, with each monthly series the owner said is a yearly bill paid in ten read as one."""
+    read = []
+    for series, match in zip(found, match_series(found, commitments), strict=True):
+        window = match.window if match else None
+        said = window is not None and window.cadence == TEN_MONTHLY and window.to_day is None
+        if window is not None and said and series.cadence == MONTHLY:
+            read.append(on_plan(series, window.usual_month, declared=True))
+        else:
+            read.append(series)
+    return read
 
 
 def payments_of(commitment: Commitment, movers: Sequence[Mover]) -> list[Mover]:
@@ -218,12 +259,12 @@ def match_earlier(
         current = commitment.current
         return (
             current is not None
-            and current.cadence != series.cadence
+            and not _one_rhythm(current, series)
             and commitment.account == series.account
             and commitment.direction == series.direction
             and same_payee(commitment.entity_id, commitment.name_key, series)
             and any(
-                window.cadence == series.cadence
+                _one_rhythm(window, series)
                 and window.currency == series.currency
                 and (
                     not series.amount_repeats
@@ -251,7 +292,7 @@ def match_dismissals(
                 for d in dismissals
                 if d.account == series.account
                 and d.direction == series.direction
-                and d.cadence == series.cadence
+                and _one_rhythm(d, series)
                 and same_payee(d.entity_id, d.name_key, series)
             ),
             None,
@@ -329,11 +370,13 @@ def price_offer(series: Series, commitment: Commitment) -> PriceOffer | None:
     (the window was written after them, and is the owner's).
 
     A window on the rhythm the series was on before is offered the one it is on now, from its
-    first payment on it, whatever the amounts are.
+    first payment on it, whatever the amounts are. A plan of ten (`_plan_offer`) is asked by year.
     """
     window = commitment.current
     if window is None or window.to_day is not None or series.stopped:
         return None
+    if series.cadence == TEN_MONTHLY and _one_rhythm(window, series):
+        return _plan_offer(series, window)
     if window.cadence != series.cadence:
         return PriceOffer(series.usual_minor, series.first_seen, series.cadence)
     if not series.steady:
@@ -343,6 +386,28 @@ def price_offer(series: Series, commitment: Commitment) -> PriceOffer | None:
     if series.latest_from is None or series.latest_from <= window.from_day:
         return None
     return PriceOffer(series.latest_minor, series.latest_from)
+
+
+def _plan_offer(series: Series, window: Window) -> PriceOffer | None:
+    """The terms to offer a commitment whose series is a yearly bill paid in ten: the plan itself
+    where the window is monthly, else this year's price. Either runs from the first payment of the
+    plan's year, or the first after the window began where that is later.
+
+    A new price waits for the year's second payment, because the first instalment takes up the
+    remainder of dividing the bill by ten and is often an amount of its own."""
+    first = series.latest_from
+    if first is None:
+        return None
+    since = [d for d in series.seen_days if d >= first]
+    start = next((d for d in since if d > window.from_day), None)
+    if start is None:
+        return None
+    if window.cadence != series.cadence:
+        return PriceOffer(series.usual_minor, start, TEN_MONTHLY)
+    off = abs(series.usual_minor - window.amount_minor) * 100
+    if not series.steady or len(since) < 2 or off <= CHANGE_PERCENT * window.amount_minor:
+        return None
+    return PriceOffer(series.usual_minor, start)
 
 
 def terms_of(series: Series, basis: str) -> WindowTerms:
@@ -365,17 +430,28 @@ def confirm(
     """Make the series named by `ref` a commitment, and commit; returns the name it was given.
 
     The first window is the series' history: its usual amount, cadence, and day, from the day it
-    was first seen. `how` is `CONFIRM` (open), `ENDED` (closed at the last occurrence), or
-    `MISSING` (open, so that a later build can say it is overdue). Refused where `how` is none of
-    these, the series is not in `found`, or it is a commitment already (a second press on a page
-    that has been answered).
+    was first seen. `how` is `CONFIRM` (open), `ENDED` (closed at the last occurrence),
+    `MISSING` (open, so that a later build can say it is overdue), or `IN_TEN` (open, on the terms
+    of a yearly bill paid in ten). Refused where `how` is none of these, the series is not in
+    `found`, it is a commitment already (a second press on a page that has been answered), or it
+    is said to be paid in ten and has not just had ten payments.
     """
     if how not in HOWS:
-        raise CommitmentRefused("Confirm it, or say it ended, or say it is missing.")
+        raise CommitmentRefused(
+            "Confirm it, or say it ended, or say it is missing, or say it is paid in ten."
+        )
     index = series_index(found, ref)
     series = found[index]
     if match_series(found, store.commitments())[index] is not None:
         raise CommitmentRefused("That payment is already a commitment.")
+    if how == IN_TEN:
+        back = series.may_rest_until
+        if back is None:
+            raise CommitmentRefused(
+                "That payment did not stop after ten payments in a row, or is past the day it "
+                "would have come back."
+            )
+        series = on_plan(series, back.month, declared=True)
     name = series.shape or series.label
     keys = sorted(series.name_keys)
     store.declare_commitment(
@@ -480,6 +556,10 @@ def _named_commitment(store: Store, form: dict[str, list[str]]) -> Commitment:
     raise CommitmentRefused("There is no such commitment; it may have been removed.")
 
 
+#: The months by name, as the form that says which one a plan of ten starts in lists them.
+MONTHS = tuple(calendar.month_name)[1:]
+
+
 def _edited_terms(
     form: dict[str, list[str]], old: Window, from_day: date, *, today: date
 ) -> WindowTerms:
@@ -496,12 +576,22 @@ def _edited_terms(
         amount = parse_amount(typed, currency=old.currency) if typed else old.amount_minor
     except AmountParseError as exc:
         raise CommitmentRefused("That is not an amount in pounds and pence.") from exc
+    month = 0
+    if cadence == "yearly":
+        month = from_day.month
+    elif cadence == TEN_MONTHLY:
+        named = _field(form, "first_month")
+        month = MONTHS.index(named) + 1 if named in MONTHS else from_day.month
+        if is_free(from_day.year * 12 + from_day.month - 1, month):
+            raise CommitmentRefused(
+                "That first payment is in one of the two months with nothing to pay."
+            )
     return WindowTerms(
         amount_minor=amount,
         currency=old.currency,
         cadence=cadence,
         usual_day=from_day.weekday() if cadence in DAY_CADENCES else from_day.day,
-        usual_month=from_day.month if cadence == "yearly" else 0,
+        usual_month=month,
         tolerance_days=tolerance_days(cadence),
         basis=f"edited on {today.isoformat()}",
     )
@@ -558,6 +648,7 @@ _SAID = {
     CONFIRM: "Confirmed as a commitment.",
     ENDED: "Confirmed as a commitment that has ended.",
     MISSING: "Confirmed as a commitment that is missing, so it is overdue until it is paid.",
+    IN_TEN: "Confirmed as a yearly bill paid in ten, so nothing is due in its two free months.",
 }
 
 

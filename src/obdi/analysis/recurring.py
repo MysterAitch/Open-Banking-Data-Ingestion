@@ -28,6 +28,9 @@ CADENCE is decided from where the occurrences fall, never from a label:
   next working day (or, for money in, the previous one) that a weekend causes, and which clamps
   a 31st to a short month.
 
+A monthly payment that rests for the same two months each year is a yearly bill paid in ten
+(`TEN_MONTHLY`): `instalments` says what shows one, and `on_plan` what is then said of it.
+
 In both families no more than a third of the expected occurrences may be missing, and two
 occurrences in one expected slot are not a series (the same payee taking two payments in a
 month is something else).
@@ -80,6 +83,14 @@ from .entities import (
     display_names,
     entity_of,
     name_rows,
+)
+from .instalments import (
+    ended_a_run_of_ten,
+    first_month_of,
+    gaps_before,
+    is_free,
+    next_paid,
+    plan_year,
 )
 from .payment_methods import METHODS
 
@@ -164,6 +175,10 @@ _MONTH_CADENCES: tuple[tuple[str, int, int], ...] = (
     ("quarterly", 3, 5),
     ("yearly", 12, 7),
 )
+MONTHLY = "monthly"
+#: The cadence of a yearly bill paid in ten monthly instalments (`instalments`). Its `usual_month`
+#: is the month of the first. It is never fitted: it is a monthly series understood better.
+TEN_MONTHLY = "ten-monthly"
 #: Days past the expected date before a series is called stopped: what a weekend, a bank holiday,
 #: and a slow bank explain, which is longer for a longer period.
 _GRACE_DAYS = {
@@ -171,6 +186,7 @@ _GRACE_DAYS = {
     "fortnightly": 4,
     "four-weekly": 5,
     "monthly": 7,
+    TEN_MONTHLY: 7,
     "quarterly": 10,
     "yearly": 14,
 }
@@ -207,7 +223,8 @@ class Series:
     cadence: str
     #: The usual day of the month, or 0 for a weekly cadence.
     usual_day: int
-    #: The usual month for a yearly series, otherwise 0.
+    #: The usual month for a yearly series, the first instalment's for a `TEN_MONTHLY` one,
+    #: otherwise 0.
     usual_month: int
     #: Monday is 0; None for a cadence counted in months.
     weekday: int | None
@@ -285,6 +302,37 @@ class Series:
     #: The terms it was on before, oldest first, where its rhythm changed (`_joined`). Every other
     #: field is of the terms it is on now, and `changed` is then set whatever its price did.
     before: tuple[EarlierTerms, ...] = ()
+    #: For a monthly or `TEN_MONTHLY` series, what `on_plan` works from: each payment's month
+    #: index and magnitude, oldest first; the days of the slots not paid between them; and the
+    #: day "stopped" was judged against.
+    paid_in: tuple[tuple[int, int], ...] = ()
+    unpaid: tuple[date, ...] = ()
+    judged_to: date | None = None
+    #: For a `TEN_MONTHLY` series: whether the owner said so (else it is inferred), how many times
+    #: it has come back after its free months, and last year's usual amount (0 where there is none
+    #: or the amounts vary), which `drift_percent` and `changed` are then measured from.
+    declared: bool = False
+    gaps_before: int = 0
+    last_year_minor: int = 0
+
+    @property
+    def resting(self) -> bool:
+        """Whether a plan of ten has taken its ten and is not yet due back."""
+        return (
+            self.cadence == TEN_MONTHLY
+            and not self.stopped
+            and self.next_expected.month == self.usual_month
+        )
+
+    @property
+    def may_rest_until(self) -> date | None:
+        """For a monthly series that stopped after exactly ten payments in a row, the day it would
+        be due back if it is a yearly bill paid in ten; None once that day has passed unpaid."""
+        began = ended_a_run_of_ten([m for m, _ in self.paid_in]) if self.paid_in else None
+        if began is None or self.cadence != MONTHLY or not self.stopped:
+            return None
+        as_plan = on_plan(self, began)
+        return None if as_plan.stopped else as_plan.next_expected
 
     @property
     def price_changed(self) -> bool:
@@ -316,6 +364,8 @@ class _Fit:
     #: The cadence's period, in days for a cadence counted in days and else in months.
     period_days: int
     period_months: int
+    #: The month index each occurrence fills, for a cadence counted in months.
+    months: tuple[int, ...] = ()
 
     def after(self, slot: date) -> date:
         """The slot following `slot`."""
@@ -365,14 +415,20 @@ class RecurringFindings:
 #: Every cadence by name, shortest first, and those of them counted in days, whose usual day is a
 #: weekday.
 DAY_CADENCES = tuple(name for name, _days in _DAY_CADENCES)
-CADENCES = (*DAY_CADENCES, *(name for name, _months, _tolerance in _MONTH_CADENCES))
+CADENCES = (*DAY_CADENCES, MONTHLY, TEN_MONTHLY, "quarterly", "yearly")
+
+
+def fitted_as(cadence: str) -> str:
+    """The cadence the dates of a payment on `cadence` are fitted as. A plan of ten is found as
+    monthly until its free months have shown, so an answer given about either is about both."""
+    return MONTHLY if cadence == TEN_MONTHLY else cadence
 
 
 def tolerance_days(cadence: str) -> int:
     """How many days off its usual day an occurrence of `cadence` may fall and still be on time:
     the tolerance the fit allows (a day for the cadences counted in days)."""
     for name, _months, tolerance in _MONTH_CADENCES:
-        if name == cadence:
+        if name == fitted_as(cadence):
             return tolerance
     return 1
 
@@ -452,6 +508,7 @@ def _fit_months(days: Sequence[date], cadence: str, period: int, tolerance: int)
         tuple(missing),
         0,
         period,
+        tuple(slots),
     )
 
 
@@ -578,6 +635,10 @@ def _kind_by_type(legs: Sequence[_Leg]) -> tuple[str, str] | None:
     return None  # pragma: no cover - the commonest is always among the stated
 
 
+_SAME_DAY_STEADY = "by shape: steady amount, same day"
+_SAME_DAY_VARIES = "by shape: same day each month, amount varies"
+
+
 def _kind_of(
     legs: Sequence[_Leg], fit: _Fit, *, steady: bool, is_transfer: bool
 ) -> tuple[str, str]:
@@ -596,9 +657,7 @@ def _kind_of(
     if fit.weekday is None:
         if is_transfer:
             return SCHEDULED, "by shape: transfer between own accounts, same day"
-        if steady:
-            return PULLED, "by shape: steady amount, same day"
-        return PULLED, "by shape: same day each month, amount varies"
+        return PULLED, _SAME_DAY_STEADY if steady else _SAME_DAY_VARIES
     if steady and fit.missed == 0 and fit.cadence != "weekly":
         return PULLED, "by shape: steady amount, same weekday every few weeks"
     return HABIT, "by shape: weekday rhythm, " + ("amounts vary" if not steady else "gaps allowed")
@@ -709,7 +768,8 @@ def _series_of(
         if trailing and all(_nothing_due(card, slot) for slot in trailing):
             stopped = False
             explained_after = len(trailing)
-    return Series(
+    monthly = fit.cadence == MONTHLY
+    series = Series(
         account=usual_account,
         off_account=len(legs) - paid_from[usual_account],
         other_account=legs[-1].other,
@@ -748,6 +808,69 @@ def _series_of(
         foreign_currency=billed_in,
         foreign_minor=price if billed_in else 0,
         foreign_latest_minor=latest if billed_in else 0,
+        paid_in=tuple(zip(fit.months, magnitudes, strict=True)) if monthly else (),
+        unpaid=fit.missing if monthly else (),
+        judged_to=horizon if monthly else None,
+    )
+    began_in = _plan_shown_by(series)
+    return series if began_in is None else on_plan(series, began_in)
+
+
+def _plan_shown_by(series: Series) -> int | None:
+    """The month a monthly series' payments show a plan of ten starting in, or None. A card's
+    collections that its own statements explain are not one: what they skip is a nil balance."""
+    if not series.paid_in or series.judged_to is None or series.explained:
+        return None
+    months = [month for month, _ in series.paid_in]
+    grace = timedelta(days=_GRACE_DAYS[MONTHLY])
+    passed = months[-1]
+    while _on_day(passed + 1, series.usual_day) + grace < series.judged_to:
+        passed += 1
+    return first_month_of(months, passed)
+
+
+def on_plan(series: Series, first_month: int, *, declared: bool = False) -> Series:
+    """A monthly series read as a yearly bill paid in ten from `first_month`: nothing is missed or
+    due in its two free months, and its usual amount is this year's, set against last year's.
+
+    The amounts are read by year only where they hold steady within one and are not billed in
+    another currency; otherwise what the monthly series said of them stands."""
+    months = [month for month, _ in series.paid_in]
+    unpaid = tuple(d for d in series.unpaid if not is_free(_month_index(d), first_month))
+    due = _on_day(next_paid(months[-1] + 1, first_month), series.usual_day)
+    read = replace(
+        series,
+        cadence=TEN_MONTHLY,
+        usual_month=first_month,
+        next_expected=due,
+        periods=len(months) + len(unpaid),
+        missed=len(unpaid),
+        unpaid=unpaid,
+        stopped=series.judged_to is not None
+        and series.judged_to > due + timedelta(days=_GRACE_DAYS[TEN_MONTHLY]),
+        declared=declared,
+        gaps_before=gaps_before(months, first_month),
+    )
+    if series.foreign_currency:
+        return read
+    years: dict[int, list[int]] = defaultdict(list)
+    for month, minor in series.paid_in:
+        years[plan_year(month, first_month)].append(minor)
+    *earlier, this = (_usual_amount(amounts) for _, amounts in sorted(years.items()))
+    last, last_steady = earlier[-1] if earlier else (0, True)
+    if not (this[1] and last_steady):
+        return read
+    drift = (this[0] - last) / last * 100 if last else 0.0
+    so_far = len(years[plan_year(months[-1], first_month)])
+    return replace(
+        read,
+        usual_minor=this[0],
+        steady=True,
+        basis=_SAME_DAY_STEADY if series.basis == _SAME_DAY_VARIES else series.basis,
+        drift_percent=drift,
+        changed=abs(drift) > CHANGE_PERCENT,
+        last_year_minor=last,
+        latest_from=series.seen_days[-so_far:][0],
     )
 
 
